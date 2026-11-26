@@ -278,6 +278,9 @@ const createViewportRect = (left: number, top: number, right: number, bottom: nu
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
+const sameIds = (first: Set<string>, second: Set<string>) =>
+  first.size === second.size && [...first].every(id => second.has(id));
+
 const isFinitePoint = (position: { x: number; y: number }) =>
   Number.isFinite(position.x) && Number.isFinite(position.y);
 
@@ -1371,6 +1374,14 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
         : new Set(selectedFlowEdges.map((edge) => edge.id));
 
       if (shouldIgnoreRecentBoxSelectionReduction(selectedNodeIds, selectedEdgeIds)) return;
+      // React Flow repeats the selection whenever this callback changes, which is on every node update.
+      // Committing an unchanged selection rewrites every node, which changes this callback again.
+      if (
+        sameIds(selectedNodeIds, selectedNodeIdsRef.current) &&
+        sameIds(selectedEdgeIds, selectedEdgeIdsRef.current)
+      ) {
+        return;
+      }
       commitSelectionState(selectedNodeIds, selectedEdgeIds);
     },
     [
