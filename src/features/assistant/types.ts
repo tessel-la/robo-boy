@@ -9,10 +9,18 @@ import type { WorkspaceEditOperation, WorkspaceEditResult } from './tools/worksp
 export type { AssistantProviderId };
 
 export interface AssistantSettings {
+  mode?: 'edit' | 'goal' | 'ask' | 'plan';
+  monitorEnabled?: boolean;
+  monitorBackground?: boolean;
+  monitorDurationMinutes?: number;
+  monitorInferenceLimit?: number;
+  agentProfileId?: string;
   provider: AssistantProviderId;
+  authMode?: import('../../runtime/assistantSubscription').AssistantAuthMode;
   apiKey: string;
   baseUrl: string;
   model: string;
+  thinkingEffort?: import('./providers/thinking').ThinkingEffort;
   systemContext: string;
   robotContext: string;
   ollamaUseBackendHost: boolean;
@@ -57,6 +65,11 @@ export interface AssistantMessage {
    * "Context used" disclosure under the reply. This is how provenance stays visible without
    * cluttering the composer with pre-declared chips (see docs/ai-assistant.md). */
   contextUsed?: AssistantContextUsage[];
+  /** Provider-exposed thinking summaries; never mixed into the answer or user history. */
+  thinking?: string;
+  /** Bounded session-only tool activity; never represented as user messages. */
+  activity?: string[];
+  events?: import('./runtime/session').AgentEvent[];
 }
 
 export interface AssistantContextUsage {
@@ -73,6 +86,9 @@ export interface StoredAssistantMessage {
   role: 'user' | 'assistant';
   content: string;
   createdAt: number;
+  /** The session codec admits only validated Pad/tree artifacts from this union. */
+  response?: AssistantResponse;
+  resolution?: AssistantMessage['resolution'];
 }
 
 export type AssistantContextSourceKind = 'workspace' | 'ros' | 'tf' | 'rosout' | 'pad' | 'behaviorTree' | 'manual';
@@ -128,6 +144,37 @@ export interface WorkspaceSnapshot {
   savedLayouts: WorkspaceLayoutContext[];
   /** Panel types the shell can add right now (built-in plus installed external panels). */
   panelCatalog: Array<{ id: string; name: string }>;
+  /** Every robot connection tab in this window; only the current one's robot is in the rest of the context. */
+  connections?: {
+    current: string | null;
+    tabs: Array<{
+      id: string;
+      label: string;
+      description: string;
+      status: 'disconnected' | 'connecting' | 'connected';
+      current: boolean;
+    }>;
+  };
+  /** App-level settings and installed panels. Nothing here is secret: credentials never enter it. */
+  app?: {
+    version: string;
+    theme: string;
+    themes: Array<{ id: string; name: string }>;
+    /** Installed panels (built-in ones are always available): offered in the add menu when enabled. */
+    panels: Array<{ id: string; name: string; version: string; origin: 'bundled' | 'installed'; enabled: boolean }>;
+    panelIssues: string[];
+  };
+  /** The Behavior Tree running on the robot, or the last one that ran. Read-only: the chat never
+   * starts, pauses or stops a tree. */
+  behaviorTreeExecution?: {
+    running: boolean;
+    paused?: boolean;
+    treeName: string;
+    activeNode?: string;
+    status?: string;
+    runningForSec?: number;
+    persistent?: boolean;
+  };
   fetchedAt: number;
 }
 
@@ -138,6 +185,8 @@ export interface WorkspaceSnapshot {
  */
 export interface AssistantAutoContext {
   workspace: WorkspaceSnapshot;
+  /** The assistant's own settings, without any credential. */
+  assistantSettings?: { provider: string; model: string; authMode?: string; thinkingEffort?: string };
   ros?: {
     resources: unknown;
     fetchedAt: number;
@@ -155,6 +204,13 @@ export interface AssistantAutoContext {
   rosCatalog?: { nodes: string[]; parameters: string[] };
   padLibrary: Array<{ id: string; name: string; isDefault: boolean; layout: CustomGamepadLayout }>;
   behaviorTreeLibrary: Array<{ id: string; name: string; tree: BehaviorTree }>;
+  pendingDocuments?: Array<{
+    id: string;
+    documentId: string;
+    kind: 'pad' | 'behaviorTree';
+    name: string;
+    needsRevalidation: boolean;
+  }>;
   interfaceSchemas?: {
     topics: Record<string, unknown>;
     services: Record<string, unknown>;
@@ -174,9 +230,13 @@ export interface BehaviorTreeAssistantBridge {
   getPreviewTree(): BehaviorTree | null;
   captureCheckpoint(): BehaviorTreeAgentCheckpoint | null;
   applyPreview(tree: BehaviorTree | null): void;
+  /** Authoring only. Returns false while execution owns the open graph. */
+  applyDocument?(tree: BehaviorTree): boolean;
   restoreCheckpoint(checkpoint: BehaviorTreeAgentCheckpoint): void;
   notify(notice: { type: 'success' | 'error'; title: string; message: string }): void;
 }
+
+export type PadDraftReader = (() => CustomGamepadLayout) & { replaceDraft?: (layout: CustomGamepadLayout) => void };
 
 /**
  * Registered by a mounted panel (3D view, TF tree, …) so the assistant can read what the panel
@@ -184,12 +244,18 @@ export interface BehaviorTreeAssistantBridge {
  * model always sees the current values; `apply()` receives the model's patch and reports every
  * outcome in the user's terms, exactly like the workspace tool's other operations.
  */
+export interface PanelSettingsOutcome {
+  ok: boolean;
+  message: string;
+}
+
 export interface PanelSettingsBridge {
   panelType: string;
   /** One paragraph for the model: which keys `apply` understands and what they mean. */
   settingsHelp: string;
   describe(): Record<string, unknown>;
-  apply(settings: Record<string, unknown>): Array<{ ok: boolean; message: string }>;
+  /** May finish asynchronously, e.g. when it reads messages; the assistant waits for it. */
+  apply(settings: Record<string, unknown>): PanelSettingsOutcome[] | Promise<PanelSettingsOutcome[]>;
 }
 
 export interface PadValidationIssue {
@@ -220,6 +286,7 @@ export interface AssistantBehaviorTreeProposal {
 
 export interface AssistantPadProposal {
   kind: 'padProposal';
+  baseRevision?: string;
   layout: CustomGamepadLayout;
   issues: PadValidationIssue[];
 }
@@ -250,6 +317,7 @@ export interface AssistantWorkspaceEdit {
 }
 
 export type AssistantResponse =
+  | { kind: 'contextRequest'; summary: string; reads: import('./tools/contextTool').ContextRead[] }
   | AssistantExplanation
   | AssistantClarification
   | AssistantBehaviorTreeProposal

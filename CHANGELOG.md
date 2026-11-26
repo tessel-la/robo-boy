@@ -1,5 +1,100 @@
 # Changelog
 
+## [0.21.1-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.21.0-alpha...robo-boy-v0.21.1-alpha) (2026-11-16)
+
+
+### Bug Fixes
+
+* show the landing wordmark in lowercase and the teaser in the readme ([#260](https://github.com/tessel-la/robo-boy/issues/260)) ([39b6a47](https://github.com/tessel-la/robo-boy/commit/39b6a473263d6527af590169fef89e0d055f1996))
+* write robo-boy in lowercase in docs, the attribution and the update menu ([#261](https://github.com/tessel-la/robo-boy/issues/261)) ([4eddef4](https://github.com/tessel-la/robo-boy/commit/4eddef48734924c3223b41181222f56e0c9d0e7f))
+
+## [0.21.0-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.20.0-alpha...robo-boy-v0.21.0-alpha) (2026-11-08)
+
+
+### Features
+
+* show backend versions and warn about release mismatches ([#257](https://github.com/tessel-la/robo-boy/issues/257)) ([4b72486](https://github.com/tessel-la/robo-boy/commit/4b72486b9d2e837ec1cb6364c723746371aa7c92))
+
+## [0.20.0-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.19.0-alpha...robo-boy-v0.20.0-alpha) (2026-11-07)
+
+
+### Features
+
+* **3d:** add movable joint state telemetry overlay ([#245](https://github.com/tessel-la/robo-boy/issues/245)) ([02480b3](https://github.com/tessel-la/robo-boy/commit/02480b3db7cbd8f8de2ed36ee2d00511ac0f968d))
+* **3d:** add path and occupancy grid layers ([#237](https://github.com/tessel-la/robo-boy/issues/237)) ([0a04572](https://github.com/tessel-la/robo-boy/commit/0a0457289952ad2708cd9acb3f3ce0f508337d7b))
+* **3d:** display calibrated camera image planes ([#239](https://github.com/tessel-la/robo-boy/issues/239)) ([50511dc](https://github.com/tessel-la/robo-boy/commit/50511dcab471297bbff86ee674841b5a5b691e75))
+* **3d:** inspect cameras and project images onto mesh surfaces ([#248](https://github.com/tessel-la/robo-boy/issues/248)) ([98fec9e](https://github.com/tessel-la/robo-boy/commit/98fec9e95f153783ee55bf5a4c7ec98d0663c81d))
+* **3d:** render incremental Nav2 costmaps ([#246](https://github.com/tessel-la/robo-boy/issues/246)) ([8973845](https://github.com/tessel-la/robo-boy/commit/8973845786b6225a22256c7b8bb20e1d8e5583a0))
+* add compressed point-cloud streaming and depth camera views ([#251](https://github.com/tessel-la/robo-boy/issues/251)) ([e066c2f](https://github.com/tessel-la/robo-boy/commit/e066c2f40d93b8358ca4a7115e54e444fc2bad1d))
+* add reviewed ROS 2 parameter editing to Data Explorer ([#235](https://github.com/tessel-la/robo-boy/issues/235)) ([48ce462](https://github.com/tessel-la/robo-boy/commit/48ce46272ba35b38996203f1c09bb0b86476a469))
+* **assistant:** native agent runtime, scoped tools and autonomous authoring ([#225](https://github.com/tessel-la/robo-boy/issues/225)) ([7927f81](https://github.com/tessel-la/robo-boy/commit/7927f81cbe19b21d48906705b4920faf6abac04d))
+* **camera:** share timestamped MJPEG streams between Camera and 3D ([#240](https://github.com/tessel-la/robo-boy/issues/240)) ([a7619d2](https://github.com/tessel-la/robo-boy/commit/a7619d2e1605d331db2e8febbc36343d9837cddd))
+* **camera:** share WHEP sources and configure 3D projection rate ([#241](https://github.com/tessel-la/robo-boy/issues/241)) ([9df9af6](https://github.com/tessel-la/robo-boy/commit/9df9af6d5bfe7009dc08ef3ba294532ca1c2fc73))
+* custom login and branding ([#230](https://github.com/tessel-la/robo-boy/issues/230)) ([7506921](https://github.com/tessel-la/robo-boy/commit/7506921da5b5baa670d34768f6632a048109b779))
+* customize company login copy and improve connection history ([#232](https://github.com/tessel-la/robo-boy/issues/232)) ([89ef22d](https://github.com/tessel-la/robo-boy/commit/89ef22d07892e72780c61e8d0c9863c202788a43))
+* **plotting:** add xy plots and interval statistics ([#249](https://github.com/tessel-la/robo-boy/issues/249)) ([1371423](https://github.com/tessel-la/robo-boy/commit/1371423fa8501a5bddd721057ccecd4e3dbac983))
+* **sdk:** add panel actions and control requests ([#252](https://github.com/tessel-la/robo-boy/issues/252)) ([259c33f](https://github.com/tessel-la/robo-boy/commit/259c33f2bbdfa51af5c481c8639542851182f6d4))
+
+
+### Bug Fixes
+
+* **3d:** bring every layer's settings into the menu's design language ([#244](https://github.com/tessel-la/robo-boy/issues/244)) ([99a3053](https://github.com/tessel-la/robo-boy/commit/99a305352e24ad6ceb93411bbae9bceb672a62ed))
+* **3d:** correct spatial rendering, frame styling and web mesh loading ([#236](https://github.com/tessel-la/robo-boy/issues/236)) ([b8ca38f](https://github.com/tessel-la/robo-boy/commit/b8ca38fa422f3fb2fc702c9b0283e62079189d15))
+* **assistant:** align mobile mode and model control heights ([#242](https://github.com/tessel-la/robo-boy/issues/242)) ([d93a1c7](https://github.com/tessel-la/robo-boy/commit/d93a1c703bb5b8946de4ab1b9ad807c4006b6b19))
+* clean up unused code and patch vulnerable dependencies ([#233](https://github.com/tessel-la/robo-boy/issues/233)) ([612b8a0](https://github.com/tessel-la/robo-boy/commit/612b8a0102dca4b68af7ba393e1b466f501ca06e))
+* **control:** release stale owners and recover unstarted actions ([#243](https://github.com/tessel-la/robo-boy/issues/243)) ([a797ce1](https://github.com/tessel-la/robo-boy/commit/a797ce1d48b1fbb587919a0000d40e2e9ebec957))
+* keep separators while typing comma-separated pad settings ([#229](https://github.com/tessel-la/robo-boy/issues/229)) ([4945016](https://github.com/tessel-la/robo-boy/commit/49450164f3af9fed79dff99c784d3919867ce3e6))
+* retire the external time series panel ([#238](https://github.com/tessel-la/robo-boy/issues/238)) ([068183f](https://github.com/tessel-la/robo-boy/commit/068183fbadf5e2c421e2f2218adf75528f85a9c2))
+* round the app icon's corners on every platform ([#247](https://github.com/tessel-la/robo-boy/issues/247)) ([2077bc7](https://github.com/tessel-la/robo-boy/commit/2077bc781b1b8f1afda78a528db70a17a7ea8c38))
+* ship license notices and repair deployment audit findings ([#231](https://github.com/tessel-la/robo-boy/issues/231)) ([18199f8](https://github.com/tessel-la/robo-boy/commit/18199f869ea6db42ef2acb1362c062402508f9cf))
+* show one surprise message per login visit ([#234](https://github.com/tessel-la/robo-boy/issues/234)) ([534cb28](https://github.com/tessel-la/robo-boy/commit/534cb287d0c07645527b5b8592023ba75597d27f))
+* update follow-redirects to prevent credential leaks ([#254](https://github.com/tessel-la/robo-boy/issues/254)) ([652d6fc](https://github.com/tessel-la/robo-boy/commit/652d6fcfdf452632fe35f95b3061304cb791c990))
+
+## [0.19.0-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.18.0-alpha...robo-boy-v0.19.0-alpha) (2026-10-14)
+
+
+### Features
+
+* control observer services ([#226](https://github.com/tessel-la/robo-boy/issues/226)) ([fa14430](https://github.com/tessel-la/robo-boy/commit/fa14430d1cfb146a055b204dc83c50411becfab1))
+* robot control ownership ([#222](https://github.com/tessel-la/robo-boy/issues/222)) ([50be40a](https://github.com/tessel-la/robo-boy/commit/50be40a8a4b3e1b041622599f6b0e707dce78c03))
+* robot control ownership and observer services, plus camera and assistant launcher fixes ([7b10a3b](https://github.com/tessel-la/robo-boy/commit/7b10a3b7614e32b8444fbd6ce72d5f1ef5456068))
+
+
+### Bug Fixes
+
+* camera topic refresh ([#223](https://github.com/tessel-la/robo-boy/issues/223)) ([f23f8fc](https://github.com/tessel-la/robo-boy/commit/f23f8fc34823a2cd508bf2016b6b7760c05d04ed))
+* keep assistant launcher anchored and settings header accessible ([#224](https://github.com/tessel-la/robo-boy/issues/224)) ([2b9ff43](https://github.com/tessel-la/robo-boy/commit/2b9ff4302b105cda7b30e18188541d7f7487e387))
+
+## [0.18.0-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.17.0-alpha...robo-boy-v0.18.0-alpha) (2026-10-05)
+
+
+### Features
+
+* let the AI assistant use the Data Explorer, Record & Replay and more of the app ([#219](https://github.com/tessel-la/robo-boy/issues/219)) ([b608bb0](https://github.com/tessel-la/robo-boy/commit/b608bb002fb2d95cae7f6fab204e0de8aeb98717))
+* subscription agent auth ([#218](https://github.com/tessel-la/robo-boy/issues/218)) ([14ed8f0](https://github.com/tessel-la/robo-boy/commit/14ed8f0186ead33d02f3cfb175050e1acf57464f))
+
+
+### Bug Fixes
+
+* align README platforms and patch vulnerable dependencies ([#215](https://github.com/tessel-la/robo-boy/issues/215)) ([e66a1f5](https://github.com/tessel-la/robo-boy/commit/e66a1f5107b4077b1b8d4d0425aa845ca072247b))
+* **electron:** verify public TLS certificates and panel downloads ([#214](https://github.com/tessel-la/robo-boy/issues/214)) ([f9c1dbf](https://github.com/tessel-la/robo-boy/commit/f9c1dbfd1f8b86c62decf78bad543e6af5820c77))
+* keep the diagnostics view from crashing over plain http ([#213](https://github.com/tessel-la/robo-boy/issues/213)) ([61bb1e8](https://github.com/tessel-la/robo-boy/commit/61bb1e861f472e646fda3a327cd7318b9319b28e))
+* preserve empty workspaces on reconnect ([#216](https://github.com/tessel-la/robo-boy/issues/216)) ([8b78fa0](https://github.com/tessel-la/robo-boy/commit/8b78fa03b21ff6a3da4cb77e071be37ceaf547b4))
+* wait for a current inspector graph before listing behavior-tree actions ([#217](https://github.com/tessel-la/robo-boy/issues/217)) ([9378813](https://github.com/tessel-la/robo-boy/commit/93788138337a61dd80cfed2a1f23b2323d6d3532))
+
+## [0.17.0-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.16.0-alpha...robo-boy-v0.17.0-alpha) (2026-10-01)
+
+
+### Features
+
+* frame published robot ports directly in the desktop app ([#209](https://github.com/tessel-la/robo-boy/issues/209)) ([691bd94](https://github.com/tessel-la/robo-boy/commit/691bd9466310bde228e7925b46b9b5e186b04755))
+* lighter camera streams and revalidated mesh cache ([#210](https://github.com/tessel-la/robo-boy/issues/210)) ([eee19bb](https://github.com/tessel-la/robo-boy/commit/eee19bb0744838dbd8292761c8e58f092c54a1b3))
+
+
+### Bug Fixes
+
+* keep workspace window borders inside layout bounds ([#208](https://github.com/tessel-la/robo-boy/issues/208)) ([3bda90e](https://github.com/tessel-la/robo-boy/commit/3bda90eedf9f04eed222f8007f6721536ad2115e))
+
 ## [0.16.0-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.15.0-alpha...robo-boy-v0.16.0-alpha) (2026-09-30)
 
 

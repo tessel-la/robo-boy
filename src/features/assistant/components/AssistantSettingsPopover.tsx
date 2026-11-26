@@ -1,8 +1,17 @@
 import React from 'react';
+import { AgentWorkflows } from './AgentWorkflows';
+import { AgentIntegrations } from './AgentIntegrations';
+import { AgentProfiles } from './AgentProfiles';
+import { AgentHooks } from './AgentHooks';
 import { FaSyncAlt } from 'react-icons/fa';
 import type { AssistantProviderId, AssistantSettings } from '../types';
 import { transcribeAssistantAudio } from '../providers/transcription';
 import AssistantSpeechTextarea from './AssistantSpeechTextarea';
+import AssistantSubscriptionSettings from './AssistantSubscriptionSettings';
+import { getProviderDefaults } from '../storage/assistantStorage';
+import AssistantThinkingSettings from './AssistantThinkingSettings';
+import { getDesktopBridge } from '../../../runtime/desktopBridge';
+import type { ApiKeyStoragePolicy, ApiKeyStorageState } from '../../../runtime/assistantSubscription';
 
 interface AssistantSettingsPopoverProps {
   settings: AssistantSettings;
@@ -13,6 +22,9 @@ interface AssistantSettingsPopoverProps {
   ollamaModelsError: string;
   isLoadingOllamaModels: boolean;
   onRefreshOllamaModels: () => void;
+  apiKeyStorage?: ApiKeyStorageState;
+  loadingCredentials?: boolean;
+  onApiKeyStorageChange?: (policy: ApiKeyStoragePolicy) => void;
 }
 
 /** Provider, model, voice, and context settings presented with the same section hierarchy used by
@@ -26,6 +38,9 @@ const AssistantSettingsPopover: React.FC<AssistantSettingsPopoverProps> = ({
   ollamaModelsError,
   isLoadingOllamaModels,
   onRefreshOllamaModels,
+  apiKeyStorage,
+  loadingCredentials,
+  onApiKeyStorageChange,
 }) => (
   <div className="assistant-settings-popover" role="dialog" aria-label="Assistant settings">
     <div className="assistant-settings-popover-header">
@@ -40,7 +55,10 @@ const AssistantSettingsPopover: React.FC<AssistantSettingsPopoverProps> = ({
         <div className="assistant-settings-grid">
           <label>
             Provider
-            <select value={settings.provider} onChange={event => onProviderChange(event.target.value as AssistantProviderId)}>
+            <select
+              value={settings.provider}
+              onChange={event => onProviderChange(event.target.value as AssistantProviderId)}
+            >
               <option value="anthropic">Anthropic Claude</option>
               <option value="openai">OpenAI</option>
               <option value="gemini">Google Gemini</option>
@@ -48,80 +66,152 @@ const AssistantSettingsPopover: React.FC<AssistantSettingsPopoverProps> = ({
               <option value="openai-compatible">OpenAI-compatible / local</option>
             </select>
           </label>
-          <label>
-            Base URL
-            <input
-              value={resolvedBaseUrl}
-              disabled={settings.provider === 'ollama' && settings.ollamaUseBackendHost}
-              onChange={event => onUpdate({ baseUrl: event.target.value })}
-            />
-          </label>
-          {settings.provider === 'ollama' && (
-            <label className="assistant-ollama-backend-toggle">
-              <span>Use connected backend host</span>
-              <input
-                type="checkbox"
-                checked={settings.ollamaUseBackendHost}
+          {(settings.provider === 'openai' || settings.provider === 'anthropic') && (
+            <label>
+              Authentication
+              <select
+                value={settings.authMode ?? 'api-key'}
                 onChange={event =>
                   onUpdate({
-                    ollamaUseBackendHost: event.target.checked,
-                    ...(!event.target.checked ? { baseUrl: resolvedBaseUrl } : {}),
+                    authMode: event.target.value as 'api-key' | 'subscription',
+                    thinkingEffort: undefined,
+                    model: event.target.value === 'subscription' ? '' : getProviderDefaults(settings.provider).model,
                   })
                 }
-              />
+              >
+                <option value="api-key">API key</option>
+                <option value="subscription">Sign in</option>
+              </select>
             </label>
           )}
-          {settings.provider === 'ollama' ? (
-            <div className="assistant-setting-field">
-              <label htmlFor="assistant-ollama-model">Model</label>
-              <div className="assistant-model-select-row">
-                <select
-                  id="assistant-ollama-model"
-                  value={settings.model}
-                  onChange={event => onUpdate({ model: event.target.value })}
-                  disabled={isLoadingOllamaModels || ollamaModels.length === 0}
-                >
-                  {settings.model && !ollamaModels.includes(settings.model) && <option value={settings.model}>{settings.model}</option>}
-                  {!settings.model && <option value="">{isLoadingOllamaModels ? 'Loading models…' : 'No models available'}</option>}
-                  {ollamaModels.map(model => (
-                    <option key={model} value={model}>
-                      {model}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="assistant-model-refresh"
-                  onClick={onRefreshOllamaModels}
-                  disabled={isLoadingOllamaModels}
-                  aria-label="Refresh Ollama models"
-                  title="Refresh Ollama models"
-                >
-                  <FaSyncAlt className={isLoadingOllamaModels ? 'spinning' : ''} aria-hidden="true" />
-                </button>
-              </div>
-              {ollamaModelsError && (
-                <span className="assistant-model-error" role="status">
-                  {ollamaModelsError}
-                </span>
-              )}
-            </div>
-          ) : (
-            <label>
-              Model
-              <input value={settings.model} onChange={event => onUpdate({ model: event.target.value })} />
-            </label>
-          )}
-          <label>
-            API key
-            <input
-              type="password"
-              autoComplete="off"
-              value={settings.apiKey}
-              onChange={event => onUpdate({ apiKey: event.target.value })}
-              placeholder={settings.provider === 'openai-compatible' || settings.provider === 'ollama' ? 'Optional for local models' : 'Required'}
+          {settings.authMode === 'subscription' &&
+          (settings.provider === 'openai' || settings.provider === 'anthropic') ? (
+            <AssistantSubscriptionSettings
+              provider={settings.provider}
+              model={settings.model}
+              thinkingEffort={settings.thinkingEffort}
+              onThinkingChange={thinkingEffort => onUpdate({ thinkingEffort })}
+              onModelChange={model => onUpdate({ model, thinkingEffort: undefined })}
             />
-          </label>
+          ) : (
+            <>
+              <label>
+                Base URL
+                <input
+                  value={resolvedBaseUrl}
+                  disabled={settings.provider === 'ollama' && settings.ollamaUseBackendHost}
+                  onChange={event => onUpdate({ baseUrl: event.target.value })}
+                />
+              </label>
+              {settings.provider === 'ollama' && (
+                <label className="assistant-ollama-backend-toggle">
+                  <span>Use connected backend host</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.ollamaUseBackendHost}
+                    onChange={event =>
+                      onUpdate({
+                        ollamaUseBackendHost: event.target.checked,
+                        ...(!event.target.checked ? { baseUrl: resolvedBaseUrl } : {}),
+                      })
+                    }
+                  />
+                </label>
+              )}
+              {settings.provider === 'ollama' ? (
+                <div className="assistant-setting-field">
+                  <label htmlFor="assistant-ollama-model">Model</label>
+                  <div className="assistant-model-select-row">
+                    <select
+                      id="assistant-ollama-model"
+                      value={settings.model}
+                      onChange={event => onUpdate({ model: event.target.value })}
+                      disabled={isLoadingOllamaModels || ollamaModels.length === 0}
+                    >
+                      {settings.model && !ollamaModels.includes(settings.model) && (
+                        <option value={settings.model}>{settings.model}</option>
+                      )}
+                      {!settings.model && (
+                        <option value="">{isLoadingOllamaModels ? 'Loading models…' : 'No models available'}</option>
+                      )}
+                      {ollamaModels.map(model => (
+                        <option key={model} value={model}>
+                          {model}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="assistant-model-refresh"
+                      onClick={onRefreshOllamaModels}
+                      disabled={isLoadingOllamaModels}
+                      aria-label="Refresh Ollama models"
+                      title="Refresh Ollama models"
+                    >
+                      <FaSyncAlt className={isLoadingOllamaModels ? 'spinning' : ''} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {ollamaModelsError && (
+                    <span className="assistant-model-error" role="status">
+                      {ollamaModelsError}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <label>
+                  Model
+                  <input
+                    value={settings.model}
+                    onChange={event => onUpdate({ model: event.target.value, thinkingEffort: undefined })}
+                  />
+                </label>
+              )}
+              <label>
+                API key
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={settings.apiKey}
+                  onChange={event => onUpdate({ apiKey: event.target.value })}
+                  placeholder={
+                    settings.provider === 'openai-compatible' || settings.provider === 'ollama'
+                      ? 'Optional for local models'
+                      : 'Required'
+                  }
+                />
+              </label>
+              {getDesktopBridge()?.assistant?.getApiKeyStorage && onApiKeyStorageChange && (
+                <div className="assistant-setting-field assistant-key-storage-field">
+                  <label>
+                    Remember API key
+                    <select
+                      disabled={loadingCredentials}
+                      value={apiKeyStorage?.policy ?? 'automatic'}
+                      onChange={event => onApiKeyStorageChange(event.target.value as ApiKeyStoragePolicy)}
+                    >
+                      <option value="automatic">Automatic (secure storage)</option>
+                      <option value="session">This session only</option>
+                      <option value="local">Save unencrypted on this device</option>
+                    </select>
+                  </label>
+                  <span className="assistant-key-note" role="status">
+                    {apiKeyStorage?.warning ??
+                      (apiKeyStorage?.storage === 'encrypted'
+                        ? 'Saved with OS encryption.'
+                        : apiKeyStorage?.storage === 'session'
+                          ? 'Kept for this app session. Re-enter after quitting Robo-Boy.'
+                          : 'Secure storage is used when available. If unavailable, the key stays in this app session.')}
+                  </span>
+                </div>
+              )}
+              <AssistantThinkingSettings
+                provider={settings.provider}
+                model={settings.model}
+                value={settings.thinkingEffort}
+                onChange={thinkingEffort => onUpdate({ thinkingEffort })}
+              />
+            </>
+          )}
         </div>
       </section>
       <section className="assistant-settings-section is-single" aria-labelledby="assistant-voice-settings">
@@ -167,9 +257,86 @@ const AssistantSettingsPopover: React.FC<AssistantSettingsPopoverProps> = ({
           />
         </div>
       </section>
+      <section className="assistant-settings-section is-single">
+        <AgentWorkflows />
+      </section>
+      <section className="assistant-settings-section is-single">
+        <AgentProfiles
+          selected={settings.agentProfileId}
+          onSelect={(agentProfileId, model) =>
+            onUpdate({ agentProfileId, ...(model ? { model, thinkingEffort: undefined } : {}) })
+          }
+        />
+      </section>
+      <section className="assistant-settings-section is-single">
+        <AgentIntegrations />
+      </section>
+      <section className="assistant-settings-section is-single">
+        <AgentHooks />
+      </section>
+      <section className="assistant-settings-section is-single">
+        <details>
+          <summary>Monitoring</summary>
+          <label>
+            <input
+              type="checkbox"
+              checked={settings.monitorEnabled ?? false}
+              onChange={event => onUpdate({ monitorEnabled: event.target.checked })}
+            />
+            Enable explicitly requested read-only topic watches
+          </label>
+          <label>
+            Watch expiry
+            <select
+              value={settings.monitorDurationMinutes ?? 60}
+              onChange={event => onUpdate({ monitorDurationMinutes: Number(event.target.value) })}
+            >
+              <option value={15}>15 minutes</option>
+              <option value={60}>1 hour</option>
+              <option value={240}>4 hours</option>
+              <option value={1440}>24 hours</option>
+            </select>
+          </label>
+          <label>
+            Maximum model analyses per watch
+            <select
+              value={settings.monitorInferenceLimit ?? 1}
+              onChange={event => onUpdate({ monitorInferenceLimit: Number(event.target.value) })}
+            >
+              <option value={1}>1</option>
+              <option value={5}>5</option>
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+            </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              disabled={!getDesktopBridge()?.assistant?.setBackgroundActive}
+              checked={settings.monitorBackground ?? false}
+              onChange={event => onUpdate({ monitorBackground: event.target.checked })}
+            />
+            Keep Electron running in the tray for active watches
+          </label>
+          <p>
+            Analyses use the selected model/account. No inference on unchanged data. Watches stop on reconnect, expiry,
+            allowance exhaustion or Quit; browser/mobile execution remains foreground-only.
+          </p>
+        </details>
+      </section>
       <p className="assistant-key-note">
-        Settings and conversation history stay in this browser. For shared deployments, use a server-side proxy instead
-        of storing production keys here.
+        Sending a message shares conversation history, workspace settings, saved pads and behavior trees, and available
+        robot context with the selected provider. Camera frames, files, logs and audio are included when used. Browser
+        speech recognition may use a separate remote service.
+      </p>
+      <p className="assistant-key-note">
+        {settings.authMode === 'subscription'
+          ? 'Subscription credentials stay in the desktop runtime. ChatGPT credentials use the OS credential store; Claude Code manages its own sign-in. Conversation history stays in this browser.'
+          : getDesktopBridge()?.assistant?.setApiKey
+            ? getDesktopBridge()?.assistant?.getApiKeyStorage
+              ? 'API keys use OS encryption when available; storage failures do not prevent use. Your OS may request keychain access. This session only and unencrypted saving avoid keychain access. Conversation history stays on this device.'
+              : 'This desktop version saves API keys locally without encryption. Update Robo-Boy to use secure storage. Conversation history stays on this device.'
+            : 'API keys are saved unencrypted in this browser. For shared deployments, use a server-side proxy instead of storing production keys here.'}
       </p>
     </div>
   </div>

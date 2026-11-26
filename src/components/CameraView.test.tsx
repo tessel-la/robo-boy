@@ -4,6 +4,13 @@ import React from 'react';
 import CameraView from './CameraView';
 import { clearCameraSourceSizes } from '../utils/cameraStreamQuality';
 
+vi.mock('./WebRtcCameraVideo', () => ({
+  default: ({ url }: { url: string }) => <div data-testid="native-webrtc">{url}</div>,
+}));
+vi.mock('./RosCameraImage', () => ({
+  default: ({ topic }: { topic: string }) => <div data-testid="ros-image">{topic}</div>,
+}));
+vi.mock('./WebRtcSourceSettings', () => ({ default: () => <div>WebRTC settings</div> }));
 // Mock ROSLIB.Ros
 const createMockRos = (isConnected: boolean = true) => ({
   isConnected,
@@ -87,10 +94,12 @@ describe('CameraView', () => {
       expect(mockOnTopicChange).toHaveBeenCalledWith('/camera/depth');
     });
 
-    it('should not render selector when no topics available', () => {
+    it('keeps refresh reachable when no topics are available', () => {
       render(<CameraView {...defaultProps} availableTopics={[]} />);
 
-      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Camera topic')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Refresh camera topics and stream' })).toBeEnabled();
+      expect(screen.getByLabelText('Camera topic')).toHaveValue('/camera/image_raw');
     });
   });
 
@@ -119,9 +128,7 @@ describe('CameraView', () => {
     it('should reject invalid topic query delimiters', () => {
       const hostileTopic = '/camera/image_raw&x=<img src=x onerror=alert(1)>';
       // Offered as available, so the URL builder is what has to reject it.
-      render(
-        <CameraView {...defaultProps} cameraTopic={hostileTopic} availableTopics={[hostileTopic]} />
-      );
+      render(<CameraView {...defaultProps} cameraTopic={hostileTopic} availableTopics={[hostileTopic]} />);
 
       expect(screen.getByText('Failed to construct stream URL.')).toBeInTheDocument();
       expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -136,9 +143,7 @@ describe('CameraView', () => {
     });
 
     it('streams again once the topic is published', () => {
-      const { rerender } = render(
-        <CameraView {...defaultProps} cameraTopic="/camera/late" availableTopics={[]} />
-      );
+      const { rerender } = render(<CameraView {...defaultProps} cameraTopic="/camera/late" availableTopics={[]} />);
       expect(screen.queryByRole('img')).not.toBeInTheDocument();
 
       rerender(<CameraView {...defaultProps} cameraTopic="/camera/late" availableTopics={['/camera/late']} />);
@@ -163,6 +168,35 @@ describe('CameraView', () => {
   });
 
   describe('error handling', () => {
+    it('retries a failed stream only after successful topic discovery', async () => {
+      let complete: (value: boolean) => void = () => {};
+      const onRefreshTopics = vi.fn(
+        () =>
+          new Promise<boolean>(resolve => {
+            complete = resolve;
+          })
+      );
+      render(<CameraView {...defaultProps} onRefreshTopics={onRefreshTopics} />);
+      fireEvent.error(screen.getByRole('img'));
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh camera topics and stream' }));
+      expect(onRefreshTopics).toHaveBeenCalledOnce();
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      complete(false);
+      await waitFor(() =>
+        expect(screen.getByText('Could not load this camera stream. Refresh to retry.')).toBeInTheDocument()
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh camera topics and stream' }));
+      complete(true);
+      await waitFor(() => expect(screen.getByRole('img')).toBeInTheDocument());
+    });
+
+    it('shows discovery failure and disables refresh while discovery is running', () => {
+      render(<CameraView {...defaultProps} refreshingTopics topicsError="Could not refresh camera topics." />);
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not refresh camera topics.');
+      expect(screen.getByRole('button', { name: 'Refresh camera topics and stream' })).toBeDisabled();
+    });
+
     it('should display error message when error state', () => {
       const { container } = render(<CameraView {...defaultProps} cameraTopic="" />);
 
@@ -227,6 +261,7 @@ describe('CameraView', () => {
     it('offers the presets and starts at Auto', () => {
       render(<CameraView {...props} />);
 
+      fireEvent.click(screen.getByRole('button', { name: 'Camera settings' }));
       const select = screen.getByLabelText('Stream quality');
       expect(select).toHaveValue('auto');
       expect([...select.querySelectorAll('option')].map(option => option.value)).toEqual([
@@ -292,9 +327,84 @@ describe('CameraView', () => {
       const onStreamQualityChange = vi.fn();
       render(<CameraView {...props} streamQuality="auto" onStreamQualityChange={onStreamQualityChange} />);
 
+      fireEvent.click(screen.getByRole('button', { name: 'Camera settings' }));
       fireEvent.change(screen.getByLabelText('Stream quality'), { target: { value: 'original' } });
 
       expect(onStreamQualityChange).toHaveBeenCalledWith('original');
     });
   });
+});
+
+it('allows ordinary WebRTC playback with no ROS image topic or metadata', () => {
+  render(
+    <CameraView
+      ros={createMockRos(false) as any}
+      cameraTopic=""
+      availableTopics={[]}
+      onTopicChange={vi.fn()}
+      sourceOptions={{ imageSource: 'webrtc', whepUrl: 'https://camera.example/whep' }}
+      onSourceOptionsChange={vi.fn()}
+    />
+  );
+  expect(screen.getByTestId('native-webrtc')).toHaveTextContent('https://camera.example/whep');
+  expect(screen.queryByLabelText('Camera topic')).not.toBeInTheDocument();
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+});
+it('makes ROS an explicit source choice and reports serializable source settings to the owner', () => {
+  const changed = vi.fn();
+  const { rerender } = render(
+    <CameraView
+      ros={createMockRos() as any}
+      cameraTopic="/camera/image_raw"
+      availableTopics={['/camera/image_raw']}
+      onTopicChange={vi.fn()}
+      streamQuality="original"
+      sourceOptions={{}}
+      onSourceOptionsChange={changed}
+    />
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Camera settings' }));
+  fireEvent.change(screen.getByLabelText('Camera image source'), { target: { value: 'ros' } });
+  expect(changed).toHaveBeenCalledWith({ imageSource: 'ros' });
+  rerender(
+    <CameraView
+      ros={createMockRos() as any}
+      cameraTopic="/camera/image_raw"
+      availableTopics={['/camera/image_raw']}
+      onTopicChange={vi.fn()}
+      sourceOptions={{ imageSource: 'ros' }}
+      onSourceOptionsChange={changed}
+    />
+  );
+  expect(screen.getByTestId('ros-image')).toHaveTextContent('/camera/image_raw');
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+});
+
+it('uses the shared panel menu and dismisses settings without replacing the image', () => {
+  render(
+    <CameraView
+      ros={createMockRos() as any}
+      cameraTopic="/camera/image_raw"
+      availableTopics={['/camera/image_raw']}
+      onTopicChange={vi.fn()}
+      streamQuality="original"
+    />
+  );
+  const image = screen.getByRole('img');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Camera settings' }));
+  expect(screen.getByRole('dialog', { name: 'Camera settings' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Camera image source')).toHaveValue('stream');
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('img')).toBe(image);
+});
+
+it('allows a Camera opened from a depth layer to choose a different playback source', () => {
+  const changed = vi.fn();
+  render(<CameraView ros={createMockRos() as any} cameraTopic="/depth/image" availableTopics={['/depth/image']}
+    onTopicChange={vi.fn()} sourceOptions={{ renderMode: 'depth', imageSource: 'ros' }} onSourceOptionsChange={changed} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Camera settings' }));
+  fireEvent.change(screen.getByLabelText('Camera image source'), { target: { value: 'webrtc' } });
+  expect(changed).toHaveBeenCalledWith({ imageSource: 'webrtc', renderMode: undefined });
 });

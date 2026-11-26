@@ -24,6 +24,24 @@ Set `FRONTEND_PORT` to use a different local Vite port:
 FRONTEND_PORT=3000 npm run dev
 ```
 
+## Icons and release notices
+
+Run `npm run icons:generate` to regenerate the manifest-listed web icons, `favicon.ico` and the
+desktop icons in `src-tauri/icons/` (PNGs, `icon.ico`, `icon.icns`) from `images/logo.png`.
+Linux, Windows and browsers show icons as drawn, so those icons get rounded corners at Apple's
+template radius, and the macOS `.icns` follows Apple's inset template. Icons for platforms that
+apply their own mask stay square and opaque: iOS touch icons, maskable assets (which keep their
+declared pixel sizes and an opaque safe area) and the Android and iOS sets. Android builds copy
+the native icons from `src-tauri/icons/android/` into the generated project.
+
+Vite, Electron-shell, and enterprise builds generate `licenses.txt` from the JavaScript packages
+in their application and worker build inputs. Missing license material fails the build. `THIRD_PARTY_NOTICES.md` supplies
+icon credits and upstream notices that package metadata alone does not capture. Run
+`npm run test:notices` after changing this pipeline.
+
+The enterprise image ships the gateway bundle and its notices instead of installing the frontend's
+production dependency tree. `npm run build:enterprise` builds that payload locally.
+
 ## Complete Development Stack
 
 Generate the certificate as described in the root README and start the stack. Every ROS and DDS setting has a
@@ -40,7 +58,8 @@ The stack starts:
 - `ros-stack`: ROS 2, rosapi, rosbridge, and `web_video_server` on the host network.
 - `caddy`: HTTP/HTTPS entry point and reverse proxy.
 - `ollama-relay`: transport-only adapter from Caddy's Unix socket to the configured external Ollama API.
-- `webrtc-relay`: part of the web deployment beside Caddy. A transport to a media gateway Robo-Boy does not run, needed only by browsers.
+- `webrtc-relay`: part of the web deployment beside Caddy. A transport to a media gateway robo-boy does not run, needed only by browsers.
+- `mesh-relay`: read-only transport from Caddy to the robot's mesh server, including servers bound only to host loopback.
 - Ollama is external to the Compose stack and is reached through the same-origin `/ollama` proxy.
 
 Changes under `src/` should hot reload. Rebuild after changing files under `infra/`, Compose files, or ROS dependencies:
@@ -58,13 +77,17 @@ The default ports are defined in the copied `.env` file. The main knobs are:
 | `HTTPS_PORT`                    | `443`                    | Caddy HTTPS and HTTP/3 listener                            |
 | `BACKEND_HOST`                  | `host.docker.internal`   | Caddy upstream host for ROS services                       |
 | `ROSBRIDGE_PORT`                | `9090`                   | rosbridge and Caddy `/websocket` upstream                  |
+| `ROBOBOY_CONTROL_LOCKING_ENABLED` | `true` | Gateway session ownership; `false` permits shared control |
+| `ROBOBOY_CONTROL_IDLE_SECONDS` | `120` | Idle ownership timeout in seconds; `0` disables idle expiry |
+| `ROBOBOY_CONTROL_OBSERVER_SERVICES` | empty | Read-only services callable without control (`*`/`**` patterns) |
 | `ROSBRIDGE_USE_EVENTS_EXECUTOR` | `true`                   | rosbridge on rclpy's events executor (less CPU)            |
 | `ROSBRIDGE_USE_COMPRESSION`     | `true`                   | permessage-deflate for clients that offer it               |
 | `ROBOBOY_TF_RELAY_HZ`           | `60`                     | `/tf` coalesced into `/roboboy/tf`; `0` disables it        |
 | `VIDEO_STREAM_PORT`             | `8080`                   | `web_video_server` and Caddy `/video_stream` upstream      |
 | `WEBRTC_BACKEND_URL`            | `http://127.0.0.1:8889`  | Host-network MediaMTX WHEP endpoint used by the relay      |
 | `WEBRTC_DISCOVERY_BACKEND_URL`  | `http://127.0.0.1:9997`  | Loopback MediaMTX API used only for active-path discovery  |
-| `MESH_RESOURCES_PORT`           | `8000`                   | Caddy `/mesh_resources` upstream                           |
+| `MESH_RESOURCES_PORT`           | `8000`                   | Mesh relay's backend port                                 |
+| `MESH_RESOURCES_UPSTREAM`       | mesh relay socket        | Caddy `/mesh_resources` upstream; override for a directly reachable server |
 | `ROBOBOY_RECORDINGS_PORT`       | unset                    | Optional TCP port for the recorder's file service          |
 | `RECORDINGS_UPSTREAM`           | recorder socket          | Caddy `/recordings` upstream                               |
 | `OLLAMA_BACKEND_URL`            | `http://127.0.0.1:11434` | Optional external Ollama API used by the same-origin relay |
@@ -79,11 +102,33 @@ The default ports are defined in the copied `.env` file. The main knobs are:
 | `VITE_OLLAMA_PORT`              | `11434`                  | Desktop direct-connect Ollama URL                          |
 | `VITE_WEB_BACKEND_MODE`         | `auto`                   | `auto`, `proxy`, or `direct` for web IP connections        |
 
+Configure ownership on the ROS host, rather than in individual clients. See
+[Shared robot control](robot-control.md#configure-control-at-setup) for setup examples and the
+independent robot-side switch. Recreate `ros-stack` after changing these settings.
+
 For a frontend/proxy laptop talking to a backend laptop, set `BACKEND_HOST` to the backend laptop's hostname or IP before starting Caddy:
 
 ```bash
-BACKEND_HOST=192.168.1.20 docker compose up -d --build app caddy
+BACKEND_HOST=192.168.1.20 docker compose up -d --build app mesh-relay caddy
 ```
+
+The `/mesh_resources` route uses a host-network `mesh-relay` through a shared Unix socket. It
+keeps `BACKEND_HOST` and `MESH_RESOURCES_PORT` as the backend selection; an unset host or the
+`host.docker.internal` alias reaches local loopback. A remote backend hostname/IP continues to
+reach that remote server. The relay starts no mesh server and opens no host TCP port. It carries
+GET/HEAD requests, strips browser credentials, and preserves conditional requests and missing-file
+errors. Packaged apps continue to fetch the selected mesh server directly.
+
+For an existing web deployment, apply the new socket mount and relay without restarting ROS:
+
+```bash
+docker compose up -d --no-deps mesh-relay caddy
+```
+
+Recreating Caddy briefly reconnects browser transports. The ROS stack and packaged app stay running.
+If Caddy can reach the mesh server directly, `MESH_RESOURCES_UPSTREAM=robot.example:8000` selects
+that upstream instead. Run `npm run test:mesh-proxy` with Docker to check the actual Caddy/Unix
+socket path against a loopback-only fixture, including custom ports, cache validation and errors.
 
 Ollama remains external to Robo Boy. The application does not start Ollama or control its bind address,
 origins, models, or networking. The browser provider uses `/ollama` so discovery and generation remain
@@ -95,14 +140,14 @@ The Tauri app uses the host selected on the connection screen (including VPN hos
 VPN interface, so remote desktop clients can reach it. If a desktop webview receives
 a CORS rejection, include `tauri://*,http://tauri.localhost,https://tauri.localhost` in `OLLAMA_ORIGINS`.
 
-In the browser app, Quick Connect and Domain ID use the Caddy proxy. The advanced Host or IP field accepts any hostname, DNS name, VPN name, IPv4 address, IPv6 address, or URL that resolves from the client machine. The Ports fields control rosbridge, video, and mesh ports for direct host connections and default to the matching `VITE_*_PORT` values. It connects directly to that host in `auto` mode when it differs from the frontend host. Use `VITE_WEB_BACKEND_MODE=proxy` to force all browser connections through Caddy.
+In the browser app, Quick Connect uses the Caddy proxy. The Host or IP field accepts any hostname, DNS name, VPN name, IPv4 address, IPv6 address, or URL that resolves from the client machine. Expand **Connection ports** to change rosbridge, video, and mesh ports for direct host connections; these default to the matching `VITE_*_PORT` values. It connects directly to that host in `auto` mode when it differs from the frontend host. Use `VITE_WEB_BACKEND_MODE=proxy` to force all browser connections through Caddy.
 
-The camera gateway is external. Robo-Boy starts no media server and does not care which one you run: a
-simulator provides one, or you run your own. **The packaged desktop and mobile apps never go through Robo-Boy
+The camera gateway is external. robo-boy starts no media server and does not care which one you run: a
+simulator provides one, or you run your own. **The packaged desktop and mobile apps never go through robo-boy
 to reach it** — they address the gateway directly — so a client connected to nothing but the ROS stack still
 gets WebRTC, provided a gateway is reachable from it.
 
-Only browsers need Robo-Boy in the path, because an HTTPS page may not fetch the gateway's plaintext port. The
+Only browsers need robo-boy in the path, because an HTTPS page may not fetch the gateway's plaintext port. The
 same-origin `/webrtc` route serves them, and its upstream is a deployment choice:
 
 | Upstream                 | Requires                                                                                                                                                                  |
@@ -113,7 +158,7 @@ same-origin `/webrtc` route serves them, and its upstream is a deployment choice
 The relay belongs to the web deployment, not to the robot side. `docker compose up -d ros-stack` starts the ROS
 services alone and nothing there depends on it, while a packaged client addresses the gateway directly. Without
 a gateway running anywhere, `/webrtc` returns a proxy error and the panel reports no streams; nothing else in
-Robo-Boy is affected.
+robo-boy is affected.
 
 Exactly one read-only resource is exposed: `GET /webrtc/_discovery/paths`, mapped to the gateway's active-path
 listing, with any other method refused. The relay carries signaling and that resource on separate sockets, so
@@ -154,10 +199,10 @@ can select a private configuration with `ROBOBOY_PANEL_SOURCES_FILE`. See
 [External panels](external-panels.md#remote-inventories-and-private-panels) for configuration, subset selection,
 and credential handling.
 
-The Tessella Dashboard starts existing images with `docker compose up -d --no-build`. Its Robo-Boy catalog entry
+The Tessella Dashboard starts existing images with `docker compose up -d --no-build`. Its robo-boy catalog entry
 selects `docker-compose.yml` and `infra/compose/panels.remote.yml` through a per-application `composeFiles` setting,
-so stopping and starting Robo-Boy from the dashboard starts the release manager before the application. Keep
-`COMPOSE_FILE=docker-compose.yml` in Robo-Boy's shared `.env`: simulators consume that file for ROS/DDS settings,
+so stopping and starting robo-boy from the dashboard starts the release manager before the application. Keep
+`COMPOSE_FILE=docker-compose.yml` in robo-boy's shared `.env`: simulators consume that file for ROS/DDS settings,
 and putting the panel overlay there would incorrectly apply it relative to every simulator project.
 
 The Vite configuration pins React and ReactDOM to the project-root copies and pre-optimizes the external-panel
@@ -168,11 +213,15 @@ React is mounting the workspace.
 The E2E workflow installs external panels from immutable v2 panel commits declared in `.github/workflows/test.yml`
 through `config/panel-sources.e2e.json`. Update the pinned commit, its committed manifest and bundle together when
 an E2E scenario needs a newer panel. Do not point these tests at the mutable official catalog: published inventory
-changes must not make an otherwise unchanged Robo-Boy commit fail.
+changes must not make an otherwise unchanged robo-boy commit fail.
 
 If the frontend is opened over HTTPS, direct browser connections use `wss://` and `https://` backend URLs. For a plain ROS backend, use the HTTP frontend URL or set `VITE_WEB_BACKEND_MODE=proxy` with `BACKEND_HOST`.
 
 ## Desktop Frontend
+
+For optional employee login and company branding, see [Enterprise login and branding](enterprise.md).
+The default development build has login disabled; enterprise build flags are public configuration,
+while OIDC client secrets belong only to the optional gateway.
 
 The Tauri application packages only the frontend and expects the ROS stack to run separately. After installing the Tauri platform prerequisites and Rust, start it with:
 
@@ -260,10 +309,12 @@ Install the Rust auditor with `cargo install cargo-audit --locked` if needed. De
 also runs on pull requests that change either the npm or Rust manifests and lockfiles.
 Keep Vitest and its coverage providers on matching releases. The XML parser override requires
 `@xmldom/xmldom` 0.9.12 or newer because ROSLIB's dependency otherwise resolves to an older line.
+Keep the TypeScript ESLint parser and plugin on matching 8.71 or newer releases; the older
+parser's globbing dependencies pull in `braces`, which has an unpatched security advisory.
 If npm 9 or 10 fails dependency resolution with `edgesOut`, use npm 11 to update the lockfile;
 the resulting lockfile still supports `npm ci` with the project's existing tooling.
 
-As of 2026-09-24, both audits report zero vulnerabilities after the security updates. RustSec
+As of 2026-10-04, both audits report zero vulnerabilities after the security updates. RustSec
 still reports six unmaintained crates (`proc-macro-error` and five `unic-*` crates) and the
 [`glib::VariantStrIter` soundness warning](https://rustsec.org/advisories/RUSTSEC-2024-0429.html).
 These arrive through Tauri's GTK3/WebKitGTK and URL-pattern dependencies. The `glib` fix requires
@@ -317,7 +368,7 @@ It runs in two situations, and never on a feature pull request or a push to `dev
 1. **When `dev` is promoted into `main`**, as validation. Nothing is published; the installers are kept as
    workflow artifacts so a broken desktop build is found before a release depends on it.
 2. **When Release Please creates a release.** The installers are then built from the release tag and
-   attached to that GitHub Release, which is where users download Robo-Boy.
+   attached to that GitHub Release, which is where users download robo-boy.
 
 Building at release time rather than reusing the validation artifacts is deliberate: the release commit is
 what carries the bumped version, so anything built before it would be labelled with the previous one.

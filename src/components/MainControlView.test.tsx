@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MainControlView from './MainControlView';
+import { getConnectionStorageKey } from '../runtime/connectionStorage';
 import { getVisualizationStateForKey, saveVisualizationStateForKey } from '../utils/visualizationState';
 
 const connect = vi.fn();
@@ -35,7 +36,17 @@ const rosConnection: {
 const sendAssistantChatMock = vi.hoisted(() => vi.fn());
 vi.mock('../features/assistant/providers/index', async importOriginal => {
   const actual = await importOriginal<typeof import('../features/assistant/providers/index')>();
-  return { ...actual, sendAssistantChat: sendAssistantChatMock };
+  return { ...actual, sendAssistantChat: async (request: import('../features/assistant/providers/types').SendChatRequest) => {
+    const raw = await sendAssistantChatMock(request);
+    if (!raw) return 'Tool work completed.';
+    let response: Record<string, any>;
+    try { response = JSON.parse(raw); } catch { return raw; }
+    if (response.kind === 'explanation') return response.message;
+    const names: Record<string, string> = { workspaceEdit: 'edit_workspace', padProposal: 'propose_pad', tree: 'propose_tree', rosAction: 'propose_operation' };
+    const { kind, summary, followUp, ...input } = response;
+    await request.tools!.execute(names[kind], kind === 'tree' ? { tree: response } : input, crypto.randomUUID());
+    return summary || 'Tool work completed.';
+  } };
 });
 
 vi.mock('../hooks/useRos', () => ({
@@ -128,8 +139,8 @@ vi.mock('../features/dataExplorer/DataExplorerPanel', () => ({
 }));
 
 vi.mock('../panels/PanelManagerDialog', () => ({
-  default: ({ onClose }: { onClose: () => void }) => (
-    <div role="dialog" aria-label="External panels">
+  default: ({ onClose, requestedInstallPanelId }: { onClose: () => void; requestedInstallPanelId?: string }) => (
+    <div role="dialog" aria-label="External panels" data-requested={requestedInstallPanelId ?? ''}>
       <button type="button" onClick={onClose}>
         Close panel manager
       </button>
@@ -149,6 +160,7 @@ vi.mock('animejs', () => ({
 }));
 
 vi.mock('../features/customGamepad/gamepadStorage', () => ({
+  GAMEPAD_STORAGE_EVENT: 'robo-boy-gamepads-changed',
   loadGamepadLibrary: () => loadGamepadLibrary(),
   getGamepadLayout: (layoutId: string) => getGamepadLayout(layoutId),
   cloneGamepadTemplate: (layoutId: string) => cloneGamepadTemplate(layoutId),
@@ -159,8 +171,9 @@ vi.mock('../features/customGamepad/gamepadStorage', () => ({
 }));
 
 vi.mock('./CameraView', () => ({
-  default: ({ cameraTopic, availableTopics, onTopicChange, selectId }: any) => (
+  default: ({ cameraTopic, availableTopics, onTopicChange, selectId, onRefreshTopics, refreshingTopics }: any) => (
     <div data-testid="camera-view">
+      <button type="button" disabled={refreshingTopics} onClick={() => void onRefreshTopics?.()}>Refresh camera topics</button>
       <span>{cameraTopic}</span>
       <select
         aria-label="Camera topic"
@@ -313,12 +326,13 @@ const makePanel = (id: string, type: 'camera' | '3d' | 'pad' | 'behaviorTree' | 
   layoutId: type === 'pad' ? 'custom-drive' : undefined,
 });
 
-const renderMainControlView = () =>
+const renderMainControlView = (storageScope?: string) =>
   render(
     <MainControlView
       connectionParams={connectionParams}
       onDisconnect={vi.fn()}
       connectionNavigation={connectionNavigation}
+      storageScope={storageScope}
     />
   );
 
@@ -492,6 +506,56 @@ describe('MainControlView desktop workspace', () => {
     expect(screen.queryByRole('button', { name: 'Manage installations…' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Camera' }));
     expect(await screen.findByTestId('camera-view')).toBeInTheDocument();
+  });
+
+  it.each([undefined, 'target-test'])('keeps a cleared workspace empty on reconnect with scope %s', async storageScope => {
+    const view = renderMainControlView(storageScope);
+    expect(await screen.findByText('Add panel')).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByLabelText('Add workspace panel')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Camera' }));
+    expect(await screen.findByTestId('camera-view')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByLabelText('Add workspace panel')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Pad controls' }));
+    expect(await screen.findByLabelText('Pad controls')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Camera' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Pad controls' }));
+    expect(screen.getByText('Add panel')).toBeInTheDocument();
+    view.unmount();
+
+    expect(localStorage.getItem(getConnectionStorageKey(workspacePanelsKey, storageScope))).toBe('[]');
+    // The unused legacy mobile state still contains the old defaults, even on desktop.
+    expect(JSON.parse(localStorage.getItem(getConnectionStorageKey(mobileWorkspacePanelsKey, storageScope))!))
+      .toHaveLength(2);
+    renderMainControlView(storageScope);
+    expect(await screen.findByText('Add panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('camera-view')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Pad controls')).not.toBeInTheDocument();
+  });
+
+  it('keeps an untouched empty workspace empty on the next connection', async () => {
+    const view = renderMainControlView();
+    expect(await screen.findByText('Add panel')).toBeInTheDocument();
+    view.unmount();
+    renderMainControlView();
+    expect(await screen.findByText('Add panel')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Camera')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Pad controls')).not.toBeInTheDocument();
+  });
+
+  it('keeps a saved empty local replay workspace empty instead of recreating starter panels', async () => {
+    localStorage.setItem(workspacePanelsKey, '[]');
+    render(<MainControlView connectionParams={{ ...connectionParams, offline: true }} onDisconnect={vi.fn()} />);
+    expect(await screen.findByText('Add panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('record-replay-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('native-time-series')).not.toBeInTheDocument();
+  });
+
+  it('still creates starter panels for a new local replay workspace', async () => {
+    render(<MainControlView connectionParams={{ ...connectionParams, offline: true }} onDisconnect={vi.fn()} />);
+    expect(await screen.findByTestId('record-replay-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('native-time-series')).toBeInTheDocument();
   });
 
   it('opens panel management from the session menu without using the add-panel menu', () => {
@@ -709,7 +773,7 @@ describe('MainControlView desktop workspace', () => {
     });
   });
 
-  it('migrates external Time Series tiles to native panels without losing IDs or saved settings', async () => {
+  it('migrates external Plotting tiles to native panels without losing IDs or saved settings', async () => {
     const values = { config: { schemaVersion: 3, series: [{ topic: '/joint_states', messageType: 'JointState', fieldPath: 'position[0]', enabled: false }] } };
     const legacy = 'la.tessel.roboboy.timeseries';
     localStorage.setItem(workspacePanelsKey, JSON.stringify([{ ...makePanel('existing-series', legacy, 'Telemetry'), panelState: { schemaVersion: 1, panelId: legacy, values } }]));
@@ -798,6 +862,20 @@ describe('MainControlView desktop workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Camera' }));
 
     expect(await screen.findByLabelText('Camera topic')).toHaveValue('/camera/ros2_image');
+  });
+
+  it('refreshes an empty camera panel when a publisher appears without reopening it', async () => {
+    getTopics.mockImplementation((success: any) => success({ topics: [], types: [] }));
+    localStorage.setItem(workspacePanelsKey, JSON.stringify([{ id: 'late-camera', type: 'camera', title: 'Camera' }]));
+    localStorage.setItem(workspaceTileOrderKey, JSON.stringify(['late-camera']));
+    renderMainControlView();
+    const refresh = await screen.findByRole('button', { name: 'Refresh camera topics' });
+    await waitFor(() => expect(refresh).toBeEnabled());
+    expect(screen.getByLabelText('Camera topic').querySelectorAll('option')).toHaveLength(0);
+    getTopics.mockImplementation((success: any) => success({ topics: ['/camera/late'], types: ['sensor_msgs/msg/Image'] }));
+    fireEvent.click(refresh);
+    await waitFor(() => expect(screen.getByLabelText('Camera topic')).toHaveValue('/camera/late'));
+    expect(screen.getAllByTestId('camera-view')).toHaveLength(1);
   });
 
   it('resizes vertically stacked mobile workspace tiles by vertical drag', async () => {
@@ -1130,7 +1208,7 @@ describe('MainControlView desktop workspace', () => {
     expect(screen.getByLabelText('Pad controls')).toBeInTheDocument();
   });
 
-  it('migrates legacy mobile panels only when the unified workspace is empty', async () => {
+  it('migrates legacy mobile panels when no unified workspace has been saved', async () => {
     localStorage.setItem(
       mobileWorkspacePanelsKey,
       JSON.stringify([makePanel('legacy-camera', 'camera', 'Camera'), makePanel('legacy-pad', 'pad', 'Pad controls')])
@@ -1180,6 +1258,8 @@ describe('MainControlView desktop workspace', () => {
       operations: [
         { op: 'addPanel', panelType: 'Behavior tree' },
         { op: 'setCameraTopic', panelId: 'panel-camera', cameraTopic: '/not/a/camera' },
+        { op: 'setCameraQuality', panelId: 'panel-camera', quality: 'low' },
+        { op: 'setCameraQuality', panelId: 'panel-camera', quality: 'ultra' },
         { op: 'removePanel', panelId: 'ghost' },
       ],
     }));
@@ -1195,6 +1275,13 @@ describe('MainControlView desktop workspace', () => {
     expect(await screen.findByLabelText('Behavior tree')).toBeInTheDocument();
     expect(screen.getByText('"/not/a/camera" is not an available image topic.')).toBeInTheDocument();
     expect(screen.getByText('No open panel with id "ghost".')).toBeInTheDocument();
+    expect(screen.getByText('Camera now streams at Low quality.')).toBeInTheDocument();
+    expect(screen.getByText('"ultra" is not a stream quality; use auto, low, medium, high, original.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem(workspacePanelsKey) || '[]')[0]).toMatchObject({
+        id: 'panel-camera', panelState: { values: { streamQuality: 'low' } },
+      })
+    );
     // The model was told which panel types exist.
     expect(sendAssistantChatMock.mock.calls[0][0].systemPrompt).toContain('"panelCatalog"');
 
@@ -1207,6 +1294,80 @@ describe('MainControlView desktop workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Removed the Camera panel.');
     await waitFor(() => expect(screen.queryByLabelText('Camera')).not.toBeInTheDocument());
+  });
+
+  it('lets the assistant use connection tabs, the theme and installed panels, but not install one by itself', async () => {
+    const setPanelEnabled = vi.fn();
+    useInstalledPanels.mockReturnValue({
+      ...useInstalledPanels(),
+      allPanels: [{ manifest: { id: 'la.tessel.roboboy.hello', name: 'Hello Panel', version: '1.0.0' }, origin: 'installed', isEnabled: true }],
+      setPanelEnabled,
+    });
+    const selectTheme = vi.fn();
+    const navigation = {
+      ...connectionNavigation,
+      tabs: [
+        { id: 'test', label: 'Test robot', description: 'Test robot', status: 'connected' as const },
+        { id: 'arm', label: 'Arm', description: '10.0.0.2', status: 'disconnected' as const },
+      ],
+    };
+    sendAssistantChatMock.mockResolvedValueOnce(JSON.stringify({
+      kind: 'workspaceEdit',
+      summary: 'Done.',
+      operations: [
+        { op: 'setTheme', themeId: 'Dark' },
+        { op: 'setTheme', themeId: 'neon' },
+        { op: 'setPanelEnabled', panelType: 'Hello Panel', enabled: false },
+        { op: 'setPanelEnabled', panelType: 'camera', enabled: false },
+        { op: 'closeConnection', connectionId: 'test' },
+        { op: 'closeConnection', connectionId: 'Arm' },
+        { op: 'switchConnection', connectionId: 'ghost' },
+        { op: 'openNewConnection' },
+        { op: 'openPanelManager', installPanelId: 'la.tessel.lidar' },
+        { op: 'switchConnection', connectionId: 'arm' },
+      ],
+    }));
+    render(
+      <MainControlView connectionParams={connectionParams} onDisconnect={vi.fn()} connectionNavigation={navigation}
+        appControls={{ themeId: 'light', themes: [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }], selectTheme }} />
+    );
+    fireEvent.click(await screen.findByLabelText('Open Robo-Boy assistant'));
+    fireEvent.change(await screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ }), { target: { value: 'use the dark theme and switch to the other robot' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await screen.findByText('Switched to the Dark theme.');
+    expect(selectTheme).toHaveBeenCalledWith('dark');
+    expect(screen.getByText('No theme "neon"; available: light, dark.')).toBeInTheDocument();
+    expect(setPanelEnabled).toHaveBeenCalledWith('la.tessel.roboboy.hello', false);
+    expect(screen.getByText('Hello Panel is hidden from the add-panel menu.')).toBeInTheDocument();
+    expect(screen.getByText('No installed panel "camera". Built-in panels are always offered.')).toBeInTheDocument();
+    expect(screen.getByText('Test robot is the connection this conversation runs in; close it from its tab.')).toBeInTheDocument();
+    expect(navigation.onClose).toHaveBeenCalledWith('arm');
+    expect(screen.getByText('No connection tab "ghost".')).toBeInTheDocument();
+    expect(navigation.onAdd).toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'External panels' })).toHaveAttribute('data-requested', 'la.tessel.lidar');
+    expect(navigation.onSelect).toHaveBeenCalledWith('arm');
+
+    const prompt = sendAssistantChatMock.mock.calls[0][0].systemPrompt as string;
+    expect(prompt).toContain('"connections":{"current":"test","tabs":[{"id":"test","label":"Test robot"');
+    expect(prompt).toContain('"theme":"light","themes":[{"id":"light","name":"Light"},{"id":"dark","name":"Dark"}]');
+    expect(prompt).toContain('"panels":[{"id":"la.tessel.roboboy.hello","name":"Hello Panel","version":"1.0.0","origin":"installed","enabled":true}]');
+  });
+
+  it('tells the assistant which Behavior Tree is running and where it is', async () => {
+    localStorage.setItem(workspacePanelsKey, JSON.stringify([makePanel('panel-bt', 'behaviorTree', 'Behavior tree')]));
+    localStorage.setItem(workspaceTileOrderKey, JSON.stringify(['panel-bt']));
+    sendAssistantChatMock.mockResolvedValueOnce(JSON.stringify({ kind: 'explanation', message: 'It is moving the arm.' }));
+    renderMainControlView();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start mocked tree' }));
+
+    fireEvent.click(screen.getByLabelText('Open Robo-Boy assistant'));
+    fireEvent.change(await screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ }), { target: { value: 'what is the robot doing' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('It is moving the arm.');
+    expect(sendAssistantChatMock.mock.calls[0][0].systemPrompt).toContain(
+      '"behaviorTreeExecution":{"running":true,"treeName":"Inspect Tree","activeNode":"Move arm"}'
+    );
   });
 
   it('lets the assistant add a visible panel in the unified mobile workspace', async () => {
@@ -1249,6 +1410,25 @@ describe('MainControlView desktop workspace', () => {
     expect(screen.queryByLabelText('Camera')).not.toBeInTheDocument();
     expect(screen.getByTestId('assistant-workspace-edit-card')).toHaveTextContent('Replacing the Camera panel.');
     expect(screen.getByTestId('assistant-workspace-edit-card')).toHaveTextContent('Showing Behavior tree in the mobile workspace.');
+  });
+
+  it('refreshes Pad pickers after an authoring save and resolves newly saved document ids', async () => {
+    localStorage.setItem(workspacePanelsKey, JSON.stringify([makePanel('panel-pad', 'pad', 'Pad controls')]));
+    localStorage.setItem(workspaceTileOrderKey, JSON.stringify(['panel-pad']));
+    renderMainControlView();
+    await screen.findByLabelText('Pad controls');
+    const saved = { id: 'genesis-xy-angular-xy', name: 'Genesis XY + Angular XY', layout: { id: 'genesis-xy-angular-xy', components: [] }, isDefault: false };
+    loadGamepadLibrary.mockReturnValue([...loadGamepadLibrary(), saved]);
+    act(() => window.dispatchEvent(new CustomEvent('robo-boy-gamepads-changed')));
+    fireEvent.click(screen.getByRole('button', { name: 'Pad settings' }));
+    expect(await screen.findByRole('option', { name: `${saved.name} · Custom` })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close pad settings' }));
+    sendAssistantChatMock.mockResolvedValueOnce(JSON.stringify({ kind: 'workspaceEdit', operations: [{ op: 'setPanelPad', panelId: 'panel-pad', padId: saved.id }] }));
+    fireEvent.click(screen.getByLabelText('Open Robo-Boy assistant'));
+    fireEvent.change(await screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ }), { target: { value: 'Show the new Genesis Pad' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('Pad controls now shows the "Genesis XY + Angular XY" Pad.');
+    expect(screen.getByTestId('custom-gamepad')).toHaveTextContent(saved.id);
   });
 
   it('lets the assistant retarget a Pad panel, load and save layouts, and refuses what does not exist', async () => {
@@ -1318,6 +1498,7 @@ describe('MainControlView desktop workspace', () => {
       showTfFrameLabels: true,
       showTfConnections: false,
       tfAxesScale: 0.3,
+      tfAxesWidth: 0.003,
       tfLabelScale: 0.2,
       tfAxesOpacity: 0.5,
       tfLabelOpacity: 0.9,
@@ -1910,7 +2091,7 @@ describe('MainControlView opening panels from the Data Explorer', () => {
     expect(screen.getAllByTestId('visualization-panel')).toHaveLength(1);
   });
 
-  it('opens new Time Series, recording, camera and TF panels, then reuses them', async () => {
+  it('opens new Plotting, recording, camera and TF panels, then reuses them', async () => {
     seed([makePanel('explorer', 'dataExplorer', 'Data Explorer')]);
     renderMainControlView();
     fireEvent.click(await screen.findByRole('button', { name: 'Explorer: plot /speed' }));

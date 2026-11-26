@@ -6,6 +6,7 @@ RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
 ROS_AUTOMATIC_DISCOVERY_RANGE="${ROS_AUTOMATIC_DISCOVERY_RANGE:-SUBNET}"
 ROS_STATIC_PEERS="${ROS_STATIC_PEERS:-}"
 ROSBRIDGE_PORT="${ROSBRIDGE_PORT:-9090}"
+ROSBRIDGE_INTERNAL_PORT="${ROSBRIDGE_INTERNAL_PORT:-9092}"
 ROSBRIDGE_USE_EVENTS_EXECUTOR="${ROSBRIDGE_USE_EVENTS_EXECUTOR:-true}"
 ROSBRIDGE_USE_COMPRESSION="${ROSBRIDGE_USE_COMPRESSION:-true}"
 export ROBOBOY_TF_RELAY_HZ="${ROBOBOY_TF_RELAY_HZ:-60}"
@@ -25,6 +26,10 @@ fi
 
 echo "--- Sourcing ROS ${ROS_DISTRO} ---"
 source "/opt/ros/${ROS_DISTRO}/setup.bash"
+# Local source installs without this overlay retain ordinary video playback.
+if [ -f /opt/roboboy-video/share/web_video_server/local_setup.bash ]; then
+    source /opt/roboboy-video/share/web_video_server/local_setup.bash
+fi
 
 echo "--- DDS middleware: ${RMW_IMPLEMENTATION} ---"
 echo "--- ROS service ports: rosbridge=${ROSBRIDGE_PORT}; web_video_server=${VIDEO_STREAM_PORT} ---"
@@ -97,6 +102,13 @@ fi
 echo "--- Launching ROS Components ---"
 
 # Read-only discovery and expiring, on-demand traffic probes.
+# Discover point clouds and compress only streams that a viewer subscribes to.
+(while true; do
+    /opt/roboboy-cloudini/bin/pointcloud-relay
+    echo "[pointcloud-relay] exited, restarting in 2s..."
+    sleep 2
+done) &
+
 (while true; do
     python3 /ros_ws/inspection_runner.py
     echo "[inspection_runner] exited, restarting in 2s..."
@@ -143,12 +155,28 @@ fi
 # rosbridge WebSocket server with the single rosapi node; see rosbridge_launch.xml for why
 # each option is set and why no other rosapi may run.
 ros2 launch /ros_ws/rosbridge_launch.xml \
-    port:="${ROSBRIDGE_PORT}" \
+    port:="${ROSBRIDGE_INTERNAL_PORT}" \
+    address:=127.0.0.1 \
     use_events_executor:="${ROSBRIDGE_USE_EVENTS_EXECUTOR}" \
     use_compression:="${ROSBRIDGE_USE_COMPRESSION}" &
 
+# The public WebSocket endpoint owns control; raw rosbridge is loopback-only.
+# Do not restart the gateway in-place: wait -n restarts the complete stack and
+# its durable journal fences unconfirmed work after a crash.
+python3 /ros_ws/control_gateway.py --port "${ROSBRIDGE_PORT}" --upstream-port "${ROSBRIDGE_INTERNAL_PORT}" &
+
+# Optional robot-side policy; its global allow_control parameter starts false.
+# It runs on the robot even when no frontend or operator session is connected.
+if [ "${ROBOBOY_EXTERNAL_CONTROL_LOCK:-false}" = "true" ]; then
+    (while true; do
+        python3 /ros_ws/external_control_lock.py
+        echo "[external_control_lock] exited, restarting in 2s..."
+        sleep 2
+    done) &
+fi
+
 # Launch web_video_server
-ros2 run web_video_server web_video_server --ros-args -p address:=0.0.0.0 -p port:="${VIDEO_STREAM_PORT}" &
+ros2 run web_video_server web_video_server --ros-args -p address:="${ROBOBOY_SERVICE_BIND_ADDRESS:-0.0.0.0}" -p port:="${VIDEO_STREAM_PORT}" &
 
 echo "--- Waiting for processes to exit ---"
 wait -n

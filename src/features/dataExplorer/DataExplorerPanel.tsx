@@ -1,13 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-} from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   FiActivity,
   FiArrowLeft,
@@ -23,7 +14,7 @@ import {
   FiRefreshCw,
   FiSearch,
   FiStar,
-  FiX,
+  FiSliders,
 } from 'react-icons/fi';
 import type { Ros } from 'roslib';
 import type { RoboBoyJsonObject } from '../../panels/types';
@@ -53,17 +44,18 @@ import TopicActions, { viewFor } from './TopicActions';
 import ResourceList, { BulkBar, type ListColumns } from './ResourceList';
 import ResourceGraph, { isInfrastructureNode } from './ResourceGraph';
 import HealthView, { downloadJson, type HealthSection } from './HealthView';
+import ParametersView from './ParametersView';
+import {
+  applyExplorerSettings,
+  DATA_EXPLORER_SETTINGS_HELP,
+  describeDataExplorer,
+  type LogQuery,
+} from './assistantBridge';
+import type { PanelSettingsBridge } from '../assistant/types';
 import './DataExplorerPanel.css';
 
-export interface ExplorerOpenRequest {
-  panel: 'timeSeries' | 'camera' | '3d' | 'tfTree' | 'recordReplay';
-  topic: string;
-  /** Several topics at once, for recording settings. */
-  topics?: string[];
-  messageType: string;
-  fieldPath?: string;
-  visualizationType?: string;
-}
+export type { WorkspaceOpenRequest as ExplorerOpenRequest } from '../../components/workspaceOpenRequest';
+import type { WorkspaceOpenRequest as ExplorerOpenRequest } from '../../components/workspaceOpenRequest';
 interface Props {
   ros: Ros | null;
   connected: boolean;
@@ -74,6 +66,9 @@ interface Props {
   state?: RoboBoyJsonObject;
   onStateChange: (value: RoboBoyJsonObject) => void;
   onOpen: (request: ExplorerOpenRequest) => void;
+  /** Lets the AI assistant read what the panel shows and change its settings. */
+  panelId?: string;
+  onRegisterAssistantBridge?: (panelId: string, bridge: PanelSettingsBridge | null) => void;
 }
 const EMPTY = createEmptySnapshot();
 const emptySubscribe = () => () => {};
@@ -153,6 +148,8 @@ export default function DataExplorerPanel({
   state,
   onStateChange,
   onOpen,
+  panelId,
+  onRegisterAssistantBridge,
 }: Props) {
   const [config, setConfig] = useState(() => sanitizeExplorerConfig(state?.config));
   const [inspectorTab, setInspectorTab] = useState('value');
@@ -472,6 +469,91 @@ export default function DataExplorerPanel({
   // While replay is open, Time Series, 3D, Camera and TF follow the recording, so opening them from
   // a live inspection would show recorded data under a live label.
   const liveDuringReplay = !replay && Boolean(replaySession.source.ros);
+  // The AI assistant's bridge is registered once and reads the latest state through this ref, so
+  // a new snapshot every half second does not re-register it.
+  const assistantLogQuery = useRef<LogQuery>();
+  const assistantState = useRef({
+    snapshot,
+    config,
+    ruleStates,
+    replay,
+    recordedSeconds,
+    liveDuringReplay,
+    active,
+    connected,
+    change,
+    session,
+  });
+  assistantState.current = {
+    snapshot,
+    config,
+    ruleStates,
+    replay,
+    recordedSeconds,
+    liveDuringReplay,
+    active,
+    connected,
+    change,
+    session,
+  };
+  useEffect(() => {
+    if (!panelId || !onRegisterAssistantBridge) return;
+    // The session's own snapshot is newer than the one this render holds.
+    const latestSnapshot = () => assistantState.current.session?.getSnapshot() ?? assistantState.current.snapshot;
+    const graphReady = () => {
+      const snapshot = latestSnapshot();
+      return !assistantState.current.session || (!snapshot.loading && snapshot.resources.length > 0);
+    };
+    const waitForGraph = (timeoutMs: number) =>
+      new Promise<void>(resolve => {
+        const session = assistantState.current.session;
+        if (!session) return resolve();
+        const done = () => {
+          clearTimeout(timer);
+          unsubscribe();
+          resolve();
+        };
+        const timer = setTimeout(done, timeoutMs);
+        const unsubscribe = session.subscribe(() => {
+          if (graphReady()) done();
+        });
+      });
+    const bridge: PanelSettingsBridge = {
+      panelType: 'dataExplorer',
+      settingsHelp: DATA_EXPLORER_SETTINGS_HELP,
+      describe: () => {
+        const current = assistantState.current;
+        return describeDataExplorer({
+          snapshot: latestSnapshot(),
+          // `change` updates this ref at once; the follow-up turn can run before React re-renders.
+          config: latestConfig.current,
+          ruleStates: current.ruleStates,
+          recording: current.replay?.snapshot.info
+            ? { name: current.replay.snapshot.info.name, seconds: current.recordedSeconds }
+            : undefined,
+          liveDuringReplay: current.liveDuringReplay,
+          active: current.active,
+          connected: current.connected || Boolean(current.replay),
+          logQuery: assistantLogQuery.current,
+        });
+      },
+      apply: async settings => {
+        // A panel the assistant just added is still discovering: wait for its first graph, so the
+        // request is checked against real topics and the next turn sees what it selected.
+        if (!graphReady()) await waitForGraph(4000);
+        const current = assistantState.current;
+        const result = applyExplorerSettings(latestConfig.current, settings, latestSnapshot(), {
+          recording: Boolean(current.replay),
+        });
+        if (Object.keys(result.patch).length) current.change(result.patch);
+        if (result.refresh) current.session?.refresh();
+        if (result.logQuery) assistantLogQuery.current = result.logQuery;
+        return result.outcomes;
+      },
+    };
+    onRegisterAssistantBridge(panelId, bridge);
+    return () => onRegisterAssistantBridge(panelId, null);
+  }, [panelId, onRegisterAssistantBridge]);
   const watchMany = (names: string[]) => {
     // Like the row icon, the bulk button toggles: when every selected topic is watched, it unwatches them.
     if (names.length && names.every(name => config.watched.includes(name))) {
@@ -705,6 +787,12 @@ export default function DataExplorerPanel({
           )}
           {selected.kind === 'node' ? (
             <div className="de-related">
+              {!replay && (
+                <button onClick={() => change({ view: 'parameters', parameterNode: selected.name })}>
+                  <FiSliders />
+                  View parameters
+                </button>
+              )}
               {selected.instances && selected.instances > 1 && (
                 <p className="de-warning">{selected.instances} nodes share this name. Membership may be ambiguous.</p>
               )}
@@ -996,10 +1084,13 @@ export default function DataExplorerPanel({
               ['resources', FiActivity, 'Resources'],
               ['graph', FiGitBranch, 'Graph'],
               ['health', FiHeart, 'Health'],
+              ['parameters', FiSliders, 'Parameters'],
             ] as const
           ).map(([view, Icon, label]) => (
             <button
               key={view}
+              aria-label={label}
+              title={label}
               aria-pressed={config.view === view}
               // On a narrow tile the inspector covers the view, so switching views closes it.
               onClick={() => change(narrow ? { view, selected: '' } : { view })}
@@ -1058,85 +1149,87 @@ export default function DataExplorerPanel({
           <FiRefreshCw className={snapshot.loading ? 'de-spin' : ''} />
         </button>
       </header>
-      <div className="de-filter-bar">
-        <div className="de-search-row">
-          <label className="de-search">
-            <FiSearch />
-            <input
-              type="search"
-              aria-label="Search resources"
-              placeholder={
-                config.view === 'health' ? 'Search diagnostics…' : compact ? 'Search…' : 'Search topics, nodes…'
-              }
-              value={config.query}
-              onChange={event => change({ query: event.target.value })}
-            />
-          </label>
-          {config.view !== 'health' &&
-            (compact ? (
-              // Narrow tiles fold the toggles into one menu so the search keeps its width.
-              <div className="de-filter-menu">
-                <button
-                  className="de-round"
-                  title="Filters"
-                  aria-label="Filters"
-                  aria-expanded={filtersOpen}
-                  data-active={filters.some(filter => filter.on)}
-                  onClick={() => setFiltersOpen(!filtersOpen)}
-                >
-                  <FiFilter />
-                </button>
-                {filtersOpen && (
-                  <div className="de-filter-popover" role="group" aria-label="Filters">
-                    {filters.map(filter => (
-                      <label key={filter.label}>
-                        <input type="checkbox" checked={filter.on} onChange={filter.toggle} />
-                        {filter.label}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              filters.map(({ label, Icon, on, toggle }) => (
-                <button
-                  key={label}
-                  className="de-round"
-                  title={label}
-                  aria-label={label}
-                  aria-pressed={on}
-                  onClick={toggle}
-                >
-                  <Icon />
-                </button>
-              ))
-            ))}
+      {config.view !== 'parameters' && (
+        <div className="de-filter-bar">
+          <div className="de-search-row">
+            <label className="de-search">
+              <FiSearch />
+              <input
+                type="search"
+                aria-label="Search resources"
+                placeholder={
+                  config.view === 'health' ? 'Search diagnostics…' : compact ? 'Search…' : 'Search topics, nodes…'
+                }
+                value={config.query}
+                onChange={event => change({ query: event.target.value })}
+              />
+            </label>
+            {config.view !== 'health' &&
+              (compact ? (
+                // Narrow tiles fold the toggles into one menu so the search keeps its width.
+                <div className="de-filter-menu">
+                  <button
+                    className="de-round"
+                    title="Filters"
+                    aria-label="Filters"
+                    aria-expanded={filtersOpen}
+                    data-active={filters.some(filter => filter.on)}
+                    onClick={() => setFiltersOpen(!filtersOpen)}
+                  >
+                    <FiFilter />
+                  </button>
+                  {filtersOpen && (
+                    <div className="de-filter-popover" role="group" aria-label="Filters">
+                      {filters.map(filter => (
+                        <label key={filter.label}>
+                          <input type="checkbox" checked={filter.on} onChange={filter.toggle} />
+                          {filter.label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                filters.map(({ label, Icon, on, toggle }) => (
+                  <button
+                    key={label}
+                    className="de-round"
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={on}
+                    onClick={toggle}
+                  >
+                    <Icon />
+                  </button>
+                ))
+              ))}
+          </div>
+          {config.view !== 'health' && (
+            <>
+              <select
+                className="de-kind-select"
+                aria-label="Resource type"
+                value={config.kind}
+                onChange={event => change({ kind: event.target.value as ResourceKind, selected: '' })}
+              >
+                {(Object.keys(kindLabels) as ResourceKind[]).map(kind => (
+                  <option key={kind} value={kind}>
+                    {kindLabels[kind]} · {kindCounts[kind]}
+                  </option>
+                ))}
+              </select>
+              <nav className="de-kind-tabs" aria-label="Resource types">
+                {(Object.keys(kindLabels) as ResourceKind[]).map(kind => (
+                  <button key={kind} aria-pressed={config.kind === kind} onClick={() => change({ kind, selected: '' })}>
+                    {kindLabels[kind]}
+                    <small>{kindCounts[kind]}</small>
+                  </button>
+                ))}
+              </nav>
+            </>
+          )}
         </div>
-        {config.view !== 'health' && (
-          <>
-            <select
-              className="de-kind-select"
-              aria-label="Resource type"
-              value={config.kind}
-              onChange={event => change({ kind: event.target.value as ResourceKind, selected: '' })}
-            >
-              {(Object.keys(kindLabels) as ResourceKind[]).map(kind => (
-                <option key={kind} value={kind}>
-                  {kindLabels[kind]} · {kindCounts[kind]}
-                </option>
-              ))}
-            </select>
-            <nav className="de-kind-tabs" aria-label="Resource types">
-              {(Object.keys(kindLabels) as ResourceKind[]).map(kind => (
-                <button key={kind} aria-pressed={config.kind === kind} onClick={() => change({ kind, selected: '' })}>
-                  {kindLabels[kind]}
-                  <small>{kindCounts[kind]}</small>
-                </button>
-              ))}
-            </nav>
-          </>
-        )}
-      </div>
+      )}
       {snapshot.truncated && (
         <p className="de-warning de-inline-notice">Graph exceeds the discovery budget; this is a partial snapshot.</p>
       )}
@@ -1150,7 +1243,18 @@ export default function DataExplorerPanel({
           ))}
         </details>
       )}
-      {config.view === 'health' ? (
+      <div className="de-parameters-host" hidden={config.view !== 'parameters'}>
+        <ParametersView
+          key={generation}
+          ros={connected ? ros : null}
+          active={active && config.view === 'parameters'}
+          nodes={snapshot.resources.filter(item => item.kind === 'node')}
+          node={config.parameterNode}
+          onNodeChange={parameterNode => change({ parameterNode })}
+          replay={!!replay}
+        />
+      </div>
+      {config.view === 'parameters' ? null : config.view === 'health' ? (
         <HealthView
           snapshot={snapshot}
           config={config}

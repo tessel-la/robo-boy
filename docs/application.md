@@ -1,6 +1,11 @@
 # Application
 
-Robo-Boy's packaged application is a thin Tauri shell around the same React application used by the web deployment. It runs on Linux, macOS, Windows and iPhone, and the runtime contract below is the same on all of them. It does not bundle, install, start, or stop ROS. Run the ROS stack separately on the local computer or on a reachable robot computer.
+An optional [enterprise build](enterprise.md) adds company branding and system-browser OIDC
+sign-in. Those builds use the configured HTTPS enterprise gateway instead of the direct robot
+ports described below. Authentication is independent of robot ownership; ordinary builds keep
+the existing direct-host workflow.
+
+robo-boy's packaged application is a thin Tauri shell around the same React application used by the web deployment. It runs on Linux, macOS, Windows and iPhone, and the runtime contract below is the same on all of them. It does not bundle, install, start, or stop ROS. Run the ROS stack separately on the local computer or on a reachable robot computer.
 
 Everything past the runtime contract is about the desktop build. See [iOS application](ios.md) for building, signing and installing on a phone.
 
@@ -32,6 +37,11 @@ The packaged app asks for a host on its first launch and offers no default: it w
 
 Configure `ROS_DOMAIN_ID`, DDS middleware, and robot overlays on the ROS container; those settings are not owned by the frontend.
 
+Desktop control sessions use the local account name when available. You can replace it in
+**Session name**, and the app remembers that confirmed label. Web/mobile sessions keep a
+generated label until you choose one. See [Shared robot control](robot-control.md#session-names)
+for identity limits and the optional robot-side ROS control switch.
+
 The existing `ros-stack` Compose service satisfies the local contract on its own. Neither Caddy nor the web
 frontend is needed, so no certificate has to be created:
 
@@ -48,8 +58,12 @@ default. Localhost, remote hosts, VPN addresses, IPv6, and custom ports follow t
 The transport only performs HTTP(S) GETs within the selected resource-server origin and path,
 checks redirects against that scope, and sends no cookies or authorization headers. Assets on an
 unrelated absolute URL keep using normal browser fetching and need that server's CORS support.
-The web app continues to use `/mesh_resources` through Caddy, or ordinary CORS when configured to
-connect directly. Other services such as Ollama retain their existing origin requirements.
+The web app uses `/mesh_resources` through Caddy and its internal mesh relay, which also reaches
+servers bound only to host loopback. `BACKEND_HOST` and `MESH_RESOURCES_PORT` select the relay's
+backend; remote hosts remain supported. The relay exposes no host TCP listener and carries only
+GET/HEAD requests. Direct browser connections still require ordinary CORS. Other services such
+as Ollama retain their existing origin requirements. See [Development](development.md) for updating
+an existing deployment and testing the proxy transport.
 
 Meshes are cached but checked on every load. The Electron transport asks the server with
 `cache: 'no-cache'`, and Caddy marks `/mesh_resources` responses `Cache-Control: no-cache`, so an
@@ -74,14 +88,14 @@ Use the target connection's actual ports. The check subscribes to `/robot_descri
 assets; it does not publish robot commands. On headless Linux, run it under `xvfb-run -a`.
 
 Panels that frame a robot page, such as a web viewer on the robot's port 8089, use the same-origin
-path `/<port>/` beside their sandbox. In a browser the robot's Robo-Boy proxy serves that path and
+path `/<port>/` beside their sandbox. In a browser the robot's robo-boy proxy serves that path and
 publishes only the ports in `ROBOBOY_EMBED_PORTS`. The packaged app serves itself, so Electron gives
 each connection's panel sandbox its own host, `app://embed-<id>/`, and forwards that host's
 `/<port>/` requests to the connection's robot proxy at `https://<host>` (`VITE_EMBED_PROXY_PORT`,
 default 443). The robot's allowlist still decides which ports are reachable, cookies are not
 forwarded, and hosts the app did not register reach nothing. Tauri keeps the sandbox beside the app.
 
-A robot that runs no Robo-Boy proxy can publish a service on its own port instead, listening on
+A robot that runs no robo-boy proxy can publish a service on its own port instead, listening on
 all interfaces. Build the desktop app with `VITE_EMBED_DIRECT_PORTS` (for example `8089`, or a comma
 separated list): each listed port's `/<port>/` frames are then fetched from `http://<host>:<port>/`
 with the prefix stripped, and every other port is refused, so this list replaces the robot's
@@ -114,7 +128,7 @@ Tauri development and production both execute Vite's frontend entry as an ES mod
 
 ## Desktop Rendering Performance
 
-The Linux desktop shell uses WebKitGTK. Robo-Boy uses WebKit's accelerated DMABUF renderer by default so desktop rendering stays as close as possible to the browser.
+The Linux desktop shell uses WebKitGTK. robo-boy uses WebKit's accelerated DMABUF renderer by default so desktop rendering stays as close as possible to the browser.
 
 The connected workspace is loaded on demand. Inactive mobile camera and 3D panels release their stream and renderer, and inactive TF trees unsubscribe until shown again.
 
@@ -147,7 +161,7 @@ On Windows, the desktop webview keeps Wry's default disabled Edge UI features an
 
 ## WebRTC On The Linux Desktop
 
-The desktop shell renders in the system's WebKitGTK rather than a webview Robo-Boy ships, so whether
+The desktop shell renders in the system's WebKitGTK rather than a webview robo-boy ships, so whether
 WebRTC exists at all is the distribution's build choice. Where it is compiled out there is no
 `RTCPeerConnection`, and a panel that plays a WHEP stream fails on that missing reference rather than
 on the network. Ubuntu 26.04 is one such distribution, in both its GTK3 (`webkit2gtk-4.1`) and GTK4
@@ -173,7 +187,7 @@ This is a WebKitGTK property, not a desktop one: the Windows, macOS, iOS and And
 engines with WebRTC compiled in.
 
 A panel does not have to give up where it is missing. The stream gateway can publish the same H.264
-over HLS -- `hls: true` in its configuration -- and Robo-Boy names that as the `webrtcHls` endpoint,
+over HLS -- `hls: true` in its configuration -- and robo-boy names that as the `webrtcHls` endpoint,
 which a panel may declare alongside `webrtcWhep`. Every one of these engines has Media Source
 Extensions even where it has no WebRTC, so a panel can feed the buffer itself and play the same
 camera; the official WebRTC panel does exactly that when `RTCPeerConnection` is missing. Latency is
@@ -194,6 +208,15 @@ watches the robot seconds late.
 The Electron shell exists for that case. It bundles Chromium, so a packaged desktop app has the
 same WebRTC stack a browser does and the HLS fallback stays unused. It renders the identical React
 tree -- there is no second frontend -- and differs only in what draws it.
+
+The secure `app://` origin keeps WebRTC available when a robot gateway uses plain HTTP. For
+self-signed HTTPS and `wss`, Electron accepts certificates on private IPv4 addresses (RFC 1918,
+VPN shared address space `100.64.0.0/10`), loopback, link-local, IPv6 unique-local addresses,
+and `.local` / `.localhost` names. Use one of these addresses for a robot with a self-signed
+certificate; other DNS names and public IP addresses need a normally trusted certificate.
+Public hosts retain Chromium's certificate checks. Panel inventory, manifest and bundle downloads
+use Node's certificate-checked fetch, with HTTPS and the GitHub host allowlist enforced on every
+redirect, independently of these robot exceptions.
 
 Which shell to use:
 
@@ -277,6 +300,19 @@ app behaves as the same code does over http. Tauri solves this the same way, wit
 window; the rules working around WebKitGTK stay keyed to the former so Chromium does not inherit
 them.
 
+## Licenses and microphone access
+
+The repository's [third-party notices](../THIRD_PARTY_NOTICES.md) document icon attribution.
+Production builds carry `licenses.txt` with the project license, icon credits, and upstream
+license/NOTICE text for their bundled JavaScript.
+Electron also ships a shell-side `licenses.txt`; keep both files when redistributing it. Native
+runtime and system-library licenses remain separate obligations.
+
+Electron asks before granting microphone access to the main app. The grant ends on a page reload
+or navigation. Panel capture also requires the host's manifest-derived permissions and a separate
+native approval; grants are not shared across panels. Arbitrary embedded pages cannot request
+capture. Playback of robot camera streams does not require access to this device's camera.
+
 ## Build An Installer
 
 That is the local equivalent of what CI runs for a release. Official installers for Linux, macOS, and
@@ -296,7 +332,7 @@ looks for a newer `robo-boy-v*` release (the Panel SDK's releases share the repo
 ignored). When there is one, a card in the bottom-left corner shows the version, its release notes,
 and whether it also changes the ROS stack. **Update and restart** downloads the installer this copy
 was installed from, with progress, installs it and opens the new version. **Later** keeps the offer
-in the connection menu, where **Robo-Boy** also checks on request; **Skip this version** stays quiet
+in the connection menu, where **robo-boy** also checks on request; **Skip this version** stays quiet
 until a newer one appears.
 
 | Installation                 | Installer                            | How it is installed                                               |
@@ -308,8 +344,7 @@ until a newer one appears.
 | macOS, Electron (Apple Silicon) | `Robo-Boy-macos-arm64-electron.dmg` | The app bundle is replaced from the disk image, then reopened  |
 
 Everything that has to be trusted happens in the desktop shell, never in the page: the shell looks
-the release up on GitHub over its own certificate-checked connection (the Electron page runs with
-certificate errors ignored, for robots' self-signed certificates), downloads the installer only
+the release up on GitHub over its own certificate-checked connection, downloads the installer only
 from GitHub's hosts, and installs it only if its size and SHA-256 match what GitHub publishes for
 that release asset. Nothing needs to be signed or configured in CI. If installing in place is not
 possible (the password prompt is dismissed, no `pkexec`, the app cannot replace its bundle), the

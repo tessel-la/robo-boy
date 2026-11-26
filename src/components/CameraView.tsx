@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { FiCamera, FiChevronDown, FiRefreshCw, FiX } from 'react-icons/fi';
 import type { Ros } from 'roslib';
-import './CameraView.css'; // We'll create this CSS file next
+import './CameraView.css';
+import './PanelSettings.css';
+import TreePanelMenu from '../features/treePanel/components/TreePanelMenu';
 import { useRuntimeConfig } from '../runtime/runtimeConfig';
 import { buildCameraStreamUrl } from '../utils/cameraStreamUrl';
+import { createUuid } from '../utils/uuid';
 import {
   CAMERA_STREAM_PRESETS,
   CAMERA_STREAM_QUALITIES,
@@ -13,6 +17,12 @@ import {
   type FrameSize,
 } from '../utils/cameraStreamQuality';
 import SafeCameraImage from './SafeCameraImage';
+import SharedCameraImage from './SharedCameraImage';
+import WebRtcCameraVideo from './WebRtcCameraVideo';
+import WebRtcSourceSettings from './WebRtcSourceSettings';
+import RosCameraImage from './RosCameraImage';
+import type { CameraImageOptions } from '../utils/images/cameraImageOptions';
+import { normalizeCameraImageOptions } from '../utils/images/cameraImageOptions';
 
 const PANEL_RESIZE_SETTLE_MS = 300;
 
@@ -38,42 +48,55 @@ function useSettledSize(element: HTMLElement | null): FrameSize | null {
   return size;
 }
 
-// Remove hardcoded URL
-// const DEFAULT_ROSBRIDGE_URL = 'ws://localhost:9090';
-
 interface CameraViewProps {
   ros: Ros;
   cameraTopic: string; // e.g., /camera/image_raw
-  // webVideoServerPort?: number; // Default 8080
   streamType?: string; // Default mjpeg
   streamWidth?: number; // Optional
   streamHeight?: number; // Optional
-  // Add new props for topic selection
   availableTopics: string[];
   onTopicChange: (newTopic: string) => void;
   selectId?: string;
   /** Stream preset; uncontrolled (starting at Auto) when no change handler is given. */
   streamQuality?: CameraStreamQuality;
+  sourceOptions?: CameraImageOptions;
+  onSourceOptionsChange?: (patch: CameraImageOptions) => void;
   onStreamQualityChange?: (quality: CameraStreamQuality) => void;
+  onRefreshTopics?: () => Promise<boolean>;
+  refreshingTopics?: boolean;
+  topicsError?: string;
 }
 
 const CameraView: React.FC<CameraViewProps> = ({
   ros,
   cameraTopic,
-  // webVideoServerPort = 8080, // Port is now handled by proxy
   streamType = 'mjpeg',
   streamWidth,
   streamHeight,
-  // Destructure new props
   availableTopics,
   onTopicChange,
   selectId = 'camera-topic-select',
   streamQuality,
+  sourceOptions,
+  onSourceOptionsChange,
   onStreamQualityChange,
+  onRefreshTopics,
+  refreshingTopics = false,
+  topicsError = '',
 }) => {
   const { videoStreamBaseUrl } = useRuntimeConfig();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [localOptions, setLocalOptions] = useState<CameraImageOptions>({});
+  const settings = normalizeCameraImageOptions(onSourceOptionsChange ? sourceOptions : localOptions, cameraTopic);
+  const setOptions = (patch: CameraImageOptions) => {
+    if (onSourceOptionsChange) onSourceOptionsChange(patch);
+    else setLocalOptions(previous => ({ ...previous, ...patch }));
+  };
+  const imageSource = settings.imageSource;
   const [streamUrl, setStreamUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [streamRevision, setStreamRevision] = useState<string>();
+  const refreshGeneration = useRef(0);
   const [localQuality, setLocalQuality] = useState<CameraStreamQuality>(streamQuality ?? DEFAULT_CAMERA_STREAM_QUALITY);
   const quality = onStreamQualityChange ? (streamQuality ?? DEFAULT_CAMERA_STREAM_QUALITY) : localQuality;
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
@@ -83,10 +106,22 @@ const CameraView: React.FC<CameraViewProps> = ({
   const sourceKey = `${videoStreamBaseUrl}\n${cameraTopic}`;
   const isTopicLive = Boolean(ros && ros.isConnected && cameraTopic && availableTopics.includes(cameraTopic));
   const explicitSize = Boolean(streamWidth || streamHeight);
-  const needsSourceSize = !explicitSize && Boolean(CAMERA_STREAM_PRESETS[quality].maxWidth);
+  const needsSourceSize = imageSource === 'stream' && !explicitSize && Boolean(CAMERA_STREAM_PRESETS[quality].maxWidth);
   const sourceSize = source?.key === sourceKey ? source.size : undefined;
   const latestSourceKey = useRef(sourceKey);
   latestSourceKey.current = sourceKey;
+  useEffect(
+    () => () => {
+      ++refreshGeneration.current;
+    },
+    [ros, sourceKey]
+  );
+
+  const refreshCamera = async () => {
+    const generation = ++refreshGeneration.current;
+    const refreshed = imageSource === 'webrtc' ? true : onRefreshTopics ? await onRefreshTopics() : true;
+    if (refreshed && generation === refreshGeneration.current) setStreamRevision(createUuid());
+  };
 
   useEffect(() => {
     if (!isTopicLive || !needsSourceSize || sourceSize !== undefined) return;
@@ -102,16 +137,15 @@ const CameraView: React.FC<CameraViewProps> = ({
   };
 
   useEffect(() => {
-    console.log('[CameraView useEffect] Checking dependencies:', {
-      rosExists: !!ros,
-      isConnected: ros?.isConnected,
-      cameraTopic: cameraTopic,
-    });
-
     // Pointing an <img> at a topic web_video_server is not publishing returns an empty
     // multipart response, which WebKitGTK 2.52.6 dereferences null on: it takes the whole
     // renderer down, so the window freezes on its last frame. A saved layout outlives the
     // topics it was built against, so availability is checked rather than assumed.
+    if (imageSource !== 'stream') {
+      setStreamUrl(null);
+      setError(null);
+      return;
+    }
     if (isTopicLive) {
       const awaitingPanelSize =
         !explicitSize && CAMERA_STREAM_PRESETS[quality].fitPanel && typeof ResizeObserver !== 'undefined' && !panelSize;
@@ -135,10 +169,10 @@ const CameraView: React.FC<CameraViewProps> = ({
           streamType,
           ...params,
           baseUrl: videoStreamBaseUrl,
+          refresh: streamRevision,
         });
         setStreamUrl(url);
         setError(null);
-        console.log(`[CameraView] Relative stream URL set to: ${url}`);
       } catch (e) {
         console.error('[CameraView] Error constructing stream URL:', e);
         setError('Failed to construct stream URL.');
@@ -146,7 +180,12 @@ const CameraView: React.FC<CameraViewProps> = ({
       }
     } else {
       setStreamUrl(null);
-      if (!cameraTopic) setError('No camera topic selected.');
+      if (!cameraTopic)
+        setError(
+          availableTopics.length
+            ? 'No camera topic selected.'
+            : 'No camera topics found. Start a camera publisher, then refresh.'
+        );
       else if (!ros?.isConnected) setError('Connecting...');
       else setError('Camera topic is not being published.');
     }
@@ -154,7 +193,9 @@ const CameraView: React.FC<CameraViewProps> = ({
     ros,
     ros?.isConnected,
     cameraTopic,
+    availableTopics.length,
     isTopicLive,
+    imageSource,
     streamType,
     streamWidth,
     streamHeight,
@@ -164,68 +205,156 @@ const CameraView: React.FC<CameraViewProps> = ({
     panelSize,
     quality,
     videoStreamBaseUrl,
+    streamRevision,
   ]);
 
   return (
     <div className="camera-view">
-      {/* Container now needs position relative for absolute positioning of dropdown */}
-      <div className="camera-stream-container" ref={setContainer}>
-        {/* Add the dropdown selector inside the container */}
-        {availableTopics.length > 0 && (
-          <div className="camera-topic-selector overlay">
-            {/* <label htmlFor="camera-topic-select">Topic:</label> */}
-            <select
-              id={selectId}
-              aria-label="Camera topic"
-              value={cameraTopic} // Use current cameraTopic prop
-              onChange={e => onTopicChange(e.target.value)} // Use handler prop
+      <TreePanelMenu
+        open={settingsOpen}
+        onOpen={() => setSettingsOpen(true)}
+        onClose={() => setSettingsOpen(false)}
+        buttonLabel="Camera settings"
+        buttonTitle="Camera settings"
+        panelLabel="Camera settings"
+        triggerBarClassName="camera-toolbar"
+        triggerContent={<span>Camera</span>}
+        triggerAfter={
+          <>
+            {imageSource !== 'webrtc' && (
+              <div className="camera-field camera-topic-field">
+                <FiCamera className="camera-topic-icon" aria-hidden="true" />
+                <select
+                  id={selectId}
+                  aria-label="Camera topic"
+                  value={cameraTopic}
+                  disabled={!availableTopics.length}
+                  title={cameraTopic || 'Choose a camera topic'}
+                  onChange={event => onTopicChange(event.target.value)}
+                >
+                  {!availableTopics.includes(cameraTopic) && (
+                    <option value={cameraTopic} disabled>
+                      {cameraTopic ? `${cameraTopic} (unavailable)` : 'No topic selected'}
+                    </option>
+                  )}
+                  {availableTopics.map(topic => (
+                    <option key={topic} value={topic}>
+                      {topic}
+                    </option>
+                  ))}
+                </select>
+                <FiChevronDown className="camera-select-chevron" aria-hidden="true" />
+              </div>
+            )}
+            <button
+              type="button"
+              className="camera-refresh"
+              aria-label="Refresh camera topics and stream"
+              title={refreshingTopics ? 'Refreshing camera topics…' : 'Refresh camera topics and retry the stream'}
+              disabled={(imageSource !== 'webrtc' && !ros?.isConnected) || refreshingTopics}
+              aria-busy={refreshingTopics}
+              onClick={() => void refreshCamera()}
             >
-              {availableTopics.map(topic => (
-                <option key={topic} value={topic}>
-                  {topic}
-                </option>
-              ))}
-            </select>
-            <select
-              id={`${selectId}-quality`}
-              aria-label="Stream quality"
-              title="Auto sizes the stream to this panel. Original sends the camera's full frames, which can need tens of Mbit/s."
-              value={quality}
-              onChange={e => setQuality(e.target.value as CameraStreamQuality)}
-            >
-              {CAMERA_STREAM_QUALITIES.map(option => (
-                <option key={option} value={option}>
-                  {CAMERA_STREAM_PRESETS[option].label}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+              <FiRefreshCw aria-hidden="true" />
+            </button>
+          </>
+        }
+        menuContent={
+          <div className="camera-settings panel-settings">
+            <header className="camera-settings-header">
+              <h3>Camera</h3>
+              <button
+                type="button"
+                className="camera-settings-close"
+                aria-label="Close camera settings"
+                onClick={() => setSettingsOpen(false)}
+              >
+                <FiX aria-hidden="true" />
+              </button>
+            </header>
+            <div className="camera-settings-content">
+              <label className="panel-settings-field">
+                <span>Image source</span>
+                <select
+                  aria-label="Camera image source"
+                  value={imageSource}
+                  onChange={event =>
+                    setOptions({
+                      imageSource: event.target.value as CameraImageOptions['imageSource'],
+                      // A camera opened from a depth layer must still allow a new playback source.
+                      ...(settings.renderMode === 'depth' ? { renderMode: undefined } : {}),
+                    })
+                  }
+                >
+                  <option value="stream">Camera streamer</option>
+                  <option value="ros">ROS messages (color / depth)</option>
+                  <option value="webrtc">WebRTC</option>
+                </select>
+              </label>
+              {imageSource === 'stream' && (
+                <label className="panel-settings-field">
+                  <span>Stream quality</span>
+                  <select
+                    id={`${selectId}-quality`}
+                    aria-label="Stream quality"
+                    title="Auto fits this panel. Original uses full-size frames and more bandwidth."
+                    value={quality}
+                    onChange={event => setQuality(event.target.value as CameraStreamQuality)}
+                  >
+                    {CAMERA_STREAM_QUALITIES.map(option => (
+                      <option key={option} value={option}>
+                        {CAMERA_STREAM_PRESETS[option].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
-        {/* Existing error/image/placeholder rendering */}
-        {error ? (
+              <p className="panel-settings-status">For metric depth, choose ROS messages and a 16UC1, 32FC1 or compressedDepth PNG topic.</p>
+              {imageSource === 'webrtc' && <WebRtcSourceSettings value={settings} onChange={setOptions} />}
+            </div>
+          </div>
+        }
+      />
+      {imageSource !== 'webrtc' && topicsError && (
+        <p className="camera-discovery-error" role="alert">
+          {topicsError}
+        </p>
+      )}
+      <div className="camera-stream-container" ref={setContainer}>
+        {imageSource === 'webrtc' ? (
+          <WebRtcCameraVideo key={streamRevision} ros={ros} url={settings.whepUrl} />
+        ) : imageSource === 'ros' ? (
+          isTopicLive ? (
+            <RosCameraImage key={streamRevision} ros={ros} topic={cameraTopic} />
+          ) : (
+            <div className="placeholder">Waiting for the selected ROS camera topic.</div>
+          )
+        ) : error ? (
           <div className="error-message">{error}</div>
-        ) : streamUrl ? (
-          <SafeCameraImage
-            src={streamUrl}
-            allowedStreamBaseUrl={videoStreamBaseUrl}
-            alt={`Stream for ${cameraTopic}`}
-            onError={e => {
-              console.error('Error loading video stream:', e);
-              setError(
-                // Update error message to reflect proxy
-                `Failed to load stream via proxy (${streamUrl}). Check Caddyfile, web_video_server, topic (${cameraTopic}), and type (${streamType}).`
-              );
-            }}
-          />
+        ) : streamUrl && isTopicLive ? (
+          streamType === 'mjpeg' ? (
+            <SharedCameraImage
+              ros={ros}
+              src={streamUrl}
+              baseUrl={videoStreamBaseUrl}
+              alt={`Stream for ${cameraTopic}`}
+              onError={() => setError('Could not load this camera stream. Refresh to retry.')}
+            />
+          ) : (
+            <SafeCameraImage
+              src={streamUrl}
+              allowedStreamBaseUrl={videoStreamBaseUrl}
+              alt={`Stream for ${cameraTopic}`}
+              onError={() => setError('Could not load this camera stream. Refresh to retry.')}
+            />
+          )
         ) : (
           <div className="placeholder">
             {needsSourceSize && isTopicLive ? 'Sizing stream...' : 'Waiting for stream URL...'}
           </div>
         )}
       </div>
-      {/* Optional: Keep the title separate or remove it */}
-      {/* <h4>Camera Feed ({cameraTopic})</h4> */}
     </div>
   );
 };

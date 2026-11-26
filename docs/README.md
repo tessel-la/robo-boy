@@ -1,11 +1,13 @@
-# Robo-Boy Documentation
+# robo-boy Documentation
 
-The root [README](../README.md) contains only the shortest path to running Robo-Boy. The guides here cover operation and development in more detail.
+The root [README](../README.md) contains only the shortest path to running robo-boy. The guides here cover operation and development in more detail.
 
 ## Guides
 
 - [Agent guide](agent-guide.md): task-specific reading routes, source-of-truth rules, architecture boundaries,
   extension-path decisions, SDK stability, and verification expectations for coding agents.
+- [Shared robot control](robot-control.md): ownership, leases, handover, persistent runs, and recovery.
+- [Enterprise login and branding](enterprise.md): optional OIDC login, native sign-in, deployment boundaries and company branding.
 - [User guide](user-guide.md): connect to ROS, use cameras and 3D views, build control pads, edit behavior trees, and manage themes.
 - [Development guide](development.md): run the frontend locally, test changes, inspect services, work with the Docker stack, and follow the release process.
 - [Application](application.md): run and package the Tauri frontend against a separately installed ROS stack.
@@ -15,6 +17,9 @@ The root [README](../README.md) contains only the shortest path to running Robo-
 - [Behavior Tree runtimes](behavior-trees/runtime.md): native BehaviorTree.CPP and py_trees XML discovery, execution, feedback, cancellation, and Genesis validation.
 - [Custom gamepads](custom-gamepads.md): understand layouts, supported components, persistence, and extension points.
 - [AI assistant](ai-assistant.md): the global assistant's capabilities, trust model, provider support, and privacy/credential handling.
+- [AI subscription investigation](ai-subscription-investigation.md): feasibility, integration scope, and estimated effort for ChatGPT and Claude subscription access.
+- [Assistant security review](ai-assistant-security-review.md): credential storage, sign-in recovery, verified boundaries and remaining platform limits.
+- [License, privacy, and deployment audit](license-privacy-audit.md): October 2026 findings on commercial use, third-party notices, data flows, and release constraints.
 - [Application architecture](architecture.md): system boundaries, runtime data flow, code ownership, persistence, and development rules.
 - [Performance evaluation](performance.md): run the frontend profile and verify rendering, TF,
   URDF, and panel lifecycle invariants.

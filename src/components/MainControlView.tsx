@@ -1,11 +1,13 @@
 import TimeSeriesPanel from '../features/timeSeries/TimeSeriesPanel';
+import { flushSync } from 'react-dom';
 import DataExplorerPanel, { type ExplorerOpenRequest } from '../features/dataExplorer/DataExplorerPanel';
-import { recordValuesFor, timeSeriesValuesFor, visualizationStateFor } from '../features/dataExplorer/openTarget';
+import { cameraValuesFor, explorerValuesFor, recordValuesFor, timeSeriesValuesFor, visualizationStateFor } from '../features/dataExplorer/openTarget';
 import RecordReplayPanel from '../features/recordReplay/RecordReplayPanel';
 import { ReplaySession } from '../features/recordReplay/ReplaySession';
 import RecordedCameraView from '../features/recordReplay/RecordedCameraView';
 import React, { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { FiActivity, FiDisc, FiSearch, FiSettings, FiX } from 'react-icons/fi';
+import { RobotControl } from '../features/robotControl/RobotControl';
 import ConnectionTabs, { type ConnectionTabsProps } from './ConnectionTabs';
 import { describeConnectionTarget, type ConnectionParams, type ConnectionStatus } from '../runtime/connections';
 import {
@@ -43,8 +45,9 @@ import {
   importGamepadFile,
   importGamepadLayouts,
   loadGamepadLibrary,
+  GAMEPAD_STORAGE_EVENT,
 } from '../features/customGamepad/gamepadStorage';
-import { filterCameraTopics } from '../features/customGamepad/rosMessageUtils';
+import { useCameraTopics } from '../hooks/useCameraTopics';
 import { applySavedGamepadToPanels, GamepadSaveMode } from '../features/customGamepad/gamepadPanelState';
 import BehaviorTreePanel, {
   BehaviorTreeExecutionControls,
@@ -67,7 +70,8 @@ import {
   type StoredPanelState,
 } from '../panels/types';
 import { validatePanelState } from '../panels/storage';
-import { isCameraStreamQuality } from '../utils/cameraStreamQuality';
+import { APP_VERSION } from '../features/appUpdate/releases';
+import { CAMERA_STREAM_PRESETS, CAMERA_STREAM_QUALITIES, isCameraStreamQuality } from '../utils/cameraStreamQuality';
 import { isValidPanelId } from '../panels/registry';
 import { useInstalledPanels } from '../panels/useInstalledPanels';
 import TreePanelMenu from '../features/treePanel/components/TreePanelMenu';
@@ -392,6 +396,15 @@ interface MainControlViewProps {
   storageScope?: string;
   onConnectionStatusChange?: (status: ConnectionStatus) => void;
   connectionNavigation?: ConnectionTabsProps;
+  /** App-wide settings the assistant may read and change; owned by the app shell. */
+  appControls?: AssistantAppControls;
+}
+
+/** The theme is chosen at app level, above every connection's workspace. */
+export interface AssistantAppControls {
+  themeId: string;
+  themes: Array<{ id: string; name: string }>;
+  selectTheme: (themeId: string) => void;
 }
 
 type ViewMode = 'camera' | '3d' | 'tfTree' | 'behaviorTree';
@@ -599,34 +612,35 @@ const isWorkspacePanel = (panel: unknown): panel is WorkspacePanel => {
   return normalizeWorkspacePanel(panel) !== null;
 };
 
-const loadWorkspacePanels = (storageScope?: string): WorkspacePanel[] => {
+const loadWorkspacePanels = (storageScope?: string): WorkspacePanel[] | null => {
   try {
     const stored = readConnectionStorage(WORKSPACE_PANELS_KEY, storageScope);
-    if (!stored) return [];
+    if (!stored) return null;
     const parsed = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed.map(panel => normalizeWorkspacePanel(panel)).filter(isWorkspacePanel) : [];
+    return Array.isArray(parsed) ? parsed.map(panel => normalizeWorkspacePanel(panel)).filter(isWorkspacePanel) : null;
   } catch (error) {
     console.error('Failed to load desktop workspace panels:', error);
-    return [];
+    return null;
   }
 };
 
-const loadUnifiedWorkspacePanels = (storageScope?: string): WorkspacePanel[] => {
+const loadUnifiedWorkspacePanels = (storageScope?: string): WorkspacePanel[] | null => {
   const desktopPanels = loadWorkspacePanels(storageScope);
-  if (desktopPanels.length > 0) return desktopPanels;
+  // A saved empty array is an intentional workspace, so it must not trigger legacy migration.
+  if (desktopPanels !== null) return desktopPanels;
 
   try {
     const stored = readConnectionStorage(MOBILE_WORKSPACE_PANELS_KEY, storageScope);
-    if (!stored) return [];
+    if (!stored) return null;
     const parsed = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return null;
     return parsed
       .map(panel => normalizeWorkspacePanel(panel))
       .filter(isWorkspacePanel)
       .map(panel => ({ ...panel, id: generateUniqueId('workspace-panel') }));
   } catch (error) {
     console.error('Failed to migrate mobile workspace panels:', error);
-    return [];
+    return null;
   }
 };
 
@@ -962,6 +976,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   storageScope,
   onConnectionStatusChange,
   connectionNavigation,
+  appControls,
 }) => {
   const runtimeEndpoints = useRuntimeConfig();
   const panelRuntime = useMemo<PanelHostRuntime>(
@@ -991,9 +1006,9 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   const [isMobileSwapAnimating, setIsMobileSwapAnimating] = useState(false);
   const [workspacePanels, setWorkspacePanels] = useState<WorkspacePanel[]>(() => {
     const saved = loadUnifiedWorkspacePanels(storageScope);
-    return connectionParams.offline && !saved.length
+    return saved ?? (connectionParams.offline
       ? [createWorkspacePanel({ type: 'recordReplay' }, {}), createWorkspacePanel({ type: 'timeSeries' }, {})]
-      : saved;
+      : []);
   });
   const workspacePanelsRef = useRef(workspacePanels);
   workspacePanelsRef.current = workspacePanels;
@@ -1012,7 +1027,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   const [mobileSecondaryEverMounted, setMobileSecondaryEverMounted] = useState(isMobileSplitView);
   const [workspaceLayout, setWorkspaceLayout] = useState<WorkspaceLayoutState>(() => loadWorkspaceLayout(storageScope));
   const [workspaceTileOrder, setWorkspaceTileOrder] = useState<string[]>(() => loadWorkspaceTileOrder(storageScope));
-  const [customWorkspaceSnapTemplates, setCustomWorkspaceSnapTemplates] = useState<WorkspaceSnapTemplate[]>(() =>
+  const [customWorkspaceSnapTemplates] = useState<WorkspaceSnapTemplate[]>(() =>
     loadWorkspaceCustomTemplates(storageScope)
   );
   const [savedWorkspaceLayouts, setSavedWorkspaceLayouts] = useState<SavedWorkspaceLayout[]>(() =>
@@ -1092,10 +1107,18 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   const handleRegisterAssistantBridge = useCallback((panelId: string, bridge: BehaviorTreeAssistantBridge | null) => {
     assistantRef.current?.registerBehaviorTreeBridge(panelId, bridge);
   }, []);
+  const handleRegisterPadDraftReader = useCallback((reader: (() => CustomGamepadLayout) | null) => {
+    assistantRef.current?.registerPadDraftReader(reader);
+  }, []);
   const handleRegisterPanelSettingsBridge = useCallback((panelId: string, bridge: PanelSettingsBridge | null) => {
     assistantRef.current?.registerPanelSettingsBridge(panelId, bridge);
   }, []);
-  const [availableCameraTopics, setAvailableCameraTopics] = useState<string[]>([]);
+  const {
+    topics: availableCameraTopics,
+    refreshing: refreshingCameraTopics,
+    error: cameraTopicsError,
+    refresh: refreshCameraTopics,
+  } = useCameraTopics(ros, isConnected);
   const [selectedCameraTopic, setSelectedCameraTopic] = useState<string>('');
 
   // --- New State for Modular Control Panels ---
@@ -1103,6 +1126,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [isAddPanelMenuOpen, setIsAddPanelMenuOpen] = useState(false);
   const [isPanelManagerOpen, setIsPanelManagerOpen] = useState(false);
+  /** A catalog panel the assistant asked to install: the manager prepares it for the user to review. */
+  const [panelManagerInstallId, setPanelManagerInstallId] = useState<string | undefined>();
   const [editorSession, setEditorSession] = useState<GamepadEditorSession | null>(null);
   const [workspacePadEditorTargetId, setWorkspacePadEditorTargetId] = useState<string | null>(null);
   const [workspacePadMenu, setWorkspacePadMenu] = useState<WorkspacePadMenuState | null>(null);
@@ -1118,12 +1143,20 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   // State to trigger refresh of custom gamepads in AddPanelMenu
   const [customGamepadRefreshKey, setCustomGamepadRefreshKey] = useState(0);
   const gamepadLibrary = useMemo(() => loadGamepadLibrary(), [customGamepadRefreshKey]);
+  useEffect(() => {
+    // Authoring saves and undo use the same storage boundary as the manual editor.
+    // Refresh catalogs only; running controls keep their operator-activated layout snapshot.
+    const refresh = () => setCustomGamepadRefreshKey(value => value + 1);
+    window.addEventListener(GAMEPAD_STORAGE_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener(GAMEPAD_STORAGE_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
   // Ref for the Add Panel button (+)
   const addButtonRef = useRef<HTMLButtonElement>(null);
   // --- End New State ---
-
-  // Ref to prevent multiple connection attempts (kept for potential future use)
-  const _isConnecting = useRef(false);
 
   const viewPanelRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -1269,7 +1302,6 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   const isActiveWorkspaceLayoutDirty = Boolean(
     activeWorkspaceLayout && activeWorkspaceLayoutSignature !== currentWorkspaceLayoutSignature
   );
-  const getWorkspaceTileIndex = (_rowIndex: number, columnIndex: number) => columnIndex;
   const workspaceSnapTileCount = workspaceTiles.length + (workspaceDragKind === 'new' ? 1 : 0);
   const allWorkspaceSnapTemplates = useMemo(
     () => [...WORKSPACE_SNAP_TEMPLATES, ...customWorkspaceSnapTemplates],
@@ -1507,62 +1539,15 @@ const MainControlView: React.FC<MainControlViewProps> = ({
     };
   }, [isActive, workspaceReplacementPanelId]);
 
-  // Fetch topics when connected
+  // Keep a chosen topic while it is temporarily unavailable; a refresh must not switch cameras.
   useEffect(() => {
-    let disposed = false;
-    if (isConnected && ros) {
-      console.log('Fetching ROS topics...');
-      ros.getTopics(
-        response => {
-          if (disposed) return;
-          console.log('Available topics:', response.topics);
-          console.log('Corresponding types:', response.types);
-          // Filter topics likely to be camera feeds based on type or name pattern
-          // Note: Comparing types is more reliable but requires type info from getTopics.
-          // ROS2 might require separate calls to get type info if not included in getTopics response.
-          const fetchedTopics = response.topics.map((topic, index) => ({
-            name: topic,
-            type: response.types[index] || '',
-          }));
-          const cameraTopicNames = new Set(filterCameraTopics(fetchedTopics).map(topic => topic.name));
-          const potentialTopics = response.topics.filter(topic => {
-            if (cameraTopicNames.has(topic)) {
-              return true;
-            }
-            // Fallback: Check for common naming patterns if type information is missing/incomplete
-            return topic.includes('image_raw') || topic.includes('image_color') || topic.includes('image_compressed');
-          });
-
-          console.log('Found potential camera topics:', potentialTopics);
-          setAvailableCameraTopics(potentialTopics);
-
-          // Set default selection if available
-          if (potentialTopics.length > 0 && !selectedCameraTopic) {
-            // Try to find a common default or just take the first one
-            const defaultTopic = potentialTopics.find(t => t.includes('/image_raw')) || potentialTopics[0];
-            setSelectedCameraTopic(defaultTopic);
-            console.log(`Default camera topic set to: ${defaultTopic}`);
-          } else if (potentialTopics.length === 0) {
-            console.warn('No potential camera topics found.');
-            setSelectedCameraTopic(''); // Reset if no topics found
-          }
-        },
-        error => {
-          if (disposed) return;
-          console.error('Failed to fetch ROS topics:', error);
-          setAvailableCameraTopics([]);
-          setSelectedCameraTopic('');
-        }
+    if (!isConnected) setSelectedCameraTopic('');
+    else if (availableCameraTopics.length) {
+      setSelectedCameraTopic(
+        current => current || availableCameraTopics.find(topic => topic.includes('/image_raw')) || availableCameraTopics[0]
       );
-    } else {
-      // Reset topics when disconnected
-      setAvailableCameraTopics([]);
-      setSelectedCameraTopic('');
     }
-    return () => {
-      disposed = true;
-    };
-  }, [isConnected, ros]); // Re-run when connection status or ros instance changes
+  }, [isConnected, availableCameraTopics]);
 
   // Connect on mount and disconnect on unmount or when connectionParams change
   useEffect(() => {
@@ -1872,6 +1857,17 @@ const MainControlView: React.FC<MainControlViewProps> = ({
     options?: { cameraTopic?: string; layoutId?: string; title?: string; explorer?: ExplorerOpenRequest; originId?: string }
   ) => {
     setIsWorkspaceOpen(true);
+    if (options?.explorer && !isDesktopWorkspace) {
+      const target = mobileWorkspacePanels.find(panel => panel.id !== options.originId && panel.type === type)
+        ?? mobileWorkspacePanels.find(panel => panel.id !== options.originId);
+      if (target) {
+        const replacement = explorerReplacement(target, options.explorer);
+        setMobileWorkspacePanels(previous => previous.map(panel => panel.id === target.id ? replacement : panel));
+        setMobileSecondaryEverMounted(true); setIsMobileSplitView(true);
+        setActiveMobileWindowIndex(mobileWorkspacePanels.findIndex(panel => panel.id === target.id));
+        return target.id;
+      }
+    }
     if (workspaceReplacementPanelId && !options) {
       replaceWorkspacePanel(workspaceReplacementPanelId, type);
       setWorkspaceReplacementPanelId(null);
@@ -1881,6 +1877,12 @@ const MainControlView: React.FC<MainControlViewProps> = ({
       return;
     }
     const isWorkspaceFull = isWorkspaceStacked && workspacePanels.length >= 2;
+    const requestedCamera = options?.explorer?.cameraOptions && cameraValuesFor(undefined, options.explorer.cameraOptions);
+    if (type === 'camera' && requestedCamera) {
+      const matching = workspacePanels.find(panel => panel.type === 'camera' && panel.cameraTopic === options?.cameraTopic &&
+        ['imageSource', 'streamQuality', 'whepUrl'].every(key => panel.panelState?.values[key] === requestedCamera[key]));
+      if (matching) { setLastAddedWorkspacePanelId(matching.id); return matching.id; }
+    }
     // The Explorer reuses an open panel of the requested kind, adding to its settings. A camera
     // gets its own new tile while there is room, so the view already on screen is not switched.
     const explorerExisting = options?.explorer && explorerTargetIn(workspacePanels, type, options.originId);
@@ -1899,18 +1901,18 @@ const MainControlView: React.FC<MainControlViewProps> = ({
       setIsWorkspaceTemplateMenuOpen(false);
       return;
     }
+    const selectedPadPanel = selectedPanelId ? activePanels.find(panel => panel.id === selectedPanelId) : null;
+    const newPanel = createWorkspacePanel(
+      { type },
+      {
+        cameraTopic: options?.cameraTopic || selectedCameraTopic || availableCameraTopics[0],
+        layoutId: options?.layoutId || selectedPadPanel?.layoutId || gamepadLibrary[0]?.id,
+        title: options?.title || panelCatalogById.get(type)?.name,
+      }
+    );
+    if (options?.explorer) configureExplorerTarget(newPanel, options.explorer);
     setWorkspacePanels(prev => {
-      const selectedPadPanel = selectedPanelId ? activePanels.find(panel => panel.id === selectedPanelId) : null;
-      const newPanel = createWorkspacePanel(
-        { type },
-        {
-          cameraTopic: options?.cameraTopic || selectedCameraTopic || availableCameraTopics[0],
-          layoutId: options?.layoutId || selectedPadPanel?.layoutId || gamepadLibrary[0]?.id,
-          title: options?.title || panelCatalogById.get(type)?.name,
-        }
-      );
       const nextPanels = [...prev];
-      if (options?.explorer) configureExplorerTarget(newPanel, options.explorer);
       nextPanels.push(newPanel);
       setWorkspaceTileOrder(prevOrder => {
         const nextOrder = normalizeWorkspaceTileOrder(
@@ -1935,17 +1937,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
     setIsWorkspaceAddMenuOpen(false);
     setIsWorkspaceTemplateMenuOpen(false);
     setWorkspaceReplaceMenuStyle(null);
-  };
-
-  const handleReturnToSplitView = () => {
-    setIsWorkspaceOpen(false);
-    setIsWorkspaceAddMenuOpen(false);
-    setIsWorkspaceTemplateMenuOpen(false);
-    setIsWorkspaceDragActive(false);
-    setWorkspaceDragKind(null);
-    setWorkspaceSnapTarget(null);
-    setIsWorkspaceResizing(false);
-    setWorkspaceDropPlacement(null);
+    return newPanel.id;
   };
 
   const handleWorkspaceDragStart = (event: React.DragEvent<HTMLButtonElement>, type: WorkspacePanelType) => {
@@ -2379,6 +2371,17 @@ const MainControlView: React.FC<MainControlViewProps> = ({
     setMobileWorkspacePanels(prev => prev.map(panel => (panel.id === panelId ? { ...panel, cameraTopic } : panel)));
   };
 
+  const handleWorkspaceCameraSettingsChange = (panelId: string, patch: NonNullable<WorkspacePanel['panelState']>['values']) => {
+    const update = (previous: WorkspacePanel[]) =>
+      previous.map(candidate =>
+        candidate.id === panelId
+          ? { ...candidate, panelState: { schemaVersion: 1 as const, panelId: candidate.type, values: { ...(candidate.panelState?.values ?? {}), ...patch } } }
+          : candidate
+      );
+    setWorkspacePanels(update);
+    setMobileWorkspacePanels(update);
+  };
+
   const handleWorkspacePadLayoutChange = (panelId: string, layoutId: string) => {
     setWorkspacePanels(prev => prev.map(panel => (panel.id === panelId ? { ...panel, layoutId } : panel)));
     setMobileWorkspacePanels(prev => prev.map(panel => (panel.id === panelId ? { ...panel, layoutId } : panel)));
@@ -2605,6 +2608,9 @@ const MainControlView: React.FC<MainControlViewProps> = ({
    * reported in the user's terms and shown in the chat.
    */
   const handleAssistantWorkspaceEdit = (operations: WorkspaceEditOperation[]): WorkspaceEditResult[] => {
+    // A save can precede this operation before React has committed its catalog refresh.
+    const availablePads = loadGamepadLibrary();
+    const findPad = (id: string) => availablePads.find(item => item.id === id || item.layout.id === id);
     const panelName = (type: string) => panelCatalogById.get(type)?.name || getWorkspaceTitle(type);
     const findPanel = (panelId: string) => {
       const bareId = panelId.replace(/^mobile:/, '');
@@ -2625,7 +2631,12 @@ const MainControlView: React.FC<MainControlViewProps> = ({
             results.push({ operation, ok: false, message: `No panel type "${operation.panelType}"; available: ${panelCatalog.map(panel => panel.id).join(', ')}.` });
             break;
           }
-          const padId = operation.padId && gamepadLibrary.some(item => item.id === operation.padId) ? operation.padId : undefined;
+          const requestedPad = type === 'pad' && operation.padId ? findPad(operation.padId) : undefined;
+          if (type === 'pad' && operation.padId && !requestedPad) {
+            results.push({ operation, ok: false, message: `No saved Pad with id "${operation.padId}".` });
+            break;
+          }
+          const padId = requestedPad?.id;
           if (isWorkspaceStacked && (workspaceTiles.length >= 2 || stackedReplacementPanelId)) {
             const target = (stackedReplacementPanelId
               ? workspacePanels.find(panel => panel.id === stackedReplacementPanelId)
@@ -2641,16 +2652,16 @@ const MainControlView: React.FC<MainControlViewProps> = ({
             });
             stackedReplacementPanelId = null;
             panelsChanged = true;
-            results.push({ operation, ok: true, message: `Showing ${panelName(type)} in the mobile workspace.` });
+            results.push({ operation, ok: true, panelId: target.id, message: `Showing ${panelName(type)} in the mobile workspace.` });
             break;
           }
-          handleAddWorkspacePanel(type, undefined, undefined, {
+          const panelId = handleAddWorkspacePanel(type, undefined, undefined, {
             cameraTopic: type === 'camera' ? operation.cameraTopic : undefined,
             layoutId: type === 'pad' ? padId : undefined,
             title: operation.title,
           });
           panelsChanged = true;
-          results.push({ operation, ok: true, message: `Added a ${panelName(type)} panel.` });
+          results.push({ operation, ok: !!panelId, panelId, message: panelId ? `Added a ${panelName(type)} panel.` : 'No room for another panel.' });
           break;
         }
         case 'removePanel': {
@@ -2688,9 +2699,23 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           results.push({ operation, ok: true, message: `${panel.title} now shows ${operation.cameraTopic}.` });
           break;
         }
+        case 'setCameraQuality': {
+          const panel = findPanel(operation.panelId);
+          if (!panel || panel.type !== 'camera') {
+            results.push({ operation, ok: false, message: `No camera panel with id "${operation.panelId}".` });
+            break;
+          }
+          if (!isCameraStreamQuality(operation.quality)) {
+            results.push({ operation, ok: false, message: `"${operation.quality}" is not a stream quality; use ${CAMERA_STREAM_QUALITIES.join(', ')}.` });
+            break;
+          }
+          handleWorkspaceCameraSettingsChange(panel.id, { streamQuality: operation.quality });
+          results.push({ operation, ok: true, message: `${panel.title} now streams at ${CAMERA_STREAM_PRESETS[operation.quality].label} quality.` });
+          break;
+        }
         case 'setPanelPad': {
           const panel = findPanel(operation.panelId);
-          const pad = gamepadLibrary.find(item => item.id === operation.padId);
+          const pad = findPad(operation.padId);
           if (!panel || panel.type !== 'pad') {
             results.push({ operation, ok: false, message: `No Pad panel with id "${operation.panelId}".` });
             break;
@@ -2727,6 +2752,67 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           setSavedWorkspaceLayouts(prev => [...prev, savedLayout]);
           setActiveWorkspaceLayoutId(savedLayout.id);
           results.push({ operation, ok: true, message: `Saved the current workspace as "${operation.title}".` });
+          break;
+        }
+        case 'switchConnection':
+        case 'closeConnection': {
+          const tab = connectionNavigation?.tabs.find(item => item.id === operation.connectionId || item.label === operation.connectionId);
+          if (!connectionNavigation || !tab) {
+            results.push({ operation, ok: false, message: `No connection tab "${operation.connectionId}".` });
+            break;
+          }
+          if (operation.op === 'switchConnection') {
+            connectionNavigation.onSelect(tab.id);
+            results.push({ operation, ok: true, message: `Switched to ${tab.label}. Its own assistant answers there.` });
+          } else if (tab.id === connectionNavigation.activeTabId) {
+            results.push({ operation, ok: false, message: `${tab.label} is the connection this conversation runs in; close it from its tab.` });
+          } else {
+            connectionNavigation.onClose(tab.id);
+            results.push({ operation, ok: true, message: `Closed the connection to ${tab.label}.` });
+          }
+          break;
+        }
+        case 'openNewConnection': {
+          if (!connectionNavigation) {
+            results.push({ operation, ok: false, message: 'Connections cannot be opened from here.' });
+            break;
+          }
+          connectionNavigation.onAdd();
+          results.push({ operation, ok: true, message: 'Opened the form to connect to another robot.' });
+          break;
+        }
+        case 'setTheme': {
+          const theme = appControls?.themes.find(item => item.id === operation.themeId || item.name.toLowerCase() === operation.themeId.toLowerCase());
+          if (!appControls || !theme) {
+            results.push({ operation, ok: false, message: `No theme "${operation.themeId}"${appControls ? `; available: ${appControls.themes.map(item => item.id).join(', ')}` : ''}.` });
+            break;
+          }
+          appControls.selectTheme(theme.id);
+          results.push({ operation, ok: true, message: `Switched to the ${theme.name} theme.` });
+          break;
+        }
+        case 'setPanelEnabled': {
+          const wanted = operation.panelType.toLowerCase();
+          const panel = (installedPanelRegistry.allPanels ?? []).find(item => item.manifest.id.toLowerCase() === wanted || item.manifest.name.toLowerCase() === wanted);
+          if (!panel) {
+            results.push({ operation, ok: false, message: `No installed panel "${operation.panelType}". Built-in panels are always offered.` });
+            break;
+          }
+          installedPanelRegistry.setPanelEnabled(panel.manifest.id, operation.enabled);
+          results.push({ operation, ok: true, message: `${panel.manifest.name} is ${operation.enabled ? 'offered in' : 'hidden from'} the add-panel menu.` });
+          break;
+        }
+        case 'openPanelManager': {
+          setPanelManagerInstallId(operation.installPanelId);
+          setIsPanelManagerOpen(true);
+          setIsWorkspaceAddMenuOpen(false);
+          results.push({
+            operation,
+            ok: true,
+            message: operation.installPanelId
+              ? `Opened the panel manager to install ${operation.installPanelId}. Review the verified changes there and apply them to install it.`
+              : 'Opened the panel manager.',
+          });
           break;
         }
       }
@@ -3096,12 +3182,15 @@ const MainControlView: React.FC<MainControlViewProps> = ({
       {viewMode === 'camera' ? (
         replaySource.ros ? (
           <RecordedCameraView key={`view:${replaySource.generation}`} ros={replaySource.ros} preferredTopic={selectedCameraTopic} />
-        ) : isConnected && ros && selectedCameraTopic ? (
+        ) : isConnected && ros ? (
           <CameraView
             ros={ros}
             cameraTopic={selectedCameraTopic}
             availableTopics={availableCameraTopics}
             onTopicChange={setSelectedCameraTopic}
+            onRefreshTopics={refreshCameraTopics}
+            refreshingTopics={refreshingCameraTopics}
+            topicsError={cameraTopicsError}
           />
         ) : (
           <div className="placeholder">
@@ -3344,6 +3433,12 @@ const MainControlView: React.FC<MainControlViewProps> = ({
     const kept = previous?.type === target.type ? previous : undefined;
     // Remount so the panel reads its new settings; an open TF tree has nothing new to read.
     if (!(kept && request.panel === 'tfTree')) target.openedAt = Date.now();
+    if (request.panel === 'camera' && request.cameraOptions) {
+      target.panelState = { schemaVersion: 1, panelId: target.type,
+        values: cameraValuesFor(kept?.panelState?.values, request.cameraOptions) };
+    }
+    if (request.panel === 'dataExplorer') target.panelState = { schemaVersion: 1, panelId: target.type,
+      values: explorerValuesFor(kept?.panelState?.values, request) };
     if (request.panel === 'timeSeries')
       target.panelState = { schemaVersion: 1, panelId: target.type, values: timeSeriesValuesFor(kept?.panelState?.values, request) };
     if (request.panel === 'recordReplay')
@@ -3373,6 +3468,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
     const catalogEntry = panelCatalogById.get(panel.type);
 
     if (panel.type === 'dataExplorer') return <DataExplorerPanel ros={ros} connected={isConnected}
+      panelId={panel.id} onRegisterAssistantBridge={handleRegisterPanelSettingsBridge}
       generation={connectionGeneration} isActive={isPanelActive && isActive}
       replaySession={replaySession} replayGeneration={replaySource.generation} state={panel.panelState?.values}
       onStateChange={values => {
@@ -3383,7 +3479,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
       onOpen={request => handleAddWorkspacePanel(request.panel, undefined, undefined, { cameraTopic: request.topic, explorer: request, originId: panel.id })} />;
 
     if (panel.type === 'recordReplay') {
-      return <RecordReplayPanel key={`${panel.id}:${panel.openedAt ?? 0}`} session={replaySession} ros={ros} connected={isConnected}
+      return <RecordReplayPanel key={`${panel.id}:${panel.openedAt ?? 0}`} session={replaySession}
+        panelId={panel.id} onRegisterAssistantBridge={handleRegisterPanelSettingsBridge} ros={ros} connected={isConnected}
         isActive={isPanelActive && isActive} state={panel.panelState?.values}
         onStateChange={values => {
           const update = (previous: WorkspacePanel[]) => previous.map(candidate =>
@@ -3494,38 +3591,23 @@ const MainControlView: React.FC<MainControlViewProps> = ({
         );
       }
       const cameraTopic = panel.cameraTopic || selectedCameraTopic || availableCameraTopics[0] || '';
-      return cameraTopic ? (
+      return (
         <CameraView
           ros={ros!}
           cameraTopic={cameraTopic}
           availableTopics={availableCameraTopics}
           onTopicChange={newTopic => handleWorkspaceCameraTopicChange(panel.id, newTopic)}
+          onRefreshTopics={refreshCameraTopics}
+          refreshingTopics={refreshingCameraTopics}
+          topicsError={cameraTopicsError}
           selectId={`camera-topic-select-${panel.id}`}
           streamQuality={
             isCameraStreamQuality(panel.panelState?.values.streamQuality) ? panel.panelState.values.streamQuality : undefined
           }
-          onStreamQualityChange={streamQuality => {
-            const update = (previous: WorkspacePanel[]) =>
-              previous.map(candidate =>
-                candidate.id === panel.id && candidate.type === panel.type
-                  ? {
-                      ...candidate,
-                      panelState: {
-                        schemaVersion: 1 as const,
-                        panelId: panel.type,
-                        values: { ...(candidate.panelState?.values ?? {}), streamQuality },
-                      },
-                    }
-                  : candidate
-              );
-            setWorkspacePanels(update);
-            setMobileWorkspacePanels(update);
-          }}
+          onStreamQualityChange={streamQuality => handleWorkspaceCameraSettingsChange(panel.id, { streamQuality })}
+          sourceOptions={panel.panelState?.values}
+          onSourceOptionsChange={patch => handleWorkspaceCameraSettingsChange(panel.id, { ...patch })}
         />
-      ) : (
-        <div className="placeholder">
-          {availableCameraTopics.length > 0 ? 'Select a camera topic' : 'No camera topics found'}
-        </div>
       );
     }
 
@@ -3537,6 +3619,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           storageKey={getConnectionStorageKey(`roboboy_3d_visualization_state_${panel.id}`, storageScope)}
           panelId={panel.id}
           onRegisterAssistantBridge={handleRegisterPanelSettingsBridge}
+          onOpen={request => handleAddWorkspacePanel(request.panel, undefined, undefined, { cameraTopic: request.topic, explorer: request, originId: panel.id })}
         />
       );
     }
@@ -4378,6 +4461,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           )}
         </div>
         <div className="status-controls">
+          <RobotControl ros={ros} />
           <button
             type="button"
             className={`connection-status-icon ${connectionStatus}`}
@@ -4493,8 +4577,9 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           installedPanels={installedPanelRegistry.managedPanels}
           availablePanels={installedPanelRegistry.allPanels}
           onPanelEnabledChange={installedPanelRegistry.setPanelEnabled}
-          onClose={() => setIsPanelManagerOpen(false)}
+          onClose={() => { setIsPanelManagerOpen(false); setPanelManagerInstallId(undefined); }}
           onApplied={installedPanelRegistry.refresh}
+          requestedInstallPanelId={panelManagerInstallId}
         />
       )}
 
@@ -4505,6 +4590,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           onClose={handleCloseCustomEditor}
           onSave={handleSaveCustomGamepad}
           initialLayout={editorSession.initialLayout}
+          onRegisterDraftReader={handleRegisterPadDraftReader}
           ros={ros}
         />
       )}
@@ -4516,12 +4602,19 @@ const MainControlView: React.FC<MainControlViewProps> = ({
       <GlobalAssistant
         ref={assistantRef}
         ros={ros}
+        visualizationRos={visualizationRos}
         isConnected={isConnected}
         connectionGeneration={connectionGeneration}
         onReviewPadProposal={handleReviewAssistantPad}
         onOpenResource={handleOpenAssistantResource}
         canOpenResource={canOpenAssistantResource}
-        onApplyWorkspaceEdit={handleAssistantWorkspaceEdit}
+        onApplyWorkspaceEdit={operations => {
+          // Native tool completion is a read-after-write boundary. Flush the owning React
+          // commit so the next model step observes mounted panels, not stale state.
+          let results: WorkspaceEditResult[] = [];
+          flushSync(() => { results = handleAssistantWorkspaceEdit(operations); });
+          return results;
+        }}
         workspace={buildWorkspaceSnapshot({
           connectionStatus,
           panels: [
@@ -4588,6 +4681,30 @@ const MainControlView: React.FC<MainControlViewProps> = ({
             layout: layout.layout,
           })),
           panelCatalog: panelCatalog.map(panel => ({ id: panel.id, name: panel.name })),
+          ...(connectionNavigation ? { connections: {
+            current: connectionNavigation.activeTabId,
+            tabs: connectionNavigation.tabs.filter(tab => !tab.isClosing).map(tab => ({
+              id: tab.id, label: tab.label, description: tab.description, status: tab.status, current: tab.id === connectionNavigation.activeTabId,
+            })),
+          } } : {}),
+          app: {
+            version: APP_VERSION,
+            theme: appControls?.themeId ?? 'unknown',
+            themes: appControls?.themes ?? [],
+            panels: (installedPanelRegistry.allPanels ?? []).map(panel => ({
+              id: panel.manifest.id, name: panel.manifest.name, version: panel.manifest.version, origin: panel.origin, enabled: panel.isEnabled,
+            })),
+            panelIssues: (installedPanelRegistry.issues ?? []).map(issue => issue.message),
+          },
+          ...(btExecution.treeName ? { behaviorTreeExecution: {
+            running: btExecution.isExecuting,
+            ...(btExecution.isPaused ? { paused: true } : {}),
+            treeName: btExecution.treeName,
+            ...(btExecution.activeNodeLabel ? { activeNode: btExecution.activeNodeLabel } : {}),
+            ...(btExecution.status ? { status: btExecution.status } : {}),
+            ...(btExecution.isExecuting && btExecution.startedAt ? { runningForSec: Math.round((Date.now() - btExecution.startedAt) / 1000) } : {}),
+            ...(btExecution.isPersistent ? { persistent: true } : {}),
+          } } : {}),
         })}
       />
     </div>

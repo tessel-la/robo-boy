@@ -1,5 +1,6 @@
 import type { DesktopUpdater } from './desktopUpdater';
 import type { DesktopWindow, ResizeDirection } from './desktopWindow';
+import type { AssistantSubscriptionBridge } from './assistantSubscription';
 
 /**
  * The Electron shell's view of itself, as its preload script exposes it.
@@ -22,6 +23,9 @@ export interface PanelFetchReply {
 
 export interface RoboBoyDesktopBridge {
   shell: 'electron';
+  /** Display label only; never an authenticated identity. Absent in older shells. */
+  getUsername?(): Promise<string | undefined>;
+  openEnterpriseLogin?(url: string): Promise<void>;
   /** Native mesh/material/texture transport; absent in older shells. */
   robotResourceProtocol?: boolean;
   /** True on a Mac, where the system draws the window buttons. Absent in older shells. */
@@ -36,6 +40,8 @@ export interface RoboBoyDesktopBridge {
   registerEmbedTarget?(baseUrl: string, directPorts?: number[]): void;
   /** Absent in shells built before updates existed. */
   updater?: DesktopUpdater;
+  /** Subscription credentials are held by the native runtime, never by the renderer. */
+  assistant?: AssistantSubscriptionBridge;
 }
 
 /** Statuses the Response constructor refuses to pair with a body. */

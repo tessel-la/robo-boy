@@ -1,10 +1,18 @@
-import { app, BrowserWindow, ipcMain, net, protocol, shell, session } from 'electron';
+import { app, BrowserWindow, ipcMain, net, protocol, shell } from 'electron';
+import { hasAgentBackground, registerAgentBackground } from './agentBackground';
 import { readFile } from 'node:fs/promises';
+import { userInfo } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerUpdater } from './updater';
 import { registerRobotResources, robotResourceScheme } from './robotResources';
 import { fetchEmbed, isEmbedHost, registerEmbedProxy } from './embedProxy';
+import { configureCertificates } from './certificates';
+import { configurePermissions } from './permissions';
+declare const __ROBOBOY_ENTERPRISE_LOGIN__: boolean;
+declare const __ROBOBOY_ENTERPRISE_ORIGIN__: string;
+import { registerPanelFetch } from './panelFetch';
+import { registerAssistantSubscriptions } from './assistant';
 
 /**
  * The Electron desktop shell.
@@ -115,42 +123,14 @@ const serveRenderer = (rendererRoot: string | null): void => {
 };
 
 /**
- * Hosts the renderer may install panels from, matching the scope Tauri's HTTP capability grants.
- *
- * The official inventory publishes manifests and bundles as GitHub release assets, which carry no
- * CORS headers, so the renderer cannot fetch them itself. Requests made here run in the main
- * process, outside that enforcement, which is why the set of reachable hosts is stated rather
- * than left open: everything else is refused before a request is made.
- */
-const PANEL_FETCH_HOSTS = new Set([
-  'github.com',
-  'api.github.com',
-  'objects.githubusercontent.com',
-  'raw.githubusercontent.com',
-  'release-assets.githubusercontent.com',
-]);
-
-const isPanelFetchAllowed = (target: string): boolean => {
-  try {
-    const url = new URL(target);
-    return url.protocol === 'https:' && PANEL_FETCH_HOSTS.has(url.hostname);
-  } catch {
-    return false;
-  }
-};
-
-/**
  * Chromium flags the video panels depend on.
  *
- * A robot's WebRTC gateway serves its own certificate on a private address, so the stream is
- * reached over plain HTTP; without this the renderer treats the gateway as an insecure origin and
- * refuses to open the peer connection at all.
+ * The privileged app:// origin provides the secure context WebRTC needs even when the gateway
+ * is reached over plain HTTP. Self-signed HTTPS is handled by configureCertificates, not a flag
+ * that disables certificate checks throughout Chromium.
  */
 const configureChromium = (): void => {
   app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
-  // Robots answer on private addresses with self-signed certificates. The renderer only ever
-  // reaches the gateway the operator typed in, so a certificate it cannot chain is expected.
-  app.commandLine.appendSwitch('ignore-certificate-errors');
 };
 
 /**
@@ -185,6 +165,7 @@ const createWindow = async (): Promise<BrowserWindow> => {
       webSecurity: true,
     },
   });
+  window.on('close', event => { if (hasAgentBackground(window)) { event.preventDefault(); window.hide(); } });
 
   // Showing only once the first frame is ready keeps the window from flashing its background
   // colour before React has mounted.
@@ -211,40 +192,46 @@ const createWindow = async (): Promise<BrowserWindow> => {
   return window;
 };
 
-/**
- * Answers the renderer's permission prompts.
- *
- * The camera and microphone belong to the operator's machine and the app never asks for them;
- * what it does ask for is the media *playback* a WebRTC stream needs. Granting only what the app
- * uses keeps a compromised panel from reaching hardware it was never given.
- */
-const configurePermissions = (): void => {
-  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
-    callback(permission === 'media' || permission === 'fullscreen');
-  });
-};
-
-const registerPanelFetch = (): void => {
-  ipcMain.handle('roboboy:panel-fetch', async (_event, target: string, init?: { method?: string }) => {
-    if (!isPanelFetchAllowed(target)) {
-      throw new Error(`Refusing to fetch a panel from an unlisted host: ${target}`);
-    }
-
-    const response = await net.fetch(target, { method: init?.method ?? 'GET', redirect: 'follow' });
-    // The renderer rebuilds a Response from these, so the body crosses as a buffer rather than as
-    // a stream, which the bridge cannot carry.
-    return {
-      status: response.status,
-      statusText: response.statusText,
-      headers: Object.fromEntries(response.headers.entries()),
-      body: await response.arrayBuffer(),
-    };
-  });
-};
-
 const registerWindowControls = (): void => {
   const windowFor = (event: Electron.IpcMainInvokeEvent): BrowserWindow | null =>
     BrowserWindow.fromWebContents(event.sender);
+
+  ipcMain.handle('roboboy:session-username', event => {
+    if (!windowFor(event) || event.senderFrame !== event.sender.mainFrame) return undefined;
+    const caller = new URL(event.senderFrame.url);
+    const expected = new URL(devServerUrl ?? RENDERER_ORIGIN);
+    if (caller.protocol !== expected.protocol || caller.host !== expected.host) return undefined;
+    try {
+      return userInfo().username;
+    } catch {
+      return undefined;
+    }
+  });
+
+  ipcMain.handle('roboboy:enterprise-login', async (event, value: unknown) => {
+    const expected = new URL(devServerUrl ?? RENDERER_ORIGIN);
+    const caller = event.senderFrame ? new URL(event.senderFrame.url) : null;
+    if (
+      !windowFor(event) ||
+      event.senderFrame !== event.sender.mainFrame ||
+      caller?.protocol !== expected.protocol ||
+      caller?.host !== expected.host ||
+      typeof value !== 'string'
+    )
+      throw new Error('Sign-in caller rejected.');
+    const target = new URL(value);
+    const origin = typeof __ROBOBOY_ENTERPRISE_ORIGIN__ === 'undefined' ? '' : __ROBOBOY_ENTERPRISE_ORIGIN__;
+    if (
+      target.protocol !== 'https:' ||
+      (origin && target.origin !== origin) ||
+      target.username ||
+      target.password ||
+      target.pathname !== '/auth/login' ||
+      !/^[A-Za-z0-9_-]{43}$/.test(target.searchParams.get('native') ?? '')
+    )
+      throw new Error('Sign-in address rejected.');
+    await shell.openExternal(target.href);
+  });
 
   ipcMain.handle('roboboy:window-minimize', event => windowFor(event)?.minimize());
   ipcMain.handle('roboboy:window-close', event => windowFor(event)?.close());
@@ -281,11 +268,14 @@ if (!app.requestSingleInstanceLock()) {
   ]);
 
   void app.whenReady().then(async () => {
+    configureCertificates(typeof __ROBOBOY_ENTERPRISE_LOGIN__ !== 'undefined' && __ROBOBOY_ENTERPRISE_LOGIN__);
     serveRenderer(devServerUrl ? null : path.join(currentDir, '../renderer'));
-    configurePermissions();
+    configurePermissions(devServerUrl ?? RENDERER_ORIGIN);
     registerEmbedProxy();
     registerRobotResources(devServerUrl ? new URL(devServerUrl).origin : RENDERER_ORIGIN);
     registerPanelFetch();
+    registerAssistantSubscriptions(devServerUrl ? new URL(devServerUrl).origin : RENDERER_ORIGIN);
+    registerAgentBackground(devServerUrl ? new URL(devServerUrl).origin : RENDERER_ORIGIN);
     registerWindowControls();
     registerUpdater();
 
@@ -295,6 +285,7 @@ if (!app.requestSingleInstanceLock()) {
     // macOS keeps an application running with no windows; clicking its dock icon opens one again.
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) void createWindow();
+      else BrowserWindow.getAllWindows()[0].show();
     });
   });
 

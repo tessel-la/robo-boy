@@ -56,7 +56,7 @@ its size and ETag), is reported instead of being read inconsistently.
 The ROS host's recorder serves these files read-only: `GET /list?path=` and `GET /files/<path>.mcap` with Range,
 HEAD and CORS. Nothing outside the recording root and nothing but `.mcap` files is served. In Compose it listens on
 a Unix socket shared with Caddy (`ROBOBOY_RECORDINGS_SOCKET`), and the browser reaches it at `/recordings` on
-Robo-Boy's own port: no port is opened on the host and no firewall rule is needed.
+robo-boy's own port: no port is opened on the host and no firewall rule is needed.
 
 Apps that connect to the ROS host directly rather than through Caddy (the desktop and mobile apps, or a web page
 connected to another host) need the recorder to serve over TCP as well: set `ROBOBOY_RECORDINGS_PORT=9091` for
@@ -64,6 +64,14 @@ connected to another host) need the recorder to serve over TCP as well: set `ROB
 (`VITE_RECORDINGS_PORT`). Where Caddy and the ROS host are different machines (`BACKEND_HOST`), set the port on the
 ROS host and point Caddy at it with `RECORDINGS_UPSTREAM=<host>:9091`. Like the robot's other services the file
 service is unauthenticated: keep it on a trusted network or VPN.
+
+For a desktop app on the same machine as the ROS host, set `ROBOBOY_RECORDINGS_ADDRESS=127.0.0.1`
+alongside `ROBOBOY_RECORDINGS_PORT=9091` in a host-local Compose override. Recreate only `ros-stack`
+with the installation's existing overlay files and that override, when no recording is active.
+This preserves the browser's shared socket and restricts TCP to the local machine; remote/mobile
+clients cannot reach that loopback listener. Do not expose the unauthenticated service publicly.
+An unavailable `/recordings` browser route indicates a proxy/socket problem, whereas an unavailable
+absolute host/port endpoint indicates a direct TCP/bind/firewall/CORS problem.
 
 Supported files: indexed MCAP (the `ros2 bag` default) with `ros2msg`/CDR, `ros1msg`, or JSON channels, and
 uncompressed, zstd or LZ4 chunks. A file without a chunk index can be fixed with `mcap recover`.
@@ -125,7 +133,7 @@ mkdir -p "$HOME/recordings"
 ROBOBOY_RECORDINGS_ROOT="$HOME/recordings" python3 infra/ros/recording_runner.py
 ```
 
-To browse and replay its recordings from Robo-Boy, also set `ROBOBOY_RECORDINGS_PORT=9091` (and
+To browse and replay its recordings from robo-boy, also set `ROBOBOY_RECORDINGS_PORT=9091` (and
 `ROBOBOY_RECORDINGS_ADDRESS` to bind one interface) and allow that port from the clients; without a Caddy on the same
 machine there is no socket to share.
 
@@ -143,3 +151,22 @@ The container writes as root, so each finished bag is handed to the owner of the
 the host user). This matters for snap browsers (Ubuntu's Firefox and Chromium): they only open files your user
 owns, and report other files as "The operation was aborted". If the recording root itself is owned by root, create
 it as your user first (`mkdir recordings`).
+
+## The AI assistant
+
+While a Record & Replay panel is open, the assistant can work with recordings. Ask, for example,
+"what is in this rosbag", "show me /odom at 30 seconds", "list every error in /rosout", "play it
+at 2x", or "record /scan and /odom".
+
+- It sees the open recording: every topic with type, message count, average rate and
+  definition, the duration and the playback position. It also sees the recordings stored on the
+  ROS host and the recorder's state and options.
+- It can read message contents: the latest message of up to six topics at any position, or every
+  message of up to six topics over a stretch of the recording, filtered by a word, thinned to one
+  message per interval, or cut to named fields. Reading uses a separate reader, so playback is not
+  disturbed. A read returns at most 300 messages and stops after 20 seconds, saying where.
+- It can open a recording stored on the ROS host, play, pause, seek, change speed and looping,
+  set recording options, and start, pause, resume, split or stop a recording when you ask.
+
+It cannot open a file on this device: drop it on the panel or choose it yourself. See
+[AI Assistant](ai-assistant.md#context).

@@ -1,5 +1,6 @@
 import { checkedFetch, readSse } from './transport';
 import type { SendChat } from './types';
+import { selectedThinkingEffort } from './thinking';
 
 const ANTHROPIC_VERSION = '2023-06-01';
 
@@ -11,8 +12,9 @@ const ANTHROPIC_VERSION = '2023-06-01';
 const JSON_MODE_INSTRUCTION =
   '\n\nRespond with ONLY a single valid JSON object matching the schema above. No prose, no markdown code fences.';
 
-export const sendChat: SendChat = async ({ settings, systemPrompt, messages, signal, onToken, jsonMode }) => {
+export const sendChat: SendChat = async ({ settings, systemPrompt, messages, signal, onToken, onThinking, jsonMode }) => {
   const url = `${settings.baseUrl.replace(/\/$/, '')}/messages`;
+  const effort = selectedThinkingEffort(settings.provider, settings.model, settings.thinkingEffort);
   const response = await checkedFetch(url, {
     method: 'POST',
     signal,
@@ -28,7 +30,7 @@ export const sendChat: SendChat = async ({ settings, systemPrompt, messages, sig
       model: settings.model,
       max_tokens: 4096,
       stream: true,
-      temperature: 0.2,
+      ...(effort ? { output_config: { effort }, thinking: { type: 'adaptive' } } : { temperature: 0.2 }),
       system: jsonMode ? `${systemPrompt}${JSON_MODE_INSTRUCTION}` : systemPrompt,
       messages: messages.map(turn => ({
         role: turn.role,
@@ -48,8 +50,11 @@ export const sendChat: SendChat = async ({ settings, systemPrompt, messages, sig
 
   return readSse(
     response,
-    payload =>
-      payload.type === 'content_block_delta' && payload.delta?.type === 'text_delta' ? payload.delta.text : undefined,
+    payload => {
+      if (payload.type !== 'content_block_delta') return undefined;
+      if (payload.delta?.type === 'thinking_delta') onThinking?.(payload.delta.thinking);
+      return payload.delta?.type === 'text_delta' ? payload.delta.text : undefined;
+    },
     onToken
   );
 };
