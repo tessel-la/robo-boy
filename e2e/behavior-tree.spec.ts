@@ -17,7 +17,7 @@ async function connectWithMockRos(page: Page) {
 }
 
 async function openBehaviorTree(page: Page) {
-  if (await page.getByTestId('behavior-tree-panel').count() === 0) {
+  if (await page.locator('.workspace-card-behaviorTree').count() === 0) {
     await page.getByLabel('Add workspace panel').first().click();
     await page.getByRole('button', { name: 'Behavior tree', exact: true }).click();
   }

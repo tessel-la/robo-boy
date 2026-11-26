@@ -5,7 +5,7 @@ import { cameraValuesFor, explorerValuesFor, recordValuesFor, timeSeriesValuesFo
 import RecordReplayPanel from '../features/recordReplay/RecordReplayPanel';
 import { ReplaySession } from '../features/recordReplay/ReplaySession';
 import RecordedCameraView from '../features/recordReplay/RecordedCameraView';
-import React, { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore, lazy, Suspense } from 'react';
 import { FiActivity, FiDisc, FiSearch, FiSettings, FiX } from 'react-icons/fi';
 import { RobotControl } from '../features/robotControl/RobotControl';
 import ConnectionTabs, { type ConnectionTabsProps } from './ConnectionTabs';
@@ -49,7 +49,7 @@ import {
 } from '../features/customGamepad/gamepadStorage';
 import { useCameraTopics } from '../hooks/useCameraTopics';
 import { applySavedGamepadToPanels, GamepadSaveMode } from '../features/customGamepad/gamepadPanelState';
-import BehaviorTreePanel, {
+import type {
   BehaviorTreeExecutionControls,
   BehaviorTreeExecutionSnapshot,
 } from '../features/behaviorTree/components/BehaviorTreePanel';
@@ -92,6 +92,13 @@ import GlobalAssistant, { type GlobalAssistantHandle } from '../features/assista
 import { buildWorkspaceSnapshot } from '../features/assistant/context/workspaceSnapshot';
 import type { BehaviorTreeAssistantBridge, PanelSettingsBridge } from '../features/assistant/types';
 import { resolvePanelType, type WorkspaceEditOperation, type WorkspaceEditResult } from '../features/assistant/tools/workspaceTool';
+
+// The tree editor and its native runtimes are a chunk of their own, which keeps this one under the offline
+// cache's 2 MiB file limit. The workspace preloads it, so a panel the assistant adds registers with the
+// assistant before the assistant presents a tree to it.
+const loadBehaviorTreePanel = () => import('../features/behaviorTree/components/BehaviorTreePanel');
+const BehaviorTreePanel = lazy(loadBehaviorTreePanel);
+const behaviorTreeLoading = <div className="placeholder">Loading...</div>;
 
 // --- Top Bar Icons ---
 const IconMCVCamera = () => (
@@ -1101,6 +1108,9 @@ const MainControlView: React.FC<MainControlViewProps> = ({
     return () => document.removeEventListener('visibilitychange', visibility);
   }, [isActive, replaySession]);
   const assistantRef = useRef<GlobalAssistantHandle>(null);
+  useEffect(() => {
+    void loadBehaviorTreePanel();
+  }, []);
   const handleOpenAssistant = useCallback((context: { panelId: string }) => {
     assistantRef.current?.open({ pinBehaviorTreePanelId: context.panelId });
   }, []);
@@ -3221,20 +3231,22 @@ const MainControlView: React.FC<MainControlViewProps> = ({
       {btEverMounted && (
         <div className="view-slot" style={viewMode !== 'behaviorTree' ? { display: 'none' } : undefined}>
           {replaySource.ros || (isConnected && ros) ? (
-            <BehaviorTreePanel
-              key={replaySource.ros ? `view:replay:${replaySource.generation}` : 'view:live'}
-              ros={replaySource.ros ?? ros}
-              isConnected={Boolean(replaySource.ros) || isConnected}
-              replay={Boolean(replaySource.ros)}
-              isActive={viewMode === 'behaviorTree'}
-              onExecutionChange={handleStandardBtExecutionChange}
-              onExecutionControlsChange={controls => {
-                btExecutionControls.current = controls;
-              }}
-              panelId="primary"
-              onOpenAssistant={handleOpenAssistant}
-              onRegisterAssistantBridge={handleRegisterAssistantBridge}
-            />
+            <Suspense fallback={behaviorTreeLoading}>
+              <BehaviorTreePanel
+                key={replaySource.ros ? `view:replay:${replaySource.generation}` : 'view:live'}
+                ros={replaySource.ros ?? ros}
+                isConnected={Boolean(replaySource.ros) || isConnected}
+                replay={Boolean(replaySource.ros)}
+                isActive={viewMode === 'behaviorTree'}
+                onExecutionChange={handleStandardBtExecutionChange}
+                onExecutionControlsChange={controls => {
+                  btExecutionControls.current = controls;
+                }}
+                panelId="primary"
+                onOpenAssistant={handleOpenAssistant}
+                onRegisterAssistantBridge={handleRegisterAssistantBridge}
+              />
+            </Suspense>
           ) : (
             <div className="placeholder">Connect to ROS to use Behavior Trees</div>
           )}
@@ -3627,20 +3639,22 @@ const MainControlView: React.FC<MainControlViewProps> = ({
     if (panel.type === 'behaviorTree') {
       // During replay, the recorded trees replace the live ones, like recorded camera frames do.
       return (
-        <BehaviorTreePanel
-          key={replaySource.ros ? `${panel.id}:replay:${replaySource.generation}` : `${panel.id}:live`}
-          ros={replaySource.ros ?? ros}
-          isConnected={Boolean(replaySource.ros) || isConnected}
-          replay={Boolean(replaySource.ros)}
-          isActive={isPanelActive}
-          onExecutionChange={setBtExecution}
-          onExecutionControlsChange={controls => {
-            btExecutionControls.current = controls;
-          }}
-          panelId={panel.id}
-          onOpenAssistant={handleOpenAssistant}
-          onRegisterAssistantBridge={handleRegisterAssistantBridge}
-        />
+        <Suspense fallback={behaviorTreeLoading}>
+          <BehaviorTreePanel
+            key={replaySource.ros ? `${panel.id}:replay:${replaySource.generation}` : `${panel.id}:live`}
+            ros={replaySource.ros ?? ros}
+            isConnected={Boolean(replaySource.ros) || isConnected}
+            replay={Boolean(replaySource.ros)}
+            isActive={isPanelActive}
+            onExecutionChange={setBtExecution}
+            onExecutionControlsChange={controls => {
+              btExecutionControls.current = controls;
+            }}
+            panelId={panel.id}
+            onOpenAssistant={handleOpenAssistant}
+            onRegisterAssistantBridge={handleRegisterAssistantBridge}
+          />
+        </Suspense>
       );
     }
 

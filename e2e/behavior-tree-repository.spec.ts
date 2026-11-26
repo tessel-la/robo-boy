@@ -10,10 +10,11 @@ async function openPanel(page: import('@playwright/test').Page) {
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
-  if (!(await page.getByTestId('behavior-tree-panel').count())) {
+  if (!(await page.locator('.workspace-card-behaviorTree').count())) {
     await page.getByLabel('Add workspace panel').first().click();
     await page.getByRole('button', { name: 'Behavior tree', exact: true }).click();
   }
+  await expect(page.getByTestId('behavior-tree-panel')).toBeVisible();
 }
 
 test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtrees and engine selection', async ({
