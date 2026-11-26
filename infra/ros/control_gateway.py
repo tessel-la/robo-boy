@@ -23,6 +23,8 @@ from backend_info import backend_info
 STATUS_TOPIC = '/roboboy/control/status'
 BT_COMMAND = '/robo_boy/behavior_tree/command'
 BT_STATUS = '/robo_boy/behavior_tree/status'
+# The native BehaviorTree.CPP and py_trees runtimes; observers may read their state and watched trees.
+NATIVE_BT_COMMAND = '/robo_boy/bt/command'
 LEASE_SECONDS = 10
 IDLE_SECONDS = 120
 REQUEST_SECONDS = 60
@@ -488,6 +490,7 @@ class Authority:
             read = read or (op == 'publish' and message.get('topic') == '/roboboy/inspection/request')
             command = topic_command(message) if op == 'publish' else {}
             read = read or (op == 'publish' and message.get('topic') == BT_COMMAND and command.get('protocolVersion') == 1 and command.get('command') == 'status')
+            read = read or (op == 'publish' and message.get('topic') == NATIVE_BT_COMMAND and command.get('protocolVersion') == 2 and command.get('command') in ('discover', 'status'))
             read = read or (op == 'publish' and message.get('topic') == '/roboboy/recorder/command' and command.get('version') == 1 and command.get('action') in ('status', 'folders'))
             if op not in ('subscribe', 'unsubscribe', 'advertise', 'unadvertise', 'set_level', 'call_service', 'publish', 'send_action_goal', 'cancel_action_goal'):
                 raise ValueError('Unsupported operation; server/service/action advertisement is disabled.')

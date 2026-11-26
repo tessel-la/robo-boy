@@ -16,7 +16,7 @@ import tornado.testing
 import tornado.web
 import tornado.websocket
 
-from control_gateway import Authority, application, monitor_runner, parse_args, BT_COMMAND, BT_STATUS, STATUS_TOPIC, EXTERNAL_STATE, EXTERNAL_PREFIX
+from control_gateway import Authority, application, monitor_runner, parse_args, BT_COMMAND, BT_STATUS, NATIVE_BT_COMMAND, STATUS_TOPIC, EXTERNAL_STATE, EXTERNAL_PREFIX
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -96,6 +96,11 @@ class AuthorityTests(unittest.TestCase):
         for action in ('status', 'folders', 'start', 'stop'):
             self.command(self.b, topic='/roboboy/recorder/command', msg=dict(data=json.dumps(dict(version=1, id=action, action=action))))
         self.assertEqual([json.loads(message['msg']['data'])['action'] for message in self.forwarded[self.b]], ['status', 'folders'])
+
+    def test_observers_can_read_native_tree_runtimes_without_commanding_them(self):
+        for command in ('discover', 'status', 'validate', 'load', 'start', 'set_enabled'):
+            self.command(self.b, topic=NATIVE_BT_COMMAND, msg=dict(data=json.dumps(dict(protocolVersion=2, requestId=command, command=command))))
+        self.assertEqual([json.loads(message['msg']['data'])['command'] for message in self.forwarded[self.b]], ['discover', 'status'])
 
     def test_native_parameter_reads_are_observer_safe_even_without_a_ready_runner(self):
         self.authority.runner_ready = False

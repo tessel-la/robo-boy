@@ -57,6 +57,10 @@ the engine disappears from the toolbar selector and its palette entries are disa
 and rerun. The execution pill beside Run shows Ready, Running, Succeeded, Failed or a connection/engine issue; a hover explains the state. All formats share the floating **Parent** control beside the graph. The menu's **Tree to run** picker uses the same contained mobile selection UI as other editor fields. Browsing subtrees keeps that execution choice. Host-tree recovery is in the menu. These settings belong to the connected host and last until its
 executor restarts. **Discover engines** refreshes availability manually.
 
+With session locking on (the default, see [Shared robot control](../robot-control.md)), **Check tree**, loading,
+**Run**, **Stop**, cancel, reset and the engine switches are robot commands: request control first. Without control
+you can still discover engines, read host status and watch trees that run on the robot independently.
+
 ## Installation and ROS interfaces
 
 The standard `infra/docker/Dockerfile.ros` installs both runtimes and
