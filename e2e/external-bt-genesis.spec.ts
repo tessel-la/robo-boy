@@ -21,17 +21,18 @@ function stop(runtime: string) {
 async function connect(page: Page) {
   const url = new URL(endpoint!);
   await page.getByTitle('Advanced Options').click();
-  await page.getByRole('radio', { name: 'Host or IP' }).check();
   await page.locator('#ros2Value').fill(url.hostname);
+  await page.getByText('Connection ports', { exact: true }).click();
   await page.locator('#rosbridgePort').fill(url.port);
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible({ timeout: 30000 });
 }
 async function panel(page: Page) {
-  if (!(await page.getByTestId('behavior-tree-panel').count())) {
+  if (!(await page.locator('.workspace-card-behaviorTree').count())) {
     await page.getByLabel('Add workspace panel').first().click();
     await page.getByRole('button', { name: 'Behavior tree', exact: true }).click();
   }
+  await expect(page.getByTestId('behavior-tree-panel')).toBeVisible();
 }
 
 test.describe('independent robot executors through real ROS telemetry', () => {

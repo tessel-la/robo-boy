@@ -8,17 +8,24 @@ const endpoint = process.env.ROBOBOY_BT_E2E_URL;
 async function connect(page: Page) {
   const url = new URL(endpoint!);
   await page.getByTitle('Advanced Options').click();
-  await page.getByRole('radio', { name: 'Host or IP' }).check();
   await page.locator('#ros2Value').fill(url.hostname);
+  await page.getByText('Connection ports', { exact: true }).click();
   await page.locator('#rosbridgePort').fill(url.port || '9090');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible({ timeout: 30000 });
+  // Checking, loading and running trees are robot commands, which need this session to hold control.
+  const control = page.locator('.robot-control');
+  await control.locator('summary').click();
+  await control.getByRole('button', { name: 'Request control', exact: true }).click();
+  await expect(control.locator('summary')).toHaveText('Control: you');
+  await control.locator('summary').click();
 }
 async function panel(page: Page) {
-  if (!(await page.getByTestId('behavior-tree-panel').count())) {
+  if (!(await page.locator('.workspace-card-behaviorTree').count())) {
     await page.getByLabel('Add workspace panel').first().click();
     await page.getByRole('button', { name: 'Behavior tree', exact: true }).click();
   }
+  await expect(page.getByTestId('behavior-tree-panel')).toBeVisible();
 }
 async function menuAction(page: Page, name: string) {
   await page.getByTestId('bt-menu-button').click();

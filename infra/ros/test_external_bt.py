@@ -138,6 +138,25 @@ class ObservationContracts(unittest.TestCase):
 if os.environ.get('GENESIS_BT_E2E') == '1':
     from test_genesis_bt_e2e import RosRuntimeHarness
     class ExternalExecutorE2E(RosRuntimeHarness):
+        observed = {}
+
+        @classmethod
+        def next_event(cls, predicate, timeout=20):
+            # Rebuild each observed tree from its snapshot and later deltas, as the browser does, so every
+            # event carries the whole current record under 'observation'.
+            def tracked(event):
+                delta = event.get('observationDelta')
+                if 'observation' in event:
+                    cls.observed[event['observation']['id']] = copy.deepcopy(event['observation'])
+                elif delta and cls.observed.get(delta['id'], {}).get('version') == delta['baseVersion']:
+                    record = cls.observed[delta['id']]
+                    record.update({k: v for k, v in delta.items() if k not in ('baseVersion', 'changes')})
+                    nodes = {node['id']: node for node in record['nodes']}
+                    for change in delta['changes']:
+                        nodes[change['id']].update(change)
+                    event['observation'] = copy.deepcopy(record)
+                return predicate(event)
+            return super().next_event(tracked, timeout)
 
         def test_external_frameworks_discovery_live_results_loss_restart(self):
             for runtime, command in [('btcpp', ['/usr/local/bin/robo-boy-external-btcpp']), ('py_trees', ['python3', '/ros_ws/external_py_tree.py'])]:

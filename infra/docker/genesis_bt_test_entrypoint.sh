@@ -10,8 +10,14 @@ setsid python3 /opt/genesis/genesis_ros_bridge.py &
 BRIDGE_PID=$!
 setsid python3 /ros_ws/native_behavior_tree_runner.py &
 BT_PID=$!
-setsid ros2 launch /ros_ws/rosbridge_launch.xml port:=9090 &
+# As in the ROS stack, raw rosbridge stays on loopback and the control gateway is the public endpoint.
+# The gateway grants control once robo-boy's own tree runner reports its status.
+setsid python3 /ros_ws/behavior_tree_runner.py &
+RUNNER_PID=$!
+setsid ros2 launch /ros_ws/rosbridge_launch.xml port:=9092 address:=127.0.0.1 &
 ROSBRIDGE_PID=$!
+setsid python3 /ros_ws/control_gateway.py --port 9090 --upstream-port 9092 &
+GATEWAY_PID=$!
 cleanup() {
     # Background children can inherit ignored SIGINT. TERM invokes the runner's
     # orderly halt, and process groups also include ros2 launch's descendants.
@@ -20,12 +26,12 @@ cleanup() {
         kill -0 "$BT_PID" 2>/dev/null || break
         sleep 1
     done
-    kill -TERM -- "-$BRIDGE_PID" "-$API_PID" "-$ROSBRIDGE_PID" 2>/dev/null || true
+    kill -TERM -- "-$BRIDGE_PID" "-$API_PID" "-$ROSBRIDGE_PID" "-$GATEWAY_PID" "-$RUNNER_PID" 2>/dev/null || true
     for _ in {1..5}; do
-        if ! kill -0 "$BRIDGE_PID" "$API_PID" "$ROSBRIDGE_PID" 2>/dev/null; then break; fi
+        if ! kill -0 "$BRIDGE_PID" "$API_PID" "$ROSBRIDGE_PID" "$GATEWAY_PID" "$RUNNER_PID" 2>/dev/null; then break; fi
         sleep 1
     done
-    kill -KILL -- "-$BT_PID" "-$BRIDGE_PID" "-$API_PID" "-$ROSBRIDGE_PID" 2>/dev/null || true
+    kill -KILL -- "-$BT_PID" "-$BRIDGE_PID" "-$API_PID" "-$ROSBRIDGE_PID" "-$GATEWAY_PID" "-$RUNNER_PID" 2>/dev/null || true
     wait 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
