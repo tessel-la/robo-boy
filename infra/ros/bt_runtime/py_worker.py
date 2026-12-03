@@ -176,7 +176,8 @@ def shutdown():
         ros_executor.shutdown(timeout_sec=2)
         ros_thread.join(timeout=2)
         ros_node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
         ros_node = ros_executor = ros_thread = None
 
 
