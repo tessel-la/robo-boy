@@ -107,7 +107,10 @@
     "roslib": {
       "@xmldom/xmldom": "^0.9.12"
     },
-    "@rollup/plugin-terser": "^1.0.0"
+    "@rollup/plugin-terser": "^1.0.0",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.10",
+    "glob@>=9.0.0 <13.0.7": "^14.0.7",
+    "tar@<8.0.2": "^8.1.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
