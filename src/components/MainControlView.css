@@ -218,8 +218,6 @@
   color: var(--primary-color);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .pad-empty-state h2 {
@@ -511,7 +509,6 @@
   color: var(--text-secondary);
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .workspace-template-form-row {
@@ -639,7 +636,6 @@
   color: var(--text-secondary);
   font-size: 0.68rem;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .workspace-template-delete-button {
@@ -713,7 +709,6 @@
   color: var(--text-secondary);
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .workspace-add-menu-subtitle {
@@ -1833,7 +1828,6 @@ body.no-scroll {
   font-size: 10px;
   font-weight: 800;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .workspace-pad-settings-header h3 {
@@ -1970,7 +1964,6 @@ body.no-scroll {
   color: var(--primary-color);
   font-size: 10px;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .workspace-pad-kind-badge.custom {
@@ -2378,8 +2371,6 @@ body.no-scroll {
   color: var(--primary-color);
   font-size: 0.58rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mobile-workspace-window-selector:focus-visible,

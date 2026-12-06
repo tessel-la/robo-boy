@@ -41,7 +41,7 @@ export class SubscriptionTools implements HostTools {
     if (this.disposed) return Promise.reject(new Error('Subscription request ended.'));
     this.signal.throwIfAborted();
     if (name !== '__step' && !this.definitions.some(tool => tool.name === name))
-      return Promise.resolve({ ok: false, error: 'Unknown Robo-Boy host tool.' });
+      return Promise.resolve({ ok: false, error: 'Unknown robo-boy host tool.' });
     if (!input || typeof input !== 'object' || Array.isArray(input) || JSON.stringify(input).length > 256 * 1024)
       return Promise.resolve({ ok: false, error: 'Invalid or oversized tool arguments.' });
     const signature = JSON.stringify({ name, input });

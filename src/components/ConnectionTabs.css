@@ -168,8 +168,6 @@
   color: var(--text-color-secondary);
   font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .connection-switcher-heading > :last-child {
@@ -255,7 +253,6 @@
   background: color-mix(in srgb, var(--primary-color) 12%, transparent);
   font-size: 0.62rem;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .connection-switcher-close {

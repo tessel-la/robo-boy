@@ -309,12 +309,12 @@ describe('RecordReplayPanel record', () => {
     const { unmount } = renderPanel({ connected: false, ros: null });
     openRecord();
     expect(screen.getByText('Connect to ROS to record')).toBeInTheDocument();
-    expect(screen.queryByText(/needs the Robo-Boy recording service/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/needs the robo-boy recording service/)).not.toBeInTheDocument();
     unmount();
     renderPanel();
     openRecord();
     expect(screen.getAllByText('Waiting for the ROS recorder…')).toHaveLength(1);
-    expect(screen.getByText(/needs the Robo-Boy recording service/)).toBeInTheDocument();
+    expect(screen.getByText(/needs the robo-boy recording service/)).toBeInTheDocument();
   });
 
   it('restores saved options, saves edits and starts with the chosen topics', () => {

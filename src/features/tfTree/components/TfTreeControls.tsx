@@ -176,7 +176,7 @@ const TfTreeControls: React.FC<TfTreeControlsProps> = ({
         onOpen={onMenuOpen}
         onClose={onMenuClose}
         triggerBarClassName="tf-tree-float-bar"
-        triggerContent={<span className="tf-tree-menu-title">TF Tree</span>}
+        triggerContent={<span className="tf-tree-menu-title">TF tree</span>}
         triggerAfter={
           <>
             <button

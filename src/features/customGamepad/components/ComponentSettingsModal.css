@@ -73,8 +73,6 @@
   font-size: 9px;
   font-weight: 800;
   line-height: 1.2;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .enhanced-component-settings-modal .modal-kicker svg {
@@ -184,8 +182,6 @@
   font-size: 11px;
   font-weight: 800;
   line-height: 1.2;
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
 }
 
 .enhanced-component-settings-modal .settings-section h4::before {
@@ -298,8 +294,6 @@
   font-size: 9px;
   font-weight: 800;
   line-height: 1.2;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
 }
 
 .enhanced-component-settings-modal .topic-select,
@@ -320,7 +314,6 @@
   color: var(--text-color-secondary, #6c757d);
   font-size: 8px;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .enhanced-component-settings-modal .topic-warning,
@@ -483,7 +476,6 @@
   color: var(--text-color-secondary, #6c757d);
   font-size: 9px;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .enhanced-component-settings-modal .axis-selection h5:first-child {

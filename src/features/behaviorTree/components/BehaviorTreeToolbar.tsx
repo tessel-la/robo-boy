@@ -516,7 +516,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
       <div className="bt-float-actions">
         <label
           className={`bt-persistent-toggle${persistentExecution ? ' active' : ''}`}
-          title="Keep this tree running in ROS if Robo-Boy is closed"
+          title="Keep this tree running in ROS if robo-boy is closed"
         >
           <input
             type="checkbox"

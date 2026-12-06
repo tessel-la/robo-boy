@@ -42,8 +42,6 @@
   font-weight: 600;
   font-size: 11px;
   color: var(--text-color-secondary, #666666);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 .bt-node-icon {

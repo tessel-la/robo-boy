@@ -252,9 +252,7 @@
   overflow: hidden;
   color: var(--value-muted);
   font-weight: 700;
-  letter-spacing: 0.04em;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -298,8 +296,6 @@
   color: var(--value-warning);
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .pad-value-notice {

@@ -309,7 +309,6 @@
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -747,8 +746,6 @@
   color: var(--text-color-secondary, #666666);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .bt-node-name-header h2 {

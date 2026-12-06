@@ -209,8 +209,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0;
-  text-transform: uppercase;
 }
 
 .tf-tree-menu-count {
@@ -433,7 +431,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
   font-weight: 800;
-  text-transform: uppercase;
 }
 .tf-tree-details h2 {
   margin: 3px 0 0;
@@ -450,7 +447,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 .tf-tree-details dd {
   margin: 3px 0 0;
@@ -488,7 +484,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .tf-calculator-heading h2 {
@@ -542,7 +537,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 10px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .tf-calculator-input-row {
@@ -617,7 +611,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .tf-calculator-result dd {

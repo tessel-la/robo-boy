@@ -977,7 +977,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
     if (!rootTree) {
       const newTree: BehaviorTree = {
         id: uuidv4(),
-        name: 'Untitled Behavior Tree',
+        name: 'Untitled behavior tree',
         nodes: [],
         edges: [],
         createdAt: Date.now(),
@@ -1679,7 +1679,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
 
     const newTree: BehaviorTree = {
       id: uuidv4(),
-      name: 'Untitled Behavior Tree',
+      name: 'Untitled behavior tree',
       nodes: [],
       edges: [],
       createdAt: Date.now(),

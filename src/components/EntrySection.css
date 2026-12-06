@@ -285,8 +285,6 @@
     gap: 8px;
     color: var(--text-secondary);
     font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0;
     margin-bottom: 8px;
     text-align: left;
 }

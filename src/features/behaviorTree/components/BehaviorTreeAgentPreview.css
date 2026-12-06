@@ -1,6 +1,6 @@
 .bt-agent-preview { display: grid; gap: 11px; margin-top: 14px; padding: 14px; border: 1px solid color-mix(in srgb, var(--primary-color, #4285f4) 28%, transparent); border-radius: 15px; background: color-mix(in srgb, var(--card-bg, #fff) 96%, var(--primary-color, #4285f4)); box-shadow: 0 8px 24px rgba(10, 20, 38, .08); }
 .bt-agent-preview-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.bt-agent-preview-header span { color: var(--text-secondary, #68707c); font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.bt-agent-preview-header span { color: var(--text-secondary, #68707c); font-size: 10px; font-weight: 800;}
 .bt-agent-preview-header h3 { margin: 2px 0 0; font-size: 15px; }
 .bt-agent-diff { display: flex; gap: 5px; }
 .bt-agent-diff span { min-width: 26px; padding: 4px 6px; border-radius: 8px; text-align: center; font-size: 11px; }

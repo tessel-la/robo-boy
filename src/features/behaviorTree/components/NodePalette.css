@@ -217,8 +217,6 @@
   font-size: 10px;
   font-weight: 700;
   color: var(--text-color-secondary, #888888);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
 }
 
 .palette-section-count {

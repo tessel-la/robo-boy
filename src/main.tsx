@@ -103,7 +103,7 @@ const renderBootError = (error: unknown) => {
     background: 'rgba(255,255,255,0.08)',
     boxShadow: '0 18px 50px rgba(0,0,0,0.35)',
   });
-  const title = createElementWithStyles('h1', { margin: '0 0 12px', fontSize: '24px' }, 'Robo-Boy could not start');
+  const title = createElementWithStyles('h1', { margin: '0 0 12px', fontSize: '24px' }, 'robo-boy could not start');
   const description = createElementWithStyles(
     'p',
     { margin: '0 0 16px', color: '#cbd5e1' },

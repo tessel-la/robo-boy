@@ -68,7 +68,7 @@ export const describeCapabilities = (capabilities: readonly AssistantCapability[
   const catalog = CONTEXT_CATALOG.map(entry => `  - ${entry.label}: ${entry.provides}`).join('\n');
 
   return [
-    '## What Robo-Boy can do for the user',
+    '## What robo-boy can do for the user',
     'You are inside the app, not beside it. Never tell the user to write a script, launch a node, or run a CLI for anything below; tell them the in-app way instead.',
     '',
     lines.join('\n'),

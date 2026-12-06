@@ -252,7 +252,7 @@ describe('ComponentSettingsModal', () => {
       readout.action = { topic: '/odom', messageType: 'geometry_msgs/msg/Twist', field: 'twist.linear.x' };
       render(<ComponentSettingsModal isOpen component={readout} onClose={vi.fn()} onSave={onSave} ros={offline} />);
 
-      expect(screen.getByText(/has no field “twist.linear.x” that Robo-Boy knows of/)).toBeInTheDocument();
+      expect(screen.getByText(/has no field “twist.linear.x” that robo-boy knows of/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }));
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
         action: { topic: '/odom', messageType: 'geometry_msgs/msg/Twist', field: 'twist.linear.x' },

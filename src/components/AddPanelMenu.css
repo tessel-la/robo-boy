@@ -116,8 +116,6 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-color-secondary, #666);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     border-bottom: 1px solid var(--border-color-light, #e9ecef);
     background-color: var(--background-secondary, #f8f9fa);
     border-radius: 4px 4px 0 0;

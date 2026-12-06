@@ -621,8 +621,6 @@
   gap: 6px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--text-color-secondary, #888888);
   margin-bottom: 10px;
 }

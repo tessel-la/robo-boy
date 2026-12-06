@@ -12,7 +12,7 @@ const KEY = 'robo-boy-agent-profiles-v1';
 export const BUILTIN_PROFILES: AgentProfile[] = [
   {
     id: 'general',
-    name: 'Robo-Boy agent',
+    name: 'robo-boy agent',
     description: 'Autonomous app authoring and diagnostics; robot execution remains operator-owned.',
     instructions: '',
     readOnly: false,

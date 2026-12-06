@@ -66,8 +66,6 @@
   color: var(--primary-color);
   font-size: 0.68rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
 }
 
 .panel-manager-dialog button,

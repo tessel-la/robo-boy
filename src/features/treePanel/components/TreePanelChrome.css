@@ -344,7 +344,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #777777));
   font-size: 10px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .tree-panel-search-empty {

@@ -20,7 +20,7 @@ export const defaultDualJoystickHeartbeatLayout: CustomGamepadLayout = {
       id: 'left-joystick',
       type: 'joystick',
       position: { x: 0, y: 1, width: 3, height: 3 },
-      label: 'Left Stick',
+      label: 'Left stick',
       action: {
         topic: '/joy',
         messageType: 'sensor_msgs/msg/Joy',
@@ -36,7 +36,7 @@ export const defaultDualJoystickHeartbeatLayout: CustomGamepadLayout = {
       id: 'right-joystick',
       type: 'joystick',
       position: { x: 5, y: 1, width: 3, height: 3 },
-      label: 'Right Stick',
+      label: 'Right stick',
       action: {
         topic: '/joy',
         messageType: 'sensor_msgs/msg/Joy',

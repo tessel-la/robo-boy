@@ -242,7 +242,7 @@ export default function RecordReplayPanel({ session, ros, connected, isActive, s
       </div>}
     </div> : <div className="rr-body" key="record">
       <div className="rr-recorder-status" role="status"><i data-online={recorder.online} data-recording={recorder.status?.state === 'recording'} /><strong>{!connected ? 'Connect to ROS to record' : !recorder.online ? 'Waiting for the ROS recorder…' : busy ? `Recording ${recorder.status?.state === 'paused' ? 'paused' : recorder.status?.state === 'stopping' ? 'is finishing…' : 'in progress'}` : 'Ready to record'}</strong></div>
-      {connected && !recorder.online && <p className="rr-hint">The ROS host needs the Robo-Boy recording service. Recordings are written there, and continue if you close this panel.</p>}
+      {connected && !recorder.online && <p className="rr-hint">The ROS host needs the robo-boy recording service. Recordings are written there, and continue if you close this panel.</p>}
       {recorder.status?.path && <div className="rr-record-summary"><strong>{recorder.status.path}</strong><span>{formatDuration(recorder.status.elapsed)} · {recorder.status.messages.toLocaleString()} messages · {bytes(recorder.status.bytes)} payload</span>{recorder.status.dropped > 0 && <span className="rr-error">{recorder.status.dropped.toLocaleString()} messages dropped: writer queue full.</span>}
         {!busy && savedPath && !replay.info && <button type="button" onClick={() => { setRemotePath(savedPath); setTab('replay'); }}><FiPlay /> Find it in Replay</button>}</div>}
       <form onSubmit={event => { event.preventDefault(); recorder.command('start', options); }}>

@@ -81,8 +81,6 @@
 }
 .enterprise-eyebrow {
   font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
   color: var(--text-secondary);
 }
 .enterprise-login-card h1 {

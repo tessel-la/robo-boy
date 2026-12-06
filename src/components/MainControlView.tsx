@@ -3561,7 +3561,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
       return (
         <div className="placeholder panel-unavailable" role="alert">
           <strong>{panel.title} is not installed</strong>
-          <span>Install panel {panel.type} and reload Robo-Boy to restore this workspace tile.</span>
+          <span>Install panel {panel.type} and reload robo-boy to restore this workspace tile.</span>
         </div>
       );
     }
@@ -4307,8 +4307,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                   ? 'active'
                   : ''
               }
-              title="3D View"
-              aria-label="Switch to 3D View"
+              title="3D view"
+              aria-label="Switch to 3D view"
             >
               {icons.view3d}
             </button>
@@ -4323,8 +4323,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                   ? 'active'
                   : ''
               }
-              title="TF Tree"
-              aria-label="Switch to TF Tree"
+              title="TF tree"
+              aria-label="Switch to TF tree"
             >
               {icons.tf}
             </button>

@@ -243,7 +243,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({
       <header className="settings-popup-header">
         <div className="settings-popup-heading">
           <span className="settings-popup-kicker">Panel controls</span>
-          <h3>3D View</h3>
+          <h3>3D view</h3>
         </div>
         <button type="button" onClick={onClose} className="close-button" aria-label="Close settings">
           <FiX aria-hidden="true" />
