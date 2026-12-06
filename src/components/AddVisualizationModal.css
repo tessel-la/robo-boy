@@ -103,7 +103,7 @@
 /* Section label styling */
 .section-label {
   color: var(--text-color-secondary, var(--text-secondary, #aaa));
-  font-weight: 800;
+  font-weight: 700;
   margin-bottom: 10px;
   font-size: 0.65rem;
 }

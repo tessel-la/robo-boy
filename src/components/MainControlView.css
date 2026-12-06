@@ -635,7 +635,7 @@
   flex: 0 0 auto;
   color: var(--text-secondary);
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .workspace-template-delete-button {
@@ -1805,7 +1805,7 @@ body.no-scroll {
   display: block;
   color: var(--text-secondary);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -1942,12 +1942,12 @@ body.no-scroll {
   background: color-mix(in srgb, var(--primary-color) 12%, transparent);
   color: var(--primary-color);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .workspace-pad-kind-badge.custom {
-  background: color-mix(in srgb, #8b5cf6 14%, transparent);
-  color: #8b5cf6;
+  background: color-mix(in srgb, var(--secondary-color) 14%, transparent);
+  color: var(--secondary-color);
 }
 
 .workspace-pad-selected-actions {
@@ -2349,7 +2349,7 @@ body.no-scroll {
   margin-left: auto;
   color: var(--primary-color);
   font-size: 0.58rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .mobile-workspace-window-selector:focus-visible,

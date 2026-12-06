@@ -263,7 +263,7 @@
   background: color-mix(in srgb, var(--primary-color, #4285f4) 14%, var(--card-bg, #fff));
   color: var(--primary-color, #4285f4);
   font-size: 9px;
-  font-weight: 750;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

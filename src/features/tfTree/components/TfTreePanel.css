@@ -208,7 +208,7 @@
   gap: 6px;
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .tf-tree-menu-count {
@@ -357,7 +357,7 @@
   background: var(--primary-color, #32cd32);
   color: var(--button-text-color, #ffffff);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .tf-tree-component-copy {
   min-width: 0;
@@ -430,7 +430,7 @@
 .tf-tree-details-heading span {
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .tf-tree-details h2 {
   margin: 3px 0 0;
@@ -483,7 +483,7 @@
 .tf-calculator-heading span {
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .tf-calculator-heading h2 {

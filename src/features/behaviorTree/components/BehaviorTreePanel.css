@@ -54,7 +54,7 @@
   border-radius: 10px;
   color: #fff;
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   pointer-events: none;
 }
@@ -91,12 +91,12 @@
 .bt-agent-canvas-preview-banner strong { font-size: 11px; }
 .bt-agent-canvas-preview-banner .added,
 .bt-agent-canvas-preview-banner .changed,
-.bt-agent-canvas-preview-banner .removed { min-width: 23px; padding: 3px 5px; border-radius: 8px; text-align: center; font-size: 9px; font-weight: 800; }
+.bt-agent-canvas-preview-banner .removed { min-width: 23px; padding: 3px 5px; border-radius: 8px; text-align: center; font-size: 9px; font-weight: 700; }
 .bt-agent-canvas-preview-banner .added { background: color-mix(in srgb, var(--success-color, #28a745) 14%, transparent); color: var(--success-color, #28a745); }
 .bt-agent-canvas-preview-banner .changed { background: color-mix(in srgb, var(--warning-color, #f59f00) 16%, transparent); color: var(--warning-color, #f59f00); }
 .bt-agent-canvas-preview-banner .removed { background: color-mix(in srgb, var(--error-color, #dc3545) 14%, transparent); color: var(--error-color, #dc3545); }
 .bt-agent-canvas-preview-actions { display: flex; align-items: center; gap: 5px; }
-.bt-agent-canvas-preview-actions button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 16px; background: var(--primary-color, #4285f4); color: var(--button-text, #fff); font-size: 10px; font-weight: 750; cursor: pointer; }
+.bt-agent-canvas-preview-actions button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 16px; background: var(--primary-color, #4285f4); color: var(--button-text, #fff); font-size: 10px; font-weight: 700; cursor: pointer; }
 .bt-agent-canvas-preview-actions button.fit,
 .bt-agent-canvas-preview-actions button.subtree { border: 1px solid var(--border-color, #dfe3e8); background: var(--card-bg, #fff); color: var(--text-color, #333); }
 .bt-agent-canvas-preview-actions button.reject { border: 1px solid color-mix(in srgb, var(--error-color, #d32f2f) 45%, transparent); background: transparent; color: var(--error-color, #d32f2f); }
@@ -644,7 +644,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   backdrop-filter: blur(10px);
   transition:
     background 0.16s ease,

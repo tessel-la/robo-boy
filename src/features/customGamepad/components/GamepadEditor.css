@@ -55,7 +55,7 @@
   display: block;
   color: var(--text-color-secondary, #666666);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -260,7 +260,7 @@
 .pad-name-section label {
   color: var(--text-color-secondary, #666666);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .pad-name-input {
@@ -289,7 +289,7 @@
   border-radius: 8px;
   cursor: pointer;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .cancel-button {
