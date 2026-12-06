@@ -94,7 +94,7 @@ jobs:
         run: npx electron-builder --config config/electron-builder.yml --linux deb --${{ matrix.arch }} --publish never
 
       # The runner is x64, so only that package can be installed and started here.
-      - name: Check the installed package offers updates
+      - name: Check the installed package keeps old data and offers updates
         if: matrix.arch == 'x64'
         run: |
           set -euo pipefail
@@ -174,7 +174,7 @@ jobs:
           echo "Executable architectures: ${archs}"
           [ "${archs}" = "${{ matrix.arch }}" ]
 
-      - name: Check the packaged app offers updates
+      - name: Check the packaged app keeps old data and offers updates
         run: npm run test:electron-packaged-updater -- release/mac-${{ matrix.arch }}/Robo-Boy.app/Contents/MacOS/Robo-Boy
 
       - name: Upload the disk image

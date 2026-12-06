@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { APP_NAME } from './appIdentity';
 
 /**
  * Updates for the packaged shell: the Linux .deb and the Apple Silicon Mac app.
@@ -23,8 +24,6 @@ const INSTALLERS = new Set(['Robo-Boy-linux-amd64-electron.deb', 'Robo-Boy-linux
 const DOWNLOAD_HOSTS = new Set(['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com']);
 const MAX_SIZE = 1024 * 1024 * 1024;
 const HEADERS = { 'User-Agent': 'Robo-Boy-updater', Accept: 'application/vnd.github+json' };
-/** What Electron reports for the official package: package.json's name, not electron-builder's productName. */
-const APP_NAME = 'robot-web-controller';
 /** How the official package's executable path ends, by system. A company package names its own. */
 const EXECUTABLES: Partial<Record<NodeJS.Platform, string>> = {
   darwin: '.app/Contents/MacOS/Robo-Boy',
