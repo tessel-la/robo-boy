@@ -59,11 +59,11 @@
   pointer-events: none;
 }
 
-.react-flow__node.bt-agent-canvas-added::after { content: '+ Added'; background: #2eaa54; }
-.react-flow__node.bt-agent-canvas-changed { border-radius: 12px; box-shadow: 0 0 0 3px #d49a20, 0 0 13px rgba(212, 154, 32, .38); }
-.react-flow__node.bt-agent-canvas-changed::after { content: '~ Modified'; background: #b67b08; }
-.react-flow__node.bt-agent-canvas-removed { border-radius: 12px; box-shadow: 0 0 0 3px #db4b58; opacity: .68; }
-.react-flow__node.bt-agent-canvas-removed::after { content: '− Removed'; background: #c43d49; }
+.react-flow__node.bt-agent-canvas-added::after { content: '+ Added'; background: var(--success-color, #28a745); }
+.react-flow__node.bt-agent-canvas-changed { border-radius: 12px; box-shadow: 0 0 0 3px var(--warning-color, #f59f00); }
+.react-flow__node.bt-agent-canvas-changed::after { content: '~ Modified'; background: var(--warning-color, #f59f00); }
+.react-flow__node.bt-agent-canvas-removed { border-radius: 12px; box-shadow: 0 0 0 3px var(--error-color, #dc3545); opacity: .68; }
+.react-flow__node.bt-agent-canvas-removed::after { content: '− Removed'; background: var(--error-color, #dc3545); }
 .react-flow__edge.bt-agent-canvas-edge-added { pointer-events: none; }
 
 .bt-agent-canvas-preview-banner {
@@ -92,9 +92,9 @@
 .bt-agent-canvas-preview-banner .added,
 .bt-agent-canvas-preview-banner .changed,
 .bt-agent-canvas-preview-banner .removed { min-width: 23px; padding: 3px 5px; border-radius: 8px; text-align: center; font-size: 9px; font-weight: 800; }
-.bt-agent-canvas-preview-banner .added { background: rgba(46, 170, 84, .13); color: #278f48; }
-.bt-agent-canvas-preview-banner .changed { background: rgba(212, 154, 32, .15); color: #9c6900; }
-.bt-agent-canvas-preview-banner .removed { background: rgba(219, 75, 88, .13); color: #c43d49; }
+.bt-agent-canvas-preview-banner .added { background: color-mix(in srgb, var(--success-color, #28a745) 14%, transparent); color: var(--success-color, #28a745); }
+.bt-agent-canvas-preview-banner .changed { background: color-mix(in srgb, var(--warning-color, #f59f00) 16%, transparent); color: var(--warning-color, #f59f00); }
+.bt-agent-canvas-preview-banner .removed { background: color-mix(in srgb, var(--error-color, #dc3545) 14%, transparent); color: var(--error-color, #dc3545); }
 .bt-agent-canvas-preview-actions { display: flex; align-items: center; gap: 5px; }
 .bt-agent-canvas-preview-actions button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 16px; background: var(--primary-color, #4285f4); color: var(--button-text, #fff); font-size: 10px; font-weight: 750; cursor: pointer; }
 .bt-agent-canvas-preview-actions button.fit,
@@ -235,13 +235,12 @@
 }
 
 .react-flow__edge.selected .react-flow__edge-path {
-  stroke: #ffb300 !important;
+  stroke: var(--primary-color) !important;
   stroke-width: 5 !important;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, #ffb300 72%, transparent));
 }
 
 .react-flow__edge.selected .react-flow__edge-text {
-  fill: #ffb300;
+  fill: var(--primary-color);
   font-weight: 700;
 }
 
@@ -507,7 +506,7 @@
 }
 
 .react-flow__minimap-mask {
-  fill: rgba(66, 133, 244, 0.1);
+  fill: color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 
 .react-flow__minimap-node {
@@ -526,7 +525,7 @@
 
 /* Selection box */
 .react-flow__selection {
-  background: rgba(66, 133, 244, 0.08);
+  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
   border: 1px solid var(--primary-color, #4285f4);
 }
 
@@ -534,7 +533,7 @@
   position: absolute;
   z-index: 18;
   box-sizing: border-box;
-  background: rgba(66, 133, 244, 0.08);
+  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
   border: 1px solid var(--primary-color, #4285f4);
   pointer-events: none;
 }

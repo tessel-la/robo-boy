@@ -15,17 +15,14 @@
 
 .bt-node.selected {
   border-color: var(--primary-color, #4285f4);
-  box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.3);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 30%, transparent);
 }
 
 .bt-node.clicked,
 .bt-node.clicked:hover,
 .bt-node.selected.clicked {
-  border-color: #ff9800;
-  box-shadow:
-    0 0 0 3px rgba(255, 152, 0, 0.32),
-    0 10px 22px rgba(255, 152, 0, 0.16);
-  outline: 2px solid rgba(255, 152, 0, 0.22);
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 32%, transparent);
   outline-offset: 1px;
 }
 
@@ -85,9 +82,9 @@
 
 .bt-data-flow { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--border-color); min-width: 0; }
 .bt-data-flow span { display: flex; align-items: center; gap: 3px; max-width: 115px; padding: 2px 5px; border-radius: 8px; background: color-mix(in srgb, var(--primary-color) 9%, transparent); color: var(--text-color-secondary); font-size: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bt-data-flow span.out { background: color-mix(in srgb, #7c4dff 10%, transparent); }
+.bt-data-flow span.out { background: color-mix(in srgb, var(--secondary-color) 12%, transparent); }
 .bt-data-flow i { width: 5px; height: 5px; flex: 0 0 auto; border: 1.5px solid var(--primary-color); border-radius: 50%; }
-.bt-data-flow span.out i { border-color: #7c4dff; }
+.bt-data-flow span.out i { border-color: var(--secondary-color); }
 .bt-data-flow b { color: var(--text-color-secondary); font-size: 8px; align-self: center; }
 
 /* Node status indicator */
@@ -115,79 +112,61 @@
 }
 
 .bt-node.status-running {
-  border-color: #ffc107;
+  border-color: var(--warning-color, #f59f00);
   animation: runningPulse 1s ease-in-out infinite;
 }
 
 .bt-node.status-success {
-  border-color: #4caf50;
+  border-color: var(--success-color, #28a745);
 }
 
 .bt-node.status-failure {
-  border-color: #f44336;
+  border-color: var(--error-color, #dc3545);
 }
 
 .bt-status-indicator.status-idle {
-  background-color: #cccccc;
+  background-color: var(--border-color, #cccccc);
 }
 
 .bt-status-indicator.status-running {
-  background-color: #ffc107;
+  background-color: var(--warning-color, #f59f00);
 }
 
 .bt-status-indicator.status-success {
-  background-color: #4caf50;
+  background-color: var(--success-color, #28a745);
 }
 
 .bt-status-indicator.status-failure {
-  background-color: #f44336;
+  background-color: var(--error-color, #dc3545);
 }
 
 @keyframes runningPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7); }
-  50% { box-shadow: 0 0 0 4px rgba(255, 193, 7, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--warning-color, #f59f00) 70%, transparent); }
+  50% { box-shadow: 0 0 0 4px transparent; }
 }
 
-/* Node type specific colors */
-.bt-action-node .bt-node-header {
-  color: #9c27b0;
+/* Node families, from the theme: control flow carries the accent, decorators the secondary colour,
+   and the ROS leaves (actions, services, topics) read as plain text. */
+.bt-sequence-node .bt-node-header,
+.bt-selector-node .bt-node-header,
+.bt-parallel-node .bt-node-header,
+.bt-if-else-node .bt-node-header {
+  color: var(--primary-color);
 }
 
-.bt-service-node .bt-node-header {
-  color: #2196f3;
-}
-
-.bt-topic-node .bt-node-header {
-  color: #ff9800;
-}
-
-.bt-sequence-node .bt-node-header {
-  color: #009688;
-}
-
-.bt-selector-node .bt-node-header {
-  color: #e91e63;
-}
-
-.bt-parallel-node .bt-node-header {
-  color: #3f51b5;
-}
-
-.bt-retry-node .bt-node-header {
-  color: #00897b;
-}
-
-.bt-repeat-node .bt-node-header {
-  color: #7b1fa2;
-}
-
+.bt-retry-node .bt-node-header,
+.bt-repeat-node .bt-node-header,
+.bt-timeout-node .bt-node-header,
 .bt-subtree-node .bt-node-header {
-  color: #795548;
+  color: var(--secondary-color);
 }
 
-.bt-timeout-node .bt-node-header { color: #00897b; }
-.bt-if-else-node .bt-node-header { color: #c2185b; }
-.bt-subscriber-node .bt-node-header { color: #1565c0; }
+.bt-action-node .bt-node-header,
+.bt-service-node .bt-node-header,
+.bt-topic-node .bt-node-header,
+.bt-subscriber-node .bt-node-header {
+  color: var(--text-color);
+}
 
 .bt-if-else-node { position: relative; padding-bottom: 18px; }
 .bt-branch-label { position: absolute; bottom: 1px; font-size: 9px; color: var(--text-color-secondary); }

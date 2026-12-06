@@ -700,10 +700,8 @@
     0 5px 16px rgba(0, 0, 0, 0.14);
 }
 .tf-tree-panel .react-flow__node.selected {
-  border-color: #ffb300;
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, #ffb300 32%, transparent),
-    0 8px 20px color-mix(in srgb, #ffb300 16%, transparent);
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 32%, transparent);
 }
 
 .tf-tree-panel .react-flow__edge-path {
@@ -744,12 +742,11 @@
   stroke: var(--tf-stale);
 }
 .tf-tree-panel .react-flow__edge.selected .react-flow__edge-path {
-  stroke: #ffb300;
+  stroke: var(--primary-color);
   stroke-width: 3;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, #ffb300 60%, transparent));
 }
 .tf-tree-panel .react-flow__edge.selected .react-flow__edge-text {
-  fill: #ffb300;
+  fill: var(--primary-color);
   font-weight: 700;
 }
 .tf-tree-panel .react-flow__edge-text {
@@ -769,7 +766,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 .tf-tree-panel .react-flow__minimap-mask {
-  fill: rgba(66, 133, 244, 0.1);
+  fill: color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 .tf-tree-panel .react-flow__minimap-node {
   fill: var(--border-color, #dee2e6);
