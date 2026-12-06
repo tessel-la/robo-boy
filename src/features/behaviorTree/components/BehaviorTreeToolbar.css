@@ -83,6 +83,7 @@
 .bt-float-icon-btn {
   width: var(--panel-control-size);
   height: var(--panel-control-size);
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -130,19 +131,19 @@
 
 .bt-select-tool-icon,
 .bt-pan-tool-icon {
-  width: clamp(23px, 5.8cqw, 31px);
-  height: clamp(23px, 5.8cqw, 31px);
+  width: 20px;
+  height: 20px;
   display: block;
 }
 
 .bt-pan-tool-icon {
-  width: clamp(24px, 6cqw, 32px);
-  height: clamp(24px, 6cqw, 32px);
+  width: 20px;
+  height: 20px;
 }
 
 .bt-follow-tool-icon {
-  width: clamp(21px, 5.4cqw, 27px);
-  height: clamp(21px, 5.4cqw, 27px);
+  width: 18px;
+  height: 18px;
   display: block;
 }
 
@@ -256,7 +257,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: clamp(32px, 7cqw, 36px);
+  height: var(--panel-control-size);
   padding: 0 16px;
   border: none;
   border-radius: 18px;
@@ -265,15 +266,14 @@
   cursor: pointer;
   white-space: nowrap;
   transition:
-    filter 0.15s ease,
-    transform 0.12s ease;
+    filter var(--motion-press) ease,
+    transform var(--motion-press) var(--motion-spring);
   -webkit-tap-highlight-color: transparent;
 }
 
 .bt-float-run-btn {
   background: var(--success-color, #4caf50);
   color: #fff;
-  box-shadow: 0 3px 12px rgba(76, 175, 80, 0.4);
 }
 
 .bt-float-run-btn:hover {
@@ -285,9 +285,8 @@
 }
 
 .bt-float-pause-btn {
-  background: #f59e0b;
+  background: var(--warning-color, #f59e0b);
   color: #fff;
-  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.35);
 }
 
 .bt-float-pause-btn:hover {
@@ -301,7 +300,6 @@
 .bt-float-stop-btn {
   background: var(--error-color, #f44336);
   color: #fff;
-  box-shadow: 0 3px 12px rgba(244, 67, 54, 0.35);
 }
 
 .bt-float-stop-btn:hover {
@@ -1273,4 +1271,9 @@
   .bt-float-stop-btn {
     border-radius: 17px;
   }
+}
+
+.bt-agent-tree-icon {
+  width: 18px;
+  height: 18px;
 }

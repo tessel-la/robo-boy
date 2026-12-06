@@ -17,6 +17,11 @@ import {
 } from '../rosMessageUtils';
 import { usePoseStampedReferenceTransform } from './usePoseStampedReferenceTransform';
 
+/* The library writes these into inline styles, so theme variables follow theme changes on their own.
+   The base is a quiet step of the panel surface; the stick carries the accent. */
+const JOYSTICK_BASE = 'color-mix(in srgb, var(--text-color) 14%, var(--card-bg))';
+const JOYSTICK_STICK = 'var(--primary-color)';
+
 // Define the joystick update event interface locally since it's not exported from the library
 interface IJoystickUpdateEvent {
   type: 'move' | 'stop' | 'start';
@@ -52,8 +57,6 @@ const JoystickComponent: React.FC<JoystickComponentProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const joystickSizeRef = useRef(100); // Use ref to hold joystick size
-  const [baseColor, setBaseColor] = useState<string>('#6c757d');
-  const [stickColor, setStickColor] = useState<string>('#32CD32');
   const { latestTransformRef, latestOdometryRef } = usePoseStampedReferenceTransform(
     ros,
     config,
@@ -79,40 +82,6 @@ const JoystickComponent: React.FC<JoystickComponentProps> = ({
     return () => {
       resizeObserver.disconnect();
     };
-  }, []);
-
-  // Get theme colors
-  const getThemeColor = (variableName: string) => {
-    return getComputedStyle(document.documentElement).getPropertyValue(variableName).trim();
-  };
-
-  // Make joystick colors reactive to theme changes
-  useEffect(() => {
-    const updateJoystickColors = () => {
-      const baseThemeColor = getThemeColor('--secondary-color') || '#6c757d';
-      const stickThemeColor = getThemeColor('--primary-color') || '#32CD32';
-      setBaseColor(baseThemeColor);
-      setStickColor(stickThemeColor);
-    };
-
-    // Update colors initially
-    updateJoystickColors();
-
-    // Watch for theme changes by observing data-theme attribute changes
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'data-theme') {
-          updateJoystickColors();
-        }
-      });
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme']
-    });
-
-    return () => observer.disconnect();
   }, []);
 
   // Calculate optimal joystick size that fits within the grid cell
@@ -364,8 +333,8 @@ const JoystickComponent: React.FC<JoystickComponentProps> = ({
       <Joystick
         size={joystickSize}
         stickSize={stickSize}
-        baseColor={config.style?.color || baseColor}
-        stickColor={stickColor}
+        baseColor={config.style?.color || JOYSTICK_BASE}
+        stickColor={JOYSTICK_STICK}
         move={handleMove}
         stop={handleStop}
         throttle={THROTTLE_INTERVAL / 2}

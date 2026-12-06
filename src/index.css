@@ -23,6 +23,7 @@
   --toolbar-control-bg: color-mix(in srgb, var(--navbar-text) 12%, transparent);
   --toolbar-control-hover-bg: color-mix(in srgb, var(--navbar-text) 18%, transparent);
   --success-color: #28a745; /* Green: healthy, regardless of the theme's accent */
+  --warning-color: #f59f00; /* Amber: needs attention, not failed */
   --error-color: #dc3545; /* Red */
   --error-hover-color: #c82333; /* Darker Red */
   --error-rgb: 220, 53, 69; /* For RGBA shadows */
@@ -52,6 +53,7 @@
   --card-border: #333333;
   --button-text-color: #121212; /* Dark text on lime button */
   --success-color: #2ecc71; /* Green */
+  --warning-color: #f5b041; /* Amber */
   --error-color: #e74c3c; /* Brighter Red for dark */
   --error-hover-color: #c0392b; /* Darker Red */
   --error-rgb: 231, 76, 60; /* For RGBA shadows */
@@ -79,6 +81,7 @@
   --card-border: #93a1a1; /* Base0 */
   --button-text-color: #fdf6e3; /* Base3 - Sand text on orange button */
   --success-color: #859900; /* Solarized green: the orange accent must not read as a health colour */
+  --warning-color: #b58900; /* Solarized yellow */
   --error-color: #dc322f; /* Red */
   --error-hover-color: #b5262a; /* Darker Red */
   --error-rgb: 220, 50, 47; /* For RGBA shadows */
