@@ -29,7 +29,9 @@
   --background-secondary-transparent: rgba(248, 249, 250, 0.3); /* Semi-transparent secondary background */
   --background-dark-transparent: rgba(0, 0, 0, 0.15); /* Semi-transparent dark overlay */
   --primary-color-glow: rgba(50, 205, 50, 0.5); /* Primary color glow effect */
-  --font-family-ui: 'Courier New', Courier, monospace;
+  --font-family-ui: 'Courier Prime', 'Courier New', Courier, monospace;
+  /* Numeric readouts: counters, rates, timecode. A theme with its own font sets this to that font. */
+  --font-family-readout: 'Doto', var(--font-family-ui);
 }
 
 [data-theme='dark'] {

@@ -42,6 +42,7 @@
 .rr-file-card button { padding: 8px; border-radius: 50%; }
 .rr-timeline { padding: 16px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--card-bg, var(--background-color)); }
 .rr-time { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.rr-time output { font-family: var(--font-family-readout, inherit); font-size: 15px; font-weight: 700; }
 .rr-time output { color: var(--primary-color); font-size: 20px; }
 .rr-time > span { font-size: 11px; opacity: .65; }
 .rr-timeline input[type='range'] {

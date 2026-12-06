@@ -535,6 +535,7 @@
 
 .pad-readout-value strong {
   overflow: hidden;
+  font-family: var(--font-family-readout, inherit);
   font-size: 22px;
   font-size: clamp(8px, min(46cqh, 18cqw), 72px);
   font-variant-numeric: tabular-nums;

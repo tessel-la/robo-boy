@@ -3,6 +3,7 @@ import App from './App.tsx';
 import ErrorBoundary from './components/ErrorBoundary.tsx';
 import { isMobilePlatform } from './runtime/runtimeConfig.tsx';
 import { applyThemeToDocument, readStoredTheme } from './features/theme/themeUtils';
+import './assets/fonts/fonts.css';
 import './index.css';
 
 const roboBoyWindow = window as typeof window & {
