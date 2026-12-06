@@ -2519,13 +2519,13 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
         animated: isRunning,
         style: {
           stroke: isSelected
-            ? '#ffb300'
+            ? 'var(--primary-color)'
             : isRunning
-            ? '#ffc107'
+            ? 'var(--warning-color, #f59f00)'
             : isSuccess
-              ? '#4caf50'
+              ? 'var(--success-color, #28a745)'
               : isFailure
-                ? '#f44336'
+                ? 'var(--error-color, #dc3545)'
                 : 'var(--primary-color, #4285f4)',
           strokeWidth: isSelected ? 5 : isRunning ? 4 : isSuccess || isFailure ? 3 : 2,
           opacity: isSelected || isRunning || isSuccess || isFailure ? 1 : 0.9,
@@ -2549,7 +2549,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
             ...edge,
             animated: false,
             className: `${edge.className ?? ''} bt-agent-canvas-edge-removed`.trim(),
-            style: { ...edge.style, stroke: '#db4b58', strokeDasharray: '7 5', opacity: .75 },
+            style: { ...edge.style, stroke: 'var(--error-color, #dc3545)', strokeDasharray: '7 5', opacity: .75 },
           }
         : edge
     );
@@ -2569,8 +2569,8 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
         animated: true,
         className: 'bt-agent-canvas-edge-added',
         label: '+',
-        labelStyle: { fill: '#2eaa54', fontWeight: 800 },
-        style: { stroke: '#2eaa54', strokeWidth: 3, opacity: .9 },
+        labelStyle: { fill: 'var(--success-color, #28a745)', fontWeight: 700 },
+        style: { stroke: 'var(--success-color, #28a745)', strokeWidth: 3, opacity: .9 },
         };
       })
       .filter(edge => canvasNodeIds.has(edge.source) && canvasNodeIds.has(edge.target));

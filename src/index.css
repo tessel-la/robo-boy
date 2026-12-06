@@ -250,6 +250,13 @@ textarea {
     --floating-action-bottom: max(var(--floating-action-inset), var(--safe-area-bottom));
 }
 
+/* Fingers need more room than a pointer. */
+@media (max-width: 768px), (pointer: coarse) {
+    :root {
+        --panel-control-size: 40px;
+    }
+}
+
 @media (max-width: 768px) {
     :root {
         --floating-action-size: 45px;

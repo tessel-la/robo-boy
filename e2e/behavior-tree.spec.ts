@@ -808,7 +808,7 @@ test.describe('Behavior Tree panel', () => {
     );
 
     await expect(edge).toHaveClass(/selected/);
-    await expect(edge.locator('.react-flow__edge-path')).toHaveCSS('stroke', 'rgb(255, 179, 0)');
+    await expect(edge.locator('.react-flow__edge-path')).toHaveCSS('stroke', 'rgb(50, 205, 50)');
     await expect(edge.locator('.react-flow__edge-path')).toHaveCSS('stroke-width', '5px');
     await expect(child).not.toHaveClass(/selected/);
     await expect(parent).not.toHaveClass(/selected/);
