@@ -63,6 +63,22 @@ deb:
   # Otherwise the package is named after the npm package, which is not what the app is called
   # anywhere else.
   packageName: robo-boy
+  # electron-builder's defaults plus the two libraries Electron links against that nothing else here
+  # pulls in, ALSA and GBM: without them the app does not start on a minimal install. A list here
+  # replaces the defaults, so they are repeated. libasound2t64 comes first because on Ubuntu 24.04
+  # an OSS compatibility package also provides libasound2, lacks ALSA's symbols, and apt may pick it.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libasound2t64 | libasound2
+    - libgbm1
 
 nsis:
   oneClick: false
