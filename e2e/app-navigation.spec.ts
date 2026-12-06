@@ -44,7 +44,7 @@ test.describe('PWA Features', () => {
         await expect(manifestLink).toHaveCount(1);
         const response = await page.request.get('/manifest.webmanifest');
         expect(response.ok()).toBe(true);
-        expect(await response.json()).toMatchObject({ name: 'Robo-Boy' });
+        expect(await response.json()).toMatchObject({ name: 'robo-boy' });
     });
 
     // Desktop systems and browsers show these icons as drawn, so they carry their own rounded

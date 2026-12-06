@@ -72,7 +72,7 @@ for (const mode of ['desktop', 'mobile', 'missing-follow-up'] as const) {
         100
       )
     );
-    await page.getByLabel('Open Robo-Boy assistant').click();
+    await page.getByLabel('Open robo-boy assistant').click();
     await page
       .getByRole('textbox', { name: 'Ask the assistant', exact: true })
       .fill('add a timeserie panel with the joints states showing in the ui');
@@ -98,7 +98,7 @@ for (const mode of ['desktop', 'mobile', 'missing-follow-up'] as const) {
     await expect(plot.getByRole('button', { name: 'elbow', exact: true })).toContainText('-0.6 rad');
     if (mode === 'desktop') await page.screenshot({ path: 'test-results/assistant-joint-timeseries.png' });
 
-    await page.getByLabel('Open Robo-Boy assistant').click();
+    await page.getByLabel('Open robo-boy assistant').click();
     const requestsBeforeFollowUp = prompts.length;
     await page
       .getByRole('textbox', { name: /Ask the assistant|Continue the conversation/ })

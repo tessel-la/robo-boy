@@ -232,7 +232,7 @@
 }
 
 .camera-toolbar .tree-panel-menu-button {
-  height: 36px;
+  height: var(--panel-control-size);
   flex: 0 0 auto;
 }
 .camera-settings-header {

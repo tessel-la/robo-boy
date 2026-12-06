@@ -519,8 +519,8 @@
   gap: 8px;
 }
 .timeseries-header .tree-panel-menu-button {
-  min-height: 36px;
-  height: 36px;
+  min-height: var(--panel-control-size);
+  height: var(--panel-control-size);
   border-radius: 18px;
   padding: 0 11px;
   gap: 7px;
@@ -752,8 +752,8 @@
     padding: 0 4px;
     gap: 4px;
     font-size: 11px;
-    height: 42px;
-    min-height: 42px;
+    height: var(--panel-control-size);
+    min-height: var(--panel-control-size);
     flex-shrink: 0;
   }
   .timeseries-header .tree-panel-menu-icon,

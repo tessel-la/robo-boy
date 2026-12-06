@@ -697,8 +697,8 @@ input[type='number'].scale-field-number:disabled {
   }
 
   .visualization-float-bar .tree-panel-menu-button {
-    height: 34px;
-    min-height: 34px;
+    height: var(--panel-control-size);
+    min-height: var(--panel-control-size);
   }
 
   .settings-popup-header {
