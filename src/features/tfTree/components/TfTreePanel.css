@@ -83,8 +83,8 @@
 }
 
 .tf-tree-icon-button {
-  width: clamp(36px, 8cqw, 44px);
-  height: clamp(36px, 8cqw, 44px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -119,8 +119,8 @@
 .tf-tree-search {
   position: relative;
   z-index: 35;
-  width: clamp(36px, 8cqw, 44px);
-  height: clamp(36px, 8cqw, 44px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
   flex: 0 0 auto;
 }
 

@@ -62,8 +62,8 @@
 /* Palette toggle — always visible */
 .bt-palette-toggle {
   display: flex;
-  width: clamp(36px, 8.2cqw, 44px);
-  height: clamp(36px, 8.2cqw, 44px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
 }
 
 .bt-palette-toggle svg {
@@ -81,8 +81,8 @@
 }
 
 .bt-float-icon-btn {
-  width: clamp(32px, 7cqw, 36px);
-  height: clamp(32px, 7cqw, 36px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,15 +92,12 @@
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   color: var(--text-color, #333333);
-  transition:
-    box-shadow 0.15s ease,
-    background 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
 .bt-float-icon-btn.bt-palette-toggle {
-  width: clamp(36px, 8.2cqw, 44px);
-  height: clamp(36px, 8.2cqw, 44px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
 }
 
 .bt-float-icon-btn:hover {
@@ -119,8 +116,8 @@
 .bt-follow-mode-btn,
 .bt-undo-tree-btn,
 .bt-redo-tree-btn {
-  width: clamp(34px, 8.4cqw, 48px);
-  height: clamp(34px, 8.4cqw, 48px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
 }
 
 .bt-interaction-mode-btn.active,

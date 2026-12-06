@@ -1,6 +1,6 @@
 .tree-panel-menu-button {
   min-width: 0;
-  height: clamp(32px, 7cqw, 36px);
+  height: var(--panel-control-size);
   display: flex;
   align-items: center;
   gap: 9px;
