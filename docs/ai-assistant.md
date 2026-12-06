@@ -4,7 +4,7 @@ robo-boy has one global AI assistant, reachable from anywhere in the connected a
 
 ## User Workflow
 
-1. Press the assistant launcher, fixed in the bottom-right corner. It takes its size, icon size and edge inset from the `--floating-action-*` tokens in `src/index.css`, whose bottom offset clears a phone's gesture bar.
+1. Press the assistant launcher, fixed in the bottom-right corner and marked with the link from the robo-boy logo (a request joined to its result). It takes its size, icon size and edge inset from the `--floating-action-*` tokens in `src/index.css`, whose bottom offset clears a phone's gesture bar.
 2. On desktop it opens on the right and can be moved/resized. It is non-modal; workspace controls remain live. Mobile portrait docks into the workspace with a resizable boundary; landscape uses a side panel. Safe-area and visual-viewport handling keep the composer reachable above the keyboard, and the system back gesture closes it.
 3. Ask a question, or bring something with it. Files can be dropped anywhere on the panel or picked with the paperclip; an image shows as a thumbnail and opens full size when clicked. The microphone records a clip you can play back before sending, and `To text` converts it instead — a recording is sent as audio to providers that read audio (Gemini, and the OpenAI chat-completions shape), and refused with that suggestion for the ones that cannot (Anthropic, Ollama).
 4. `Enter` sends and `Shift+Enter` starts a new line. An in-progress IME composition never submits.
@@ -96,7 +96,7 @@ The assistant follows the handbook's [robo-boy product UI](https://github.com/te
 runtime theme surfaces and fonts, restrained message tinting, shared panel resize controls,
 visible keyboard focus, and 44px touch controls. Settings respond to the panel width, including a
 narrow desktop frame. Provider and extension forms use the same spacing and control treatment.
-No fixed brand palette or fonts are imported into the application.
+No fixed brand palette is imported; the fonts are the theme's own (Courier Prime in the default themes).
 
 ### API keys and subscription sign-in
 
