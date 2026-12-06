@@ -15,7 +15,7 @@
   --border-color-light: #adb5bd; /* More visible light border for grids */
   --card-bg: #ffffff;
   --card-border: #dee2e6;
-  --button-text-color: #ffffff; /* Text on primary button */
+  --button-text-color: #121212; /* Dark ink on lime: white on #32CD32 is under 2:1 */
   --navbar-bg: #333333;
   --navbar-text: #ffffff;
   --toolbar-control-height: 32px;
