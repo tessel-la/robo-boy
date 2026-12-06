@@ -1660,33 +1660,12 @@ body.no-scroll {
   background: var(--primary-color);
 }
 
-.workspace-card-dot-camera {
-  background: #37a2ff;
-}
 
-.workspace-card-dot-3d {
-  background: var(--primary-color);
-}
 
-.workspace-card-dot-pad {
-  background: #f59f00;
-}
 
-.workspace-card-dot-behaviorTree {
-  background: #a78bfa;
-}
 
-.workspace-card-dot-tfTree {
-  background: #14b8a6;
-}
 
-.workspace-card-dot-external {
-  background: #ec4899;
-}
 
-.workspace-card-dot-view {
-  background: #22c55e;
-}
 
 .panel-unavailable {
   flex-direction: column;

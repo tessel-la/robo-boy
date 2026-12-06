@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffec
 import type { Ros } from 'roslib';
 import { v4 as uuidv4 } from 'uuid';
 import { useRuntimeConfig } from '../../../runtime/runtimeConfig';
-import { HiSparkles } from 'react-icons/hi2';
+import LinkMark from '../../../components/LinkMark';
 import { fetchActionGoalDetails, fetchMessageSchema, fetchServiceRequestSchema, type ActionGoalDetails } from '../../behaviorTree/services/rosDiscovery';
 import { listBehaviorTrees, saveBehaviorTree, deleteBehaviorTree } from '../../behaviorTree/storage/treeStorage';
 import type { BehaviorTreeAgentCheckpoint, BehaviorTreeResourceSchemas } from '../../behaviorTree/agent/types';
@@ -1354,7 +1354,7 @@ const GlobalAssistant = forwardRef<GlobalAssistantHandle, GlobalAssistantProps>(
         tabIndex={compact && isOpen ? -1 : undefined}
         title={`${isOpen ? 'Close' : 'Open'} robo-boy assistant`}
       >
-        <HiSparkles aria-hidden="true" />
+        <LinkMark />
       </button>
       <AssistantPanel
         open={isOpen}

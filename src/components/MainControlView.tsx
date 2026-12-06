@@ -3677,7 +3677,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
               aria-label={`Select ${index === 0 ? 'top' : 'bottom'} window`}
             >
               <span
-                className={`workspace-card-dot workspace-card-dot-${getPanelStyleId(panel.type)}`}
+                className="workspace-card-dot"
                 aria-hidden="true"
               />
               <span>{panel.title}</span>
@@ -4067,7 +4067,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           title={`Drag to move ${title}`}
         >
           <div className="workspace-card-title">
-            <span className={`workspace-card-dot workspace-card-dot-${styleId}`} aria-hidden="true" />
+            <span className="workspace-card-dot" aria-hidden="true" />
             <span>{title}</span>
           </div>
           <div className="workspace-card-actions">
