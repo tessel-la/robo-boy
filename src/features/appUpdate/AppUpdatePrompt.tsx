@@ -106,12 +106,12 @@ function UpdateCard({ update }: { update: UpdateSnapshot }) {
           </>
         ) : (
           <>
-            <button type="button" className="ui-action is-primary" onClick={() => void appUpdater.openReleasePage()}>Get it from the release page</button>
+            {release?.pageUrl && <button type="button" className="ui-action is-primary" onClick={() => void appUpdater.openReleasePage()}>Get it from the release page</button>}
             <button type="button" className="ui-action" onClick={() => appUpdater.later()}>Later</button>
           </>
         )}
         {!busy && (phase === 'failed'
-          ? <button type="button" className="ui-action is-link" onClick={() => void appUpdater.openReleasePage()}>Release page</button>
+          ? release?.pageUrl && <button type="button" className="ui-action is-link" onClick={() => void appUpdater.openReleasePage()}>Release page</button>
           : <button type="button" className="ui-action is-link" onClick={() => appUpdater.skip()}>Skip this version</button>)}
       </div>
     </>
