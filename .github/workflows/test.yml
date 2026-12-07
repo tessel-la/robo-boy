@@ -65,6 +65,8 @@ jobs:
             - '.prettierrc'
             - 'codecov.yml'
             - '.github/workflows/test.yml'
+            # The updater test checks the installer names this workflow publishes.
+            - '.github/workflows/release-please.yml'
             - '.github/scripts/**'
           e2e:
             - 'enterprise-e2e/**'
@@ -158,6 +160,10 @@ jobs:
         npm run test:notices
         npm run build:enterprise
         npm run test:enterprise
+
+    - name: Test the desktop updater recognises the official app
+      if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.e2e == 'true'
+      run: npm run test:electron-updater
 
     - name: Test loopback mesh proxy transport
       if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.e2e == 'true'

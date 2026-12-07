@@ -5,6 +5,7 @@ import { userInfo } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerUpdater } from './updater';
+import { adoptLegacyData } from './appIdentity';
 import { registerRobotResources, robotResourceScheme } from './robotResources';
 import { fetchEmbed, isEmbedHost, registerEmbedProxy } from './embedProxy';
 import { configureCertificates } from './certificates';
@@ -243,6 +244,8 @@ const registerWindowControls = (): void => {
     else window.maximize();
   });
 };
+
+adoptLegacyData();
 
 // A second copy would open its own window against the same robot, so the running one is raised
 // instead.

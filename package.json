@@ -1,5 +1,5 @@
 {
-  "name": "robot-web-controller",
+  "name": "robo-boy",
   "private": true,
   "version": "0.21.1-alpha",
   "description": "Web, desktop and mobile interface for controlling and visualizing ROS 2 robots.",
@@ -47,6 +47,7 @@
     "test:mesh-proxy": "node --test scripts/mesh-proxy.test.mjs",
     "test:embed-proxy": "node scripts/test-embed-proxy.mjs",
     "test:electron-updater": "node scripts/test-electron-updater.mjs",
+    "test:electron-packaged-updater": "node scripts/test-packaged-updater.mjs",
     "test:electron-tls": "node scripts/test-electron-tls.mjs",
     "test:assistant-desktop": "node scripts/test-assistant-desktop.mjs",
     "test:enterprise": "node --test infra/enterprise/*.test.mjs",

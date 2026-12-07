@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { APP_NAME } from './appIdentity';
 
 /**
  * Updates for the packaged shell: the Linux .deb and the Apple Silicon Mac app.
@@ -23,6 +24,11 @@ const INSTALLERS = new Set(['Robo-Boy-linux-amd64-electron.deb', 'Robo-Boy-linux
 const DOWNLOAD_HOSTS = new Set(['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com']);
 const MAX_SIZE = 1024 * 1024 * 1024;
 const HEADERS = { 'User-Agent': 'Robo-Boy-updater', Accept: 'application/vnd.github+json' };
+/** How the official package's executable path ends, by system. A company package names its own. */
+const EXECUTABLES: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: '.app/Contents/MacOS/Robo-Boy',
+  linux: '/Robo-Boy/robo-boy',
+};
 
 let controller: AbortController | undefined;
 /** The installer this module downloaded and checked; the only file it will install. */
@@ -42,15 +48,17 @@ const macBundle = () => {
  * from its app bundle. A development or unpacked build cannot.
  */
 const target = async () => {
+  const executable = EXECUTABLES[process.platform];
   // The upstream release cannot preserve a company's identity provider, server or branding.
   if (
     !app.isPackaged ||
-    app.getName() !== 'Robo-Boy' ||
+    app.getName() !== APP_NAME ||
+    !executable ||
+    !process.execPath.endsWith(executable) ||
     (typeof __ROBOBOY_ENTERPRISE_LOGIN__ !== 'undefined' && __ROBOBOY_ENTERPRISE_LOGIN__)
   ) return null;
   const arch = process.arch === 'arm64' ? ('arm64' as const) : ('x64' as const);
-  if (process.platform === 'darwin') return macBundle() ? { shell: 'electron' as const, os: 'macos' as const, arch, package: 'dmg' as const } : null;
-  if (process.platform !== 'linux') return null;
+  if (process.platform === 'darwin') return { shell: 'electron' as const, os: 'macos' as const, arch, package: 'dmg' as const };
   if (!(await run('dpkg-query', ['-S', process.execPath]))) return null;
   return { shell: 'electron' as const, os: 'linux' as const, arch, package: 'deb' as const };
 };
