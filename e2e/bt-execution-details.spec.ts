@@ -124,7 +124,9 @@ test('action and service results, feedback, images and failures can be inspected
   const frame = card.getByRole('img', { name: 'frame' });
   expect(await frame.evaluate((image: HTMLImageElement) => image.decode().then(() => [image.naturalWidth, image.naturalHeight]))).toEqual([WIDTH, HEIGHT]);
 
-  // The failed action explains itself.
+  // The failed action explains itself. The card is docked over the canvas and covers Dock, so it
+  // is closed first, as a person would.
+  await page.getByRole('button', { name: 'Close execution details' }).click();
   await chip(page, 'Dock').click();
   card = page.getByRole('dialog', { name: 'Dock execution details' });
   await expect(card).toContainText('Action · Aborted');

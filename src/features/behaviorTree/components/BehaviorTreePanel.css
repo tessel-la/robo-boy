@@ -538,6 +538,14 @@
   backdrop-filter: blur(10px);
 }
 
+.bt-selection-actions.placement-above {
+  transform: translate(-50%, -100%);
+}
+
+.bt-selection-actions.placement-below {
+  transform: translateX(-50%);
+}
+
 .bt-selection-action {
   flex: 0 0 auto;
   min-width: 0;
@@ -590,14 +598,6 @@
     max-width: min(340px, calc(100% - 20px));
     gap: 6px;
     padding: 7px;
-  }
-
-  .bt-selection-actions.placement-above {
-    transform: translate(-50%, -100%);
-  }
-
-  .bt-selection-actions.placement-below {
-    transform: translateX(-50%);
   }
 
   .bt-selection-action {

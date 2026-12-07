@@ -195,9 +195,9 @@ interface SelectionActionAnchor {
 const MOBILE_BREAKPOINT = '(max-width: 768px)';
 const MAX_UNDO_HISTORY = 80;
 const SELECTION_ACTIONS_MAX_WIDTH = 360;
-const SELECTION_ACTIONS_MOBILE_MARGIN = 10;
-const SELECTION_ACTIONS_MOBILE_GAP = 14;
-const SELECTION_ACTIONS_MOBILE_ESTIMATED_HEIGHT = 110;
+const SELECTION_ACTIONS_MARGIN = 10;
+const SELECTION_ACTIONS_GAP = 14;
+const SELECTION_ACTIONS_ESTIMATED_HEIGHT = 110;
 const BOX_SELECTION_CLEAR_SUPPRESSION_MS = 120;
 const BOX_SELECTION_DRAG_THRESHOLD = 4;
 const TOUCH_DOUBLE_TAP_TIMEOUT_MS = 420;
@@ -2970,48 +2970,51 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
       },
       { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
     );
-    if (window.matchMedia(MOBILE_BREAKPOINT).matches) {
-      const menuWidth = Math.min(
-        SELECTION_ACTIONS_MAX_WIDTH,
-        Math.max(canvasRect.width - SELECTION_ACTIONS_MOBILE_MARGIN * 2, 0)
-      );
-      const minCenterX = SELECTION_ACTIONS_MOBILE_MARGIN + menuWidth / 2;
-      const maxCenterX = Math.max(
-        canvasRect.width - SELECTION_ACTIONS_MOBILE_MARGIN - menuWidth / 2,
-        minCenterX
-      );
-      const belowSpace = canvasRect.bottom - selectionRect.bottom - SELECTION_ACTIONS_MOBILE_GAP;
-      const aboveSpace = selectionRect.top - canvasRect.top - SELECTION_ACTIONS_MOBILE_GAP;
-      const placement =
-        belowSpace >= SELECTION_ACTIONS_MOBILE_ESTIMATED_HEIGHT || belowSpace >= aboveSpace
-          ? 'below'
-          : 'above';
-
+    // Beside the selection when there is room on its right; otherwise above or below it, so the
+    // bar never sits on the nodes it acts on.
+    const inlineLeft = selectionRect.right - canvasRect.left + 10;
+    if (
+      !window.matchMedia(MOBILE_BREAKPOINT).matches &&
+      inlineLeft + SELECTION_ACTIONS_MAX_WIDTH <= canvasRect.width
+    ) {
       setSelectionActionAnchor({
-        x: clamp(
-          (selectionRect.left + selectionRect.right) / 2 - canvasRect.left,
-          minCenterX,
-          maxCenterX
+        x: Math.max(inlineLeft, 8),
+        y: Math.min(
+          Math.max(selectionRect.top - canvasRect.top, 8),
+          Math.max(canvasRect.height - 48, 8)
         ),
-        y:
-          placement === 'below'
-            ? selectionRect.bottom - canvasRect.top + SELECTION_ACTIONS_MOBILE_GAP
-            : selectionRect.top - canvasRect.top - SELECTION_ACTIONS_MOBILE_GAP,
-        placement,
+        placement: 'inline',
       });
       return;
     }
 
+    const menuWidth = Math.min(
+      SELECTION_ACTIONS_MAX_WIDTH,
+      Math.max(canvasRect.width - SELECTION_ACTIONS_MARGIN * 2, 0)
+    );
+    const minCenterX = SELECTION_ACTIONS_MARGIN + menuWidth / 2;
+    const maxCenterX = Math.max(
+      canvasRect.width - SELECTION_ACTIONS_MARGIN - menuWidth / 2,
+      minCenterX
+    );
+    const belowSpace = canvasRect.bottom - selectionRect.bottom - SELECTION_ACTIONS_GAP;
+    const aboveSpace = selectionRect.top - canvasRect.top - SELECTION_ACTIONS_GAP;
+    const placement =
+      belowSpace >= SELECTION_ACTIONS_ESTIMATED_HEIGHT || belowSpace >= aboveSpace
+        ? 'below'
+        : 'above';
+
     setSelectionActionAnchor({
-      x: Math.min(
-        Math.max(selectionRect.right - canvasRect.left + 10, 8),
-        Math.max(canvasRect.width - SELECTION_ACTIONS_MAX_WIDTH, 8)
+      x: clamp(
+        (selectionRect.left + selectionRect.right) / 2 - canvasRect.left,
+        minCenterX,
+        maxCenterX
       ),
-      y: Math.min(
-        Math.max(selectionRect.top - canvasRect.top, 8),
-        Math.max(canvasRect.height - 48, 8)
-      ),
-      placement: 'inline',
+      y:
+        placement === 'below'
+          ? selectionRect.bottom - canvasRect.top + SELECTION_ACTIONS_GAP
+          : selectionRect.top - canvasRect.top - SELECTION_ACTIONS_GAP,
+      placement,
     });
   }, [edges, nodes, selectedEdges, selectedNodes]);
 
