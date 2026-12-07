@@ -2,6 +2,7 @@ import React from 'react';
 import { FaCalculator, FaExpand, FaSyncAlt } from 'react-icons/fa';
 
 import TreePanelMenu from '../../treePanel/components/TreePanelMenu';
+import TreePanelMenuHeader from '../../treePanel/components/TreePanelMenuHeader';
 import TreePanelSearch, { TreePanelSearchResult } from '../../treePanel/components/TreePanelSearch';
 import { TfMultipleParentWarning } from '../tfTreeModel';
 
@@ -66,12 +67,10 @@ const TfTreeControls: React.FC<TfTreeControlsProps> = ({
   const warningCount = cycles.length + multipleParents.length;
   const menuContent = (
     <>
+      <TreePanelMenuHeader title="TF tree" onClose={onMenuClose} closeLabel="Close TF tree menu" />
       <div className="tf-tree-menu-section">
         <div className="tf-tree-menu-heading-row">
           <span className="tf-tree-menu-label">Overview</span>
-          <button type="button" className="ui-close tf-tree-menu-close" onClick={onMenuClose} aria-label="Close TF tree menu">
-            x
-          </button>
         </div>
         <div className="tf-tree-metrics" aria-label="TF graph summary">
           <span>

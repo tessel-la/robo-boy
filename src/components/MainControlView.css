@@ -1767,10 +1767,10 @@ body.no-scroll {
   container-type: inline-size;
 }
 
+/* The pad menu opens from the panel header, not from a pill on the canvas, so it starts at the top. */
 .tree-panel-menu-panel.workspace-pad-menu-panel {
   top: 12px;
-  width: min(380px, calc(100% - 24px));
-  height: min(540px, calc(100% - 24px));
+  height: min(620px, calc(100% - 24px));
   max-height: calc(100% - 24px);
 }
 
@@ -1782,30 +1782,11 @@ body.no-scroll {
   color: var(--text-color);
 }
 
-.workspace-pad-settings-header {
-  min-height: 66px;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 15px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.workspace-pad-settings-kicker,
 .workspace-pad-settings-label {
   display: block;
   color: var(--text-secondary);
   font-size: 10px;
   font-weight: 700;
-  line-height: 1.2;
-}
-
-.workspace-pad-settings-header h3 {
-  margin: 3px 0 0;
-  color: var(--text-color);
-  font-size: 16px;
   line-height: 1.2;
 }
 
@@ -2014,11 +1995,6 @@ body.no-scroll {
     max-width: calc(100% - 32px);
     height: calc(100% - 32px);
     max-height: calc(100% - 32px);
-  }
-
-  .workspace-pad-settings-header {
-    min-height: 58px;
-    padding: 9px 12px;
   }
 
   .workspace-pad-settings-content {

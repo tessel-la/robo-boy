@@ -828,29 +828,11 @@
 }
 
 @container (max-width: 460px) {
-  .tf-tree-float-bar,
-  .tf-tree-float-actions {
-    top: 10px;
-  }
   .tf-tree-float-bar {
-    left: 10px;
     gap: 6px;
-  }
-  .tf-tree-float-actions {
-    right: 10px;
   }
   .tf-tree-menu-button {
     max-width: min(96px, 32cqw);
-    height: 34px;
-  }
-  .tf-tree-icon-button {
-    width: 34px;
-    min-width: 34px;
-    height: 34px;
-  }
-  .tf-tree-search {
-    width: 34px;
-    height: 34px;
   }
   .tf-tree-search:focus-within .tree-panel-search-field,
   .tf-tree-search.has-query .tree-panel-search-field,

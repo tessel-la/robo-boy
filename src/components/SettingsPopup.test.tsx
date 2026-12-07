@@ -354,7 +354,7 @@ describe('SettingsPopup', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Waiting for point cloud messages.');
 
       fireEvent.click(screen.getByLabelText('Edit Point Cloud visualization for topic /points'));
-      expect(screen.getByText('Point Cloud', { selector: '.settings-popup-kicker' })).toBeInTheDocument();
+      expect(screen.getByText('Point Cloud', { selector: '.tree-panel-menu-kicker' })).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('Waiting for point cloud messages.');
       fireEvent.change(screen.getByLabelText('Color for Point cloud on /points'), { target: { value: '#112233' } });
       expect(update).toHaveBeenLastCalledWith('cloud', { color: '#112233', colorEnabled: true });

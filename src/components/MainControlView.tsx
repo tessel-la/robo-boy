@@ -75,6 +75,7 @@ import { CAMERA_STREAM_PRESETS, CAMERA_STREAM_QUALITIES, isCameraStreamQuality }
 import { isValidPanelId } from '../panels/registry';
 import { useInstalledPanels } from '../panels/useInstalledPanels';
 import TreePanelMenu from '../features/treePanel/components/TreePanelMenu';
+import TreePanelMenuHeader from '../features/treePanel/components/TreePanelMenuHeader';
 import {
   createWorkspaceLayoutFromRows,
   getWorkspaceLayoutGeometry,
@@ -3267,20 +3268,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           classNames={{ panel: 'workspace-pad-menu-panel' }}
           menuContent={
             <div className="workspace-pad-settings">
-              <header className="workspace-pad-settings-header">
-                <div>
-                  <span className="workspace-pad-settings-kicker">Panel controls</span>
-                  <h3>Pad controls</h3>
-                </div>
-                <button
-                  type="button"
-                  className="ui-close workspace-pad-settings-close"
-                  onClick={() => setWorkspacePadMenu(null)}
-                  aria-label="Close pad settings"
-                >
-                  <FiX aria-hidden="true" />
-                </button>
-              </header>
+              <TreePanelMenuHeader title="Pad controls" onClose={() => setWorkspacePadMenu(null)} closeLabel="Close pad settings" />
 
               <div className="workspace-pad-settings-content">
                 <section className="workspace-pad-settings-section">

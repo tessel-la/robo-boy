@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { FiX } from 'react-icons/fi';
 import { MdSelectAll } from 'react-icons/md';
 import TreePanelMenu from '../../treePanel/components/TreePanelMenu';
+import TreePanelMenuHeader from '../../treePanel/components/TreePanelMenuHeader';
 import BlackboardEditor from './BlackboardEditor';
 import { BehaviorNodeType, BehaviorTree, BlackboardValueType } from '../types';
 import {
@@ -212,12 +213,10 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
   const displayName = currentTree?.name ?? 'Untitled';
   const menuContent = (
     <>
+      <TreePanelMenuHeader title="Behavior tree" onClose={closeMenu} closeLabel="Close menu" />
       <div className="bt-menu-section">
         <div className="bt-menu-section-top">
           <label className="bt-menu-label">Name</label>
-          <button className="ui-close bt-popover-close" onClick={closeMenu} aria-label="Close menu">
-            <FiX aria-hidden="true" />
-          </button>
         </div>
         <input
           className="bt-menu-name-input"

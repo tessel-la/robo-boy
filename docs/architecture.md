@@ -166,6 +166,9 @@ its own button styles:
   `is-danger` for a destructive one. Its height is `--action-height`.
 - `.ui-close` is the close button in a dialog, sheet or popover corner. Put a `FiX` icon in it.
 - Panel toolbar buttons are `--panel-control-size` high. Both sizes step up on touch screens.
+- A panel's menu is `TreePanelMenu` (`src/features/treePanel/components/`) and opens with `TreePanelMenuHeader`.
+  Every panel menu has the same size, position, rounded corner resize handles and header, so a panel passes its
+  content and labels rather than its own menu styles.
 - Text on an accent fill uses `--button-text-color`. On an error or warning fill it uses `--error-text-color` or
   `--warning-text-color`. Never use a fixed white: several themes, the default ones among them, have a light accent.
 

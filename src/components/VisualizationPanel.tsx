@@ -663,7 +663,6 @@ const VisualizationPanel: React.FC<VisualizationPanelProps> = memo(({
         buttonTitle="3D view settings"
         panelTestId="visualization-settings-panel"
         panelLabel="3D view settings"
-        classNames={{ panel: 'visualization-menu-panel' }}
         menuContent={
           <SettingsPopup
             onInspectCamera={id => { setCameraSelection(id); setIsSettingsPopupOpen(false); }}
