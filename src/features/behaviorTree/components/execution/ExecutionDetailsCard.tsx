@@ -106,7 +106,7 @@ const ExecutionDetailsCard: React.FC<ExecutionDetailsCardProps> = ({ record, nod
             </span>
           )}
         </div>
-        <button type="button" className="bt-exec-card-close" onClick={onClose} aria-label="Close execution details">
+        <button type="button" className="ui-close bt-exec-card-close" onClick={onClose} aria-label="Close execution details">
           <FiX aria-hidden="true" />
         </button>
       </header>

@@ -49,7 +49,7 @@ const NodeNameEditor: React.FC<NodeNameEditorProps> = ({ initialName, defaultNam
             <div className="bt-node-name-kicker">Node settings</div>
             <h2 id="bt-node-name-title">Name node</h2>
           </div>
-          <button type="button" className="bt-node-name-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="ui-close bt-node-name-close" onClick={onClose} aria-label="Close">
             x
           </button>
         </div>
@@ -77,10 +77,10 @@ const NodeNameEditor: React.FC<NodeNameEditorProps> = ({ initialName, defaultNam
         </div>
 
         <div className="bt-node-name-actions">
-          <button type="button" className="bt-node-name-cancel" onClick={onClose}>
+          <button type="button" className="ui-action" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="bt-node-name-save" disabled={!normalizedName}>
+          <button type="submit" className="ui-action is-primary" disabled={!normalizedName}>
             Save name
           </button>
         </div>

@@ -357,7 +357,7 @@ const TfTreePanelInner: React.FC<TfTreePanelProps> = ({ ros, isActive, panelId, 
         {nodes.length === 0 && (
           <div className="tf-tree-empty">
             {state.transformsByChild.size === 0
-              ? 'Waiting for /tf and /tf_static...'
+              ? 'Waiting for /tf and /tf_static…'
               : 'No transforms match this filter'}
           </div>
         )}

@@ -552,8 +552,8 @@ const GlobalAssistant = forwardRef<GlobalAssistantHandle, GlobalAssistantProps>(
           source: 'ros', ageSeconds: Math.round((Date.now() - auto.ros.fetchedAt) / 1000), stale: auto.ros.stale,
         });
       }
-      if (auto.selectedPad) used.push({ label: `Selected Pad reference: ${auto.selectedPad.name}`, source: 'pad', ageSeconds: 0 });
-      if (auto.openBehaviorTree) used.push({ label: `Open Behavior Tree reference: ${auto.openBehaviorTree.name}`, source: 'behaviorTree', ageSeconds: 0 });
+      if (auto.selectedPad) used.push({ label: `Selected pad: ${auto.selectedPad.name}`, source: 'pad', ageSeconds: 0 });
+      if (auto.openBehaviorTree) used.push({ label: `Open behavior tree: ${auto.openBehaviorTree.name}`, source: 'behaviorTree', ageSeconds: 0 });
       return used;
     };
 

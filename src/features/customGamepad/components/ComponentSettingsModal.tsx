@@ -47,7 +47,7 @@ interface TopicInfo {
 // Define supported message types and their characteristics
 const MESSAGE_TYPES = {
   'sensor_msgs/Joy': {
-    label: 'Joy Message',
+    label: 'Joy message',
     alternativeTypes: ['sensor_msgs/msg/Joy'], // ROS2 format
     fields: {
       'axes': { type: 'number_array', label: 'Axes (float array)' },
@@ -55,7 +55,7 @@ const MESSAGE_TYPES = {
     }
   },
   'geometry_msgs/Twist': {
-    label: 'Twist Message',
+    label: 'Twist message',
     alternativeTypes: ['geometry_msgs/msg/Twist'], // ROS2 format
     fields: {
       'linear.x': { type: 'float', label: 'Linear X' },
@@ -119,7 +119,7 @@ const MESSAGE_TYPES = {
     fields: {}
   },
   'sensor_msgs/CompressedImage': {
-    label: 'Compressed Image',
+    label: 'Compressed image',
     alternativeTypes: ['sensor_msgs/msg/CompressedImage'],
     fields: {}
   },
@@ -129,7 +129,7 @@ const MESSAGE_TYPES = {
     fields: {}
   },
   'sensor_msgs/JointState': {
-    label: 'Joint State',
+    label: 'Joint state',
     alternativeTypes: ['sensor_msgs/msg/JointState'],
     fields: {}
   }
@@ -965,7 +965,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
             </h3>
             <p>Set how this component looks, connects, and responds.</p>
           </div>
-          <button type="button" className="close-button" onClick={onClose} aria-label="Close component settings">
+          <button type="button" className="ui-close close-button" onClick={onClose} aria-label="Close component settings">
             <FiX />
           </button>
         </div>
@@ -1068,7 +1068,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                   className="setting-select"
                   disabled={component.type === 'toggle'}
                 >
-                  <option value="">Select message type...</option>
+                  <option value="">Select message type…</option>
                   {component.type === 'dpad' ? (
                     allowedMessageTypes.map(type => (
                       <option key={type} value={type}>
@@ -1130,7 +1130,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
             {messageType && !readsAnyMessageType && component.type !== 'camera' && Object.keys(availableFields).length > 0 && (
               <div className="setting-group">
-                <label htmlFor="field-select">Message Field:</label>
+                <label htmlFor="field-select">Message field</label>
                 <select
                   id="field-select"
                   value={field}
@@ -1138,7 +1138,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                   className="setting-select"
                   disabled={component.type === 'dpad' || component.type === 'toggle'}
                 >
-                  <option value="">Select field...</option>
+                  <option value="">Select field…</option>
                   {component.type === 'dpad' ? (
                     isPoseStampedMessageType(messageType)
                       ? <option value="pose">Pose (pose)</option>
@@ -1191,10 +1191,10 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
           {/* Component-specific Settings */}
           {component.type === 'camera' && (
             <div className="settings-section">
-              <h4>Camera Settings</h4>
+              <h4>Camera settings</h4>
 
               <div className="setting-group">
-                <label htmlFor="camera-transport">Transport:</label>
+                <label htmlFor="camera-transport">Transport</label>
                 <select
                   id="camera-transport"
                   value={cameraTransport}
@@ -1209,7 +1209,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
               {cameraTransport === 'proxy' && (
                 <>
                   <div className="setting-group">
-                    <label htmlFor="camera-stream-type">Stream Type:</label>
+                    <label htmlFor="camera-stream-type">Stream type</label>
                     <input
                       id="camera-stream-type"
                       type="text"
@@ -1245,10 +1245,10 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
           {component.type === 'heartbeat' && (
             <div className="settings-section">
-              <h4>Heartbeat Settings</h4>
+              <h4>Heartbeat settings</h4>
 
               <div className="setting-group">
-                <label htmlFor="heartbeat-mode">Validation Mode:</label>
+                <label htmlFor="heartbeat-mode">Validation mode</label>
                 <select
                   id="heartbeat-mode"
                   value={heartbeatMode}
@@ -1265,7 +1265,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
               {heartbeatMode === 'boolean' ? (
                 <div className="setting-group">
-                  <label htmlFor="heartbeat-field-path">Status Field Path:</label>
+                  <label htmlFor="heartbeat-field-path">Status field path</label>
                   <input
                     id="heartbeat-field-path"
                     type="text"
@@ -1280,7 +1280,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                 </div>
               ) : (
                 <div className="setting-group">
-                  <label htmlFor="heartbeat-timeout">Stale Timeout (ms):</label>
+                  <label htmlFor="heartbeat-timeout">Stale timeout (ms)</label>
                   <input
                     id="heartbeat-timeout"
                     type="number"
@@ -1297,10 +1297,10 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
           {component.type === 'plot' && (
             <div className="settings-section">
-              <h4>Plot Settings</h4>
+              <h4>Plot settings</h4>
 
               <div className="setting-group">
-                <label htmlFor="plot-field-custom">Numeric Fields:</label>
+                <label htmlFor="plot-field-custom">Numeric fields</label>
                 {plotFieldOptions.length > 0 && (
                   <div className="plot-field-options" aria-label="Numeric fields">
                     {plotFieldOptions.map(option => (
@@ -1334,7 +1334,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
               <div className="setting-group range-controls">
                 <ValueControl
-                  label="Time Window (s)"
+                  label="Time window (s)"
                   value={timeWindowSec}
                   onChange={setTimeWindowSec}
                   step={1}
@@ -1377,18 +1377,18 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
           {(component.type === 'joystick'
             || (component.type === 'dpad' && isPoseStampedMessageType(messageType))) && (
             <div className="settings-section">
-              <h4>{component.type === 'joystick' ? 'Joystick Settings' : 'D-Pad Pose Settings'}</h4>
+              <h4>{component.type === 'joystick' ? 'Joystick settings' : 'D-pad pose settings'}</h4>
 
               <div className="setting-group range-controls">
                 <ValueControl
-                  label="Slider Min"
+                  label="Slider min"
                   value={sliderMin}
                   onChange={setSliderMin}
                   step={rangeStep}
                   max={sliderMax}
                 />
                 <ValueControl
-                  label="Slider Max"
+                  label="Slider max"
                   value={sliderMax}
                   onChange={setSliderMax}
                   step={rangeStep}
@@ -1397,7 +1397,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
               </div>
 
               <div className="setting-group">
-                <label>Value Range:</label>
+                <label>Value range</label>
                 <RangeSlider
                   min={sliderMin}
                   max={sliderMax}
@@ -1463,7 +1463,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
                         {usePoseStampedCustomAxes && (
                           <div className="custom-axes">
-                            <label htmlFor="pose-stamped-custom-axes-input">Custom Pose Axes (comma-separated):</label>
+                            <label htmlFor="pose-stamped-custom-axes-input">Custom pose axes (comma-separated)</label>
                             <CommaListInput
                               id="pose-stamped-custom-axes-input"
                               value={poseStampedAxes}
@@ -1491,7 +1491,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
                         {!useTwistCustomAxes && (
                           <div className="axis-selection">
-                            <h5>Linear Movement:</h5>
+                            <h5>Linear movement</h5>
                             <label className="radio-label">
                               <input
                                 type="radio"
@@ -1520,7 +1520,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                               Linear X and Z
                             </label>
 
-                            <h5>Angular Movement:</h5>
+                            <h5>Angular movement</h5>
                             <label className="radio-label">
                               <input
                                 type="radio"
@@ -1549,7 +1549,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                               Angular X and Z
                             </label>
 
-                            <h5>Mixed Linear/Angular:</h5>
+                            <h5>Mixed linear/angular</h5>
                             <label className="radio-label">
                               <input
                                 type="radio"
@@ -1573,7 +1573,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
                         {useTwistCustomAxes && (
                           <div className="custom-axes">
-                            <label htmlFor="twist-custom-axes-input">Custom Twist Axes (comma-separated):</label>
+                            <label htmlFor="twist-custom-axes-input">Custom twist axes (comma-separated)</label>
                             <CommaListInput
                               id="twist-custom-axes-input"
                               value={twistAxes}
@@ -1624,7 +1624,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
                         {useCustomAxes && (
                           <div className="custom-axes">
-                            <label htmlFor="custom-axes-input">Custom Axes (comma-separated indices):</label>
+                            <label htmlFor="custom-axes-input">Custom axes (comma-separated indices)</label>
                             <CommaListInput
                               id="custom-axes-input"
                               value={customAxes}
@@ -1642,10 +1642,10 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
               {isPoseStampedMessageType(messageType) && (
                 <div className="setting-group">
-                  <label>Pose Reference:</label>
+                  <label>Pose reference</label>
                   <div className="axis-config">
                     <div className="setting-group">
-                      <label htmlFor="pose-stamped-frame-id">Output Frame ID:</label>
+                      <label htmlFor="pose-stamped-frame-id">Output frame ID</label>
                       <input
                         id="pose-stamped-frame-id"
                         type="text"
@@ -1703,7 +1703,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
                     {poseStampedReferenceMode === 'tf' && (
                       <div className="setting-group">
-                        <label htmlFor="pose-stamped-reference-frame-id">Reference Frame ID:</label>
+                        <label htmlFor="pose-stamped-reference-frame-id">Reference frame ID</label>
                         <input
                           id="pose-stamped-reference-frame-id"
                           type="text"
@@ -1740,7 +1740,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                                 disabled={isLoadingTopics}
                               >
                                 <option value="">
-                                  {isLoadingTopics ? 'Loading topics...' : 'Select odometry topic...'}
+                                  {isLoadingTopics ? 'Loading topics…' : 'Select odometry topic…'}
                                 </option>
                                 {odometryTopics.map(topicInfo => (
                                   <option key={topicInfo.name} value={topicInfo.name}>
@@ -1768,7 +1768,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                         </div>
 
                         <div className="setting-group">
-                          <label htmlFor="pose-stamped-odom-message-type">Odometry Message Type:</label>
+                          <label htmlFor="pose-stamped-odom-message-type">Odometry message type</label>
                           <select
                             id="pose-stamped-odom-message-type"
                             value={poseStampedOdometryMessageType}
@@ -1855,10 +1855,10 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
           {component.type === 'button' && (
             <div className="settings-section">
-              <h4>Button Settings</h4>
+              <h4>Button settings</h4>
 
               <div className="setting-group">
-                <label htmlFor="button-index">Button Index:</label>
+                <label htmlFor="button-index">Button index</label>
                 <input
                   id="button-index"
                   type="number"
@@ -1884,16 +1884,16 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
 
           {component.type === 'dpad' && !isPoseStampedMessageType(messageType) && (
             <div className="settings-section">
-              <h4>D-Pad Settings</h4>
+              <h4>D-pad settings</h4>
 
               {(!messageType || messageType === 'sensor_msgs/Joy' || messageType === 'sensor_msgs/msg/Joy') && (
                 <div className="setting-group">
-                  <label>Button Mapping:</label>
+                  <label>Button mapping</label>
                   <div className="axis-config">
                     <div className="dpad-button-mapping">
                       <div className="button-mapping-grid">
                         <div className="button-mapping-item">
-                          <label htmlFor="dpad-up">Up Direction:</label>
+                          <label htmlFor="dpad-up">Up direction</label>
                           <input
                             id="dpad-up"
                             type="number"
@@ -1907,7 +1907,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                           />
                         </div>
                         <div className="button-mapping-item">
-                          <label htmlFor="dpad-right">Right Direction:</label>
+                          <label htmlFor="dpad-right">Right direction</label>
                           <input
                             id="dpad-right"
                             type="number"
@@ -1921,7 +1921,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                           />
                         </div>
                         <div className="button-mapping-item">
-                          <label htmlFor="dpad-down">Down Direction:</label>
+                          <label htmlFor="dpad-down">Down direction</label>
                           <input
                             id="dpad-down"
                             type="number"
@@ -1935,7 +1935,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
                           />
                         </div>
                         <div className="button-mapping-item">
-                          <label htmlFor="dpad-left">Left Direction:</label>
+                          <label htmlFor="dpad-left">Left direction</label>
                           <input
                             id="dpad-left"
                             type="number"
@@ -1963,7 +1963,7 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
           {/* Toggle-specific settings section */}
           {component.type === 'toggle' && (
             <div className="settings-section">
-              <h4>Toggle Settings</h4>
+              <h4>Toggle settings</h4>
 
               <div className="setting-group">
                 <div className="axis-config-disabled">
@@ -1981,12 +1981,12 @@ const ComponentSettingsModal: React.FC<ComponentSettingsModalProps> = ({
         </div>
 
         <div className="modal-footer">
-          <button type="button" className="cancel-btn" onClick={handleCancel}>
+          <button type="button" className="ui-action" onClick={handleCancel}>
             Cancel
           </button>
           <button
             type="button"
-            className="save-btn"
+            className="ui-action is-primary"
             onClick={handleSave}
             disabled={!topic || !messageType || !!errorMessage || hasDataErrors || isReadingFields}
             title={isReadingFields ? 'Reading the message type\'s fields…' : dataIssues.find(issue => issue.level === 'error')?.message}

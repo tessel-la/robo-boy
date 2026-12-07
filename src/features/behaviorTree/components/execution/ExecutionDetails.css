@@ -144,24 +144,6 @@
   opacity: 0.8;
 }
 
-.bt-exec-card-close {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-color-secondary, #666666);
-}
-
-.bt-exec-card-close:hover {
-  border-color: var(--border-color, #e0e0e0);
-  color: var(--text-color, #333333);
-}
-
 .bt-exec-card-body {
   display: grid;
   gap: 10px;

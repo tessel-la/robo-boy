@@ -58,7 +58,7 @@ export default function SharedCameraImage({
   return (
     <>
       <canvas ref={canvas} role="img" aria-label={alt} className="shared-camera-frame" hidden={!showing} />
-      {!showing && <div className="placeholder">Waiting for camera frames...</div>}
+      {!showing && <div className="placeholder">Waiting for camera frames…</div>}
     </>
   );
 }

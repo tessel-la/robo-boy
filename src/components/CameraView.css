@@ -235,48 +235,10 @@
   height: var(--panel-control-size);
   flex: 0 0 auto;
 }
-.camera-settings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 58px;
-  padding: 12px 15px;
-  border-bottom: 1px solid var(--border-color);
-}
-.camera-settings-header h3 {
-  margin: 0;
-  font-size: 16px;
-}
-.camera-settings-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-secondary);
-}
-.camera-settings-close:hover {
-  background: var(--background-color);
-  color: var(--primary-color);
-}
 .camera-settings-content {
   display: grid;
   gap: 12px;
   padding: 12px 15px;
-}
-@media (pointer: coarse) {
-  .camera-toolbar .tree-panel-menu-button,
-  .camera-settings-close {
-    min-height: 44px;
-  }
-  .camera-settings-close {
-    min-width: 44px;
-  }
 }
 
 .camera-depth-readout {

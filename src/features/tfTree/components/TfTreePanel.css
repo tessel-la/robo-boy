@@ -223,8 +223,6 @@
   color: var(--button-text-color, #ffffff);
   font-size: 10px;
 }
-
-.tf-tree-menu-close,
 .tf-tree-details-heading button {
   width: 30px;
   height: 30px;
@@ -239,8 +237,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   cursor: pointer;
 }
-
-.tf-tree-menu-close:hover,
 .tf-tree-details-heading button:hover {
   background: var(--background-color, #f8f9fa);
   color: var(--text-color, #212529);
@@ -832,29 +828,11 @@
 }
 
 @container (max-width: 460px) {
-  .tf-tree-float-bar,
-  .tf-tree-float-actions {
-    top: 10px;
-  }
   .tf-tree-float-bar {
-    left: 10px;
     gap: 6px;
-  }
-  .tf-tree-float-actions {
-    right: 10px;
   }
   .tf-tree-menu-button {
     max-width: min(96px, 32cqw);
-    height: 34px;
-  }
-  .tf-tree-icon-button {
-    width: 34px;
-    min-width: 34px;
-    height: 34px;
-  }
-  .tf-tree-search {
-    width: 34px;
-    height: 34px;
   }
   .tf-tree-search:focus-within .tree-panel-search-field,
   .tf-tree-search.has-query .tree-panel-search-field,
@@ -873,12 +851,10 @@
   }
 }
 
-
 @media (pointer: coarse) {
   .tf-tree-component-row {
     min-height: 52px;
   }
-  .tf-tree-menu-close,
   .tf-tree-details-heading button {
     width: 40px;
     height: 40px;

@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { FiX } from 'react-icons/fi';
 import { MdSelectAll } from 'react-icons/md';
 import TreePanelMenu from '../../treePanel/components/TreePanelMenu';
+import TreePanelMenuHeader from '../../treePanel/components/TreePanelMenuHeader';
 import BlackboardEditor from './BlackboardEditor';
 import { BehaviorNodeType, BehaviorTree, BlackboardValueType } from '../types';
 import {
@@ -211,12 +213,10 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
   const displayName = currentTree?.name ?? 'Untitled';
   const menuContent = (
     <>
+      <TreePanelMenuHeader title="Behavior tree" onClose={closeMenu} closeLabel="Close menu" />
       <div className="bt-menu-section">
         <div className="bt-menu-section-top">
           <label className="bt-menu-label">Name</label>
-          <button className="bt-popover-close" onClick={closeMenu} aria-label="Close menu">
-            ×
-          </button>
         </div>
         <input
           className="bt-menu-name-input"
@@ -276,7 +276,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
 
       <div className="bt-menu-tree-section">
         <label className="bt-menu-label">
-          Saved Trees
+          Saved trees
           {savedTrees.length > 0 && <span className="bt-menu-count">{savedTrees.length}</span>}
         </label>
         <div className="bt-menu-tree-list">
@@ -607,10 +607,10 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
               <p>"{pendingDelete.name}" will be removed from saved trees.</p>
             </div>
             <div className="bt-confirm-actions">
-              <button className="bt-confirm-cancel" onClick={cancelDelete}>
+              <button type="button" className="ui-action" onClick={cancelDelete}>
                 Cancel
               </button>
-              <button className="bt-confirm-danger" onClick={confirmDelete}>
+              <button type="button" className="ui-action is-danger" onClick={confirmDelete}>
                 Delete
               </button>
             </div>
@@ -638,10 +638,10 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
               <p>The current canvas will be replaced. You can undo this action afterward.</p>
             </div>
             <div className="bt-confirm-actions">
-              <button className="bt-confirm-cancel" onClick={cancelNew}>
+              <button type="button" className="ui-action" onClick={cancelNew}>
                 Cancel
               </button>
-              <button className="bt-confirm-primary" onClick={confirmNew} autoFocus>
+              <button type="button" className="ui-action is-primary" onClick={confirmNew} autoFocus>
                 Create new tree
               </button>
             </div>

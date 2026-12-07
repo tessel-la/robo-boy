@@ -127,7 +127,7 @@
   border-radius: 6px;
   padding: 6px 9px;
   background: var(--primary-color);
-  color: white;
+  color: var(--button-text-color);
   font-size: 10px;
   font-weight: 700;
   cursor: pointer;

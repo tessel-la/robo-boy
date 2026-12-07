@@ -9,7 +9,7 @@ const MULTI_SELECT_MODIFIER = (process.platform === 'darwin' ? 'Meta' : 'Control
 async function connectWithMockRos(page: Page) {
   await installRosMock(page);
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await expect(page.locator('#ros2Value')).toBeVisible();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -276,8 +276,8 @@ test.describe('Behavior Tree panel', () => {
 
     await openNodePalette(page);
     await expect(page.getByTestId('bt-node-palette')).toBeVisible();
-    await expect(page.getByText('Node Palette')).toBeVisible();
-    await expect(page.getByText('Control Flow')).toBeVisible();
+    await expect(page.getByText('Node palette')).toBeVisible();
+    await expect(page.getByText('Control flow')).toBeVisible();
 
     const resourceSearch = page.getByRole('searchbox', { name: 'Search available ROS resources' });
     await expect(resourceSearch).toBeVisible();
@@ -293,7 +293,7 @@ test.describe('Behavior Tree panel', () => {
 
     await page.getByTestId('bt-menu-button').click();
     await expect(page.getByTestId('bt-menu-panel')).toBeVisible();
-    await expect(page.getByTestId('bt-menu-panel').getByText('Saved Trees', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('bt-menu-panel').getByText('Saved trees', { exact: true })).toBeVisible();
   });
 
   test('renames and saves a tree into localStorage', async ({ page }) => {

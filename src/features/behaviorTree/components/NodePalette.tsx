@@ -510,8 +510,8 @@ const NodePalette: React.FC<NodePaletteProps> = ({
       {/* palette-body scrolls independently — drag handle stays outside overflow */}
       <div className="palette-body">
       <div className="palette-header">
-        <h3 className="palette-title">Node Palette</h3>
-        <button className="palette-toggle" onClick={onToggleCollapse} title="Collapse Palette" aria-label="Collapse palette">
+        <h3 className="palette-title">Node palette</h3>
+        <button className="palette-toggle" onClick={onToggleCollapse} title="Collapse palette" aria-label="Collapse palette">
           <IconChevronLeft />
           <span>Close</span>
         </button>
@@ -536,7 +536,7 @@ const NodePalette: React.FC<NodePaletteProps> = ({
             type="search"
             value={resourceQuery}
             onChange={(e) => setResourceQuery(e.target.value)}
-            placeholder="Search actions, services, topics..."
+            placeholder="Search actions, services, topics…"
             aria-label="Search available ROS resources"
             autoComplete="off"
             spellCheck={false}
@@ -567,7 +567,7 @@ const NodePalette: React.FC<NodePaletteProps> = ({
           <span className="palette-section-icon">
             {expandedSections.control ? <IconChevronDown /> : <IconChevronRight />}
           </span>
-          <span className="palette-section-title">Control Flow</span>
+          <span className="palette-section-title">Control flow</span>
           <span className="palette-section-count">{controlNodes.length}</span>
         </div>
         {expandedSections.control && (
@@ -593,7 +593,7 @@ const NodePalette: React.FC<NodePaletteProps> = ({
           <span className="palette-section-icon">
             {expandedSections.saved ? <IconChevronDown /> : <IconChevronRight />}
           </span>
-          <span className="palette-section-title">Saved Trees</span>
+          <span className="palette-section-title">Saved trees</span>
           <span className="palette-section-count">{savedTrees.length}</span>
         </div>
         {expandedSections.saved && (

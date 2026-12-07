@@ -3,7 +3,7 @@ import { getActiveRosSubscriptionCount, getRosSubscriptionCount, installRosMock 
 const longTopic = '/robot/' + 'very_long_joint_telemetry_namespace_'.repeat(5) + '/state';
 async function connect(page: Page) {
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -130,8 +130,8 @@ test('migrates saved external tiles, plots multiple topics, derives signals and 
   expect(download.suggestedFilename()).toContain('plotting');
   await page.reload();
   // Entry requires connecting again; persisted sessions may reconnect automatically.
-  if (await page.getByTitle('Advanced Options').isVisible()) {
-    await page.getByTitle('Advanced Options').click();
+  if (await page.getByTitle('Advanced options').isVisible()) {
+    await page.getByTitle('Advanced options').click();
     await page.locator('#ros2Value').fill('127.0.0.1');
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
   }

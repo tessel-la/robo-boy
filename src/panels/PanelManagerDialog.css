@@ -784,33 +784,6 @@
   }
 }
 
-.panel-manager-primary {
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 12px;
-  color: var(--button-text-color);
-  background: var(--primary-color);
-  border: 1px solid var(--primary-color);
-  border-radius: 7px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    transform 150ms ease;
-}
-
-.panel-manager-primary:hover:not(:disabled) {
-  background: var(--primary-hover-color);
-  border-color: var(--primary-hover-color);
-}
-
-.panel-manager-primary:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
 .panel-manager-apply {
   width: 100%;
   margin-top: 11px;

@@ -405,7 +405,7 @@ const PanelManagerDialog = ({
               </label>
               <button
                 type="button"
-                className="panel-manager-primary"
+                className="ui-action is-primary"
                 onClick={() => void unlock()}
                 disabled={busy || !token}
               >
@@ -813,7 +813,7 @@ const PanelManagerDialog = ({
                   </label>
                   <button
                     type="button"
-                    className="panel-manager-primary panel-manager-apply"
+                    className="ui-action is-primary panel-manager-apply"
                     onClick={() => void applyPreview()}
                     disabled={busy || !reviewConfirmed}
                   >

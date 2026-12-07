@@ -8,7 +8,7 @@ const TOPICS = [
 ];
 
 async function connect(page: Page) {
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -18,7 +18,7 @@ async function openPadEditor(page: Page) {
   await page.getByRole('button', { name: 'Pad settings' }).click();
   // The template is customized into a pad of the operator's own; a saved pad is edited.
   await page.getByRole('button', { name: /^(Customize|Edit) / }).first().click();
-  await expect(page.getByRole('heading', { name: 'Gamepad Editor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gamepad editor' })).toBeVisible();
 }
 
 /** A point on the editor's grid, in cells: (0, 0) is the first cell's top-left corner. */
@@ -79,7 +79,7 @@ test('value components bind to ROS in the editor, show and send live values, and
   await settings.getByLabel('Topic', { exact: true }).selectOption('/target_speed');
   await settings.getByLabel('Display label').fill('Target speed');
   await settings.getByRole('button', { name: 'Save configuration' }).click();
-  await page.getByRole('button', { name: 'Save Gamepad' }).click();
+  await page.getByRole('button', { name: 'Save gamepad' }).click();
 
   // Live: the gauge shows the scaled field, the setpoint sends on request.
   const battery = page.getByRole('meter', { name: 'Battery' });
@@ -94,7 +94,7 @@ test('value components bind to ROS in the editor, show and send live values, and
 
   // Loading: after a reload the saved pad comes back with its bindings.
   await page.reload();
-  if (await page.getByTitle('Advanced Options').isVisible()) await connect(page);
+  if (await page.getByTitle('Advanced options').isVisible()) await connect(page);
   await expect.poll(() => getActiveRosSubscriptionCount(page, '/battery')).toBe(1);
   await publishRosMessage(page, '/battery', { percentage: 0.55 });
   await expect(battery).toHaveAttribute('aria-valuetext', '55 %');
@@ -114,7 +114,7 @@ test('value components bind to ROS in the editor, show and send live values, and
   await expect(settings.getByLabel('Field path')).toHaveValue('percentage');
   await expect(settings.getByLabel('Unit')).toHaveValue('%');
   await settings.getByRole('button', { name: 'Cancel' }).click();
-  await page.getByRole('button', { name: 'Save Gamepad' }).click();
+  await page.getByRole('button', { name: 'Save gamepad' }).click();
 
   const liveGauge = page.locator('.custom-gamepad-layout:not(.editing) .gamepad-component.gauge');
   // Saving authoring must not silently rebind live controls. Apply the new revision
@@ -158,7 +158,7 @@ test('a value component whose topic sends the wrong kind of value says so instea
   await readout.getByLabel('Topic', { exact: true }).selectOption('/target_speed');
   await readout.getByLabel('Display label').fill('Speed');
   await readout.getByRole('button', { name: 'Save configuration' }).click();
-  await page.getByRole('button', { name: 'Save Gamepad' }).click();
+  await page.getByRole('button', { name: 'Save gamepad' }).click();
   await expect.poll(() => getActiveRosSubscriptionCount(page, '/target_speed')).toBe(1);
   await publishRosMessage(page, '/target_speed', { data: 'fast' });
   await expect(page.getByText('“data” is text, not a number')).toBeVisible();

@@ -4,7 +4,7 @@ import { installRosMock } from './helpers/rosMock';
 async function connect(page: Page) {
   await installRosMock(page);
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -22,7 +22,7 @@ async function openPadEditor(page: Page) {
   await addPadPanel(page);
   await page.getByRole('button', { name: 'Pad settings' }).click();
   await page.getByRole('button', { name: /^Customize / }).click();
-  await expect(page.getByRole('heading', { name: 'Gamepad Editor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gamepad editor' })).toBeVisible();
   // The gallery would cover part of the grid on a narrow window; these tests work the grid itself.
   return page.locator('.design-area .gamepad-grid');
 }

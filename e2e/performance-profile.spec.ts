@@ -198,7 +198,7 @@ const measure = async (page: Page, label: string, during?: () => Promise<void>) 
 
 const connect = async (page: Page) => {
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -534,7 +534,7 @@ profileDescribe('frontend resource profile', () => {
 
     await page.getByRole('button', { name: /Switch connections, current/ }).click();
     await page.getByRole('button', { name: 'Open another connection', exact: true }).click();
-    await page.getByTitle('Advanced Options').click();
+    await page.getByTitle('Advanced options').click();
     await page.locator('#ros2Value').fill('127.0.0.2');
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
     await expect(page.getByLabel('Status: Connected')).toBeVisible();

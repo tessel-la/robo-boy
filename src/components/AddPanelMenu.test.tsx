@@ -92,7 +92,7 @@ describe('AddPanelMenu', () => {
     expect(loadGamepadLibrary).toHaveBeenCalled();
     expect(screen.getByText('Templates')).toBeInTheDocument();
     expect(screen.getByText('Drive Template')).toBeInTheDocument();
-    expect(screen.getByText('Custom Layouts')).toBeInTheDocument();
+    expect(screen.getByText('Custom layouts')).toBeInTheDocument();
     expect(screen.getByText('Arm Console')).toBeInTheDocument();
   });
 

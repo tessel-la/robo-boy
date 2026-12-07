@@ -4,6 +4,7 @@ import type { Ros } from 'roslib';
 import './CameraView.css';
 import './PanelSettings.css';
 import TreePanelMenu from '../features/treePanel/components/TreePanelMenu';
+import TreePanelMenuHeader from '../features/treePanel/components/TreePanelMenuHeader';
 import { useRuntimeConfig } from '../runtime/runtimeConfig';
 import { buildCameraStreamUrl } from '../utils/cameraStreamUrl';
 import { createUuid } from '../utils/uuid';
@@ -266,17 +267,7 @@ const CameraView: React.FC<CameraViewProps> = ({
         }
         menuContent={
           <div className="camera-settings panel-settings">
-            <header className="camera-settings-header">
-              <h3>Camera</h3>
-              <button
-                type="button"
-                className="camera-settings-close"
-                aria-label="Close camera settings"
-                onClick={() => setSettingsOpen(false)}
-              >
-                <FiX aria-hidden="true" />
-              </button>
-            </header>
+            <TreePanelMenuHeader title="Camera" onClose={() => setSettingsOpen(false)} closeLabel="Close camera settings" />
             <div className="camera-settings-content">
               <label className="panel-settings-field">
                 <span>Image source</span>

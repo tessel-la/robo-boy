@@ -33,7 +33,7 @@ function CopyCommand() {
   return (
     <div className="app-update-command">
       <code>{ROS_STACK_UPDATE_COMMAND}</code>
-      <button type="button" className="app-update-icon" aria-label={copied ? 'Copied' : 'Copy the update command'} title="Copy"
+      <button type="button" className="app-update-copy" aria-label={copied ? 'Copied' : 'Copy the update command'} title="Copy"
         onClick={() => void navigator.clipboard?.writeText(ROS_STACK_UPDATE_COMMAND).then(() => setCopied(true), () => undefined)}>
         {copied ? <FiCheck /> : <FiCopy />}
       </button>
@@ -49,9 +49,9 @@ function UpdateCard({ update }: { update: UpdateSnapshot }) {
         <header className="app-update-head">
           <span className="app-update-badge" aria-hidden="true"><FiArrowUpCircle /></span>
           <div><strong>Updates could not be checked</strong><span>{error}</span></div>
-          <button type="button" className="app-update-icon" aria-label="Close" onClick={() => appUpdater.later()}><FiX /></button>
+          <button type="button" className="ui-close" aria-label="Close" onClick={() => appUpdater.later()}><FiX /></button>
         </header>
-        <div className="app-update-actions"><button type="button" className="is-primary" onClick={() => void appUpdater.check(true)}>Try again</button></div>
+        <div className="app-update-actions"><button type="button" className="ui-action is-primary" onClick={() => void appUpdater.check(true)}>Try again</button></div>
       </>
     );
   }
@@ -65,7 +65,7 @@ function UpdateCard({ update }: { update: UpdateSnapshot }) {
           <strong>robo-boy {release.version} is available</strong>
           <span>You have {update.current}{releasedAgo(release.publishedAt) ? ` · ${releasedAgo(release.publishedAt)}` : ''}</span>
         </div>
-        {!busy && <button type="button" className="app-update-icon" aria-label="Remind me later" title="Later" onClick={() => appUpdater.later()}><FiX /></button>}
+        {!busy && <button type="button" className="ui-close" aria-label="Remind me later" title="Later" onClick={() => appUpdater.later()}><FiX /></button>}
       </header>
 
       {phase !== 'installing' && (
@@ -97,22 +97,22 @@ function UpdateCard({ update }: { update: UpdateSnapshot }) {
 
       <div className="app-update-actions">
         {phase === 'downloading' ? (
-          <button type="button" onClick={() => void appUpdater.cancel()}>Cancel</button>
+          <button type="button" className="ui-action" onClick={() => void appUpdater.cancel()}>Cancel</button>
         ) : phase === 'installing' ? null : installer ? (
           <>
-            <button type="button" className="is-primary" onClick={() => void appUpdater.install()}>{phase === 'failed' ? 'Try again' : 'Update and restart'}</button>
-            {phase === 'failed' && downloaded && <button type="button" onClick={() => void appUpdater.openInstaller()}>Open installer</button>}
-            {phase !== 'failed' && <button type="button" onClick={() => appUpdater.later()}>Later</button>}
+            <button type="button" className="ui-action is-primary" onClick={() => void appUpdater.install()}>{phase === 'failed' ? 'Try again' : 'Update and restart'}</button>
+            {phase === 'failed' && downloaded && <button type="button" className="ui-action" onClick={() => void appUpdater.openInstaller()}>Open installer</button>}
+            {phase !== 'failed' && <button type="button" className="ui-action" onClick={() => appUpdater.later()}>Later</button>}
           </>
         ) : (
           <>
-            <button type="button" className="is-primary" onClick={() => void appUpdater.openReleasePage()}>Get it from the release page</button>
-            <button type="button" onClick={() => appUpdater.later()}>Later</button>
+            <button type="button" className="ui-action is-primary" onClick={() => void appUpdater.openReleasePage()}>Get it from the release page</button>
+            <button type="button" className="ui-action" onClick={() => appUpdater.later()}>Later</button>
           </>
         )}
         {!busy && (phase === 'failed'
-          ? <button type="button" className="is-link" onClick={() => void appUpdater.openReleasePage()}>Release page</button>
-          : <button type="button" className="is-link" onClick={() => appUpdater.skip()}>Skip this version</button>)}
+          ? <button type="button" className="ui-action is-link" onClick={() => void appUpdater.openReleasePage()}>Release page</button>
+          : <button type="button" className="ui-action is-link" onClick={() => appUpdater.skip()}>Skip this version</button>)}
       </div>
     </>
   );
@@ -133,8 +133,8 @@ function RosReminderCard({ update }: { update: UpdateSnapshot }) {
       <CopyCommand />
       {reminder.files.length > 0 && <p className="app-update-muted">Changed: <ChangedFiles files={reminder.files} /></p>}
       <div className="app-update-actions">
-        <button type="button" className="is-primary" onClick={() => appUpdater.dismissRosReminder(true)}>Done</button>
-        <button type="button" onClick={() => appUpdater.dismissRosReminder(false)}>Remind me later</button>
+        <button type="button" className="ui-action is-primary" onClick={() => appUpdater.dismissRosReminder(true)}>Done</button>
+        <button type="button" className="ui-action" onClick={() => appUpdater.dismissRosReminder(false)}>Remind me later</button>
       </div>
     </>
   );
