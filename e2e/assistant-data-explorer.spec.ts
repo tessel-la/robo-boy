@@ -42,7 +42,7 @@ test('opens a Data Explorer, watches a topic and adds a health rule from the ass
     });
   });
 
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant', exact: true }).fill('watch /scan and alert me below 5 Hz');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
 

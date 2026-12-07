@@ -149,7 +149,7 @@ export async function oauthCallback(
     });
     response
       .writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', Connection: 'close' })
-      .end('You can return to Robo-Boy.');
+      .end('You can return to robo-boy.');
   });
   let port = 0;
   await new Promise<void>((yes, no) => {
@@ -325,7 +325,7 @@ export class OpenAiSubscription {
       const url = new URL(`${AUTH}/api/accounts/authorize`);
       url.search = new URLSearchParams({
         client_id: existing?.clientId ?? 'dynamic_agent_client',
-        ...(existing ? {} : { agent_name_hint: 'Robo-Boy' }),
+        ...(existing ? {} : { agent_name_hint: 'robo-boy' }),
         ext_agent_host_id: saved.hostId,
         response_type: 'code',
         redirect_uri: callback.redirectUri,
@@ -537,7 +537,7 @@ export class OpenAiSubscription {
       await this.save(saved);
       if (failed)
         throw new Error(
-          'Signed out locally. Remote revocation could not be confirmed; disconnect Robo-Boy in ChatGPT Settings.'
+          'Signed out locally. Remote revocation could not be confirmed; disconnect robo-boy in ChatGPT Settings.'
         );
     });
   }

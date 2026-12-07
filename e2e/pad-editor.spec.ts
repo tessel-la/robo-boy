@@ -51,7 +51,7 @@ test('a selected component shows its frame, corner and edge handles and a toolba
   await openPadEditor(page);
   await leftStick(page).click();
 
-  const toolbar = page.getByRole('toolbar', { name: 'Left Stick tools' });
+  const toolbar = page.getByRole('toolbar', { name: 'Left stick tools' });
   await expect(toolbar).toBeVisible();
   await expect(toolbar).toContainText('3×3');
   await expect(toolbar.getByRole('button', { name: 'Settings' }).locator('svg')).toBeVisible();
@@ -86,7 +86,7 @@ test('resizing follows the pointer by whole cells and stops at the neighbouring 
   await expect(leftStick(page).locator('.component-size-badge')).toHaveText('5 × 3');
   await page.mouse.up();
 
-  await expect(page.getByRole('toolbar', { name: 'Left Stick tools' })).toContainText('5×3');
+  await expect(page.getByRole('toolbar', { name: 'Left stick tools' })).toContainText('5×3');
 });
 
 test('a component too large for the room left is placed at the largest size that fits there', async ({ page }) => {

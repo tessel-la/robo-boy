@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffec
 import type { Ros } from 'roslib';
 import { v4 as uuidv4 } from 'uuid';
 import { useRuntimeConfig } from '../../../runtime/runtimeConfig';
-import { HiSparkles } from 'react-icons/hi2';
+import LinkMark from '../../../components/LinkMark';
 import { fetchActionGoalDetails, fetchMessageSchema, fetchServiceRequestSchema, type ActionGoalDetails } from '../../behaviorTree/services/rosDiscovery';
 import { listBehaviorTrees, saveBehaviorTree, deleteBehaviorTree } from '../../behaviorTree/storage/treeStorage';
 import type { BehaviorTreeAgentCheckpoint, BehaviorTreeResourceSchemas } from '../../behaviorTree/agent/types';
@@ -1142,7 +1142,7 @@ const GlobalAssistant = forwardRef<GlobalAssistantHandle, GlobalAssistantProps>(
                   const message = { role: 'assistant' as const, content: `Monitor ${resource.name}: ${answer}`, createdAt: Date.now() };
                   if (activeSessionRef.current === sessionId) pushMessage({ ...message, id: uuidv4(), attachments: [], contextChipIds: [], checkpoint: null });
                   else setSessions(previous => ({ ...previous, sessions: previous.sessions.map(item => item.id === sessionId ? { ...item, messages: [...item.messages, message] } : item) }));
-                  void getDesktopBridge()?.assistant?.notify?.('Robo-Boy monitor', message.content.slice(0, 500));
+                  void getDesktopBridge()?.assistant?.notify?.('robo-boy monitor', message.content.slice(0, 500));
                 } catch (cause) { if (!signal.aborted) setError(`Monitor analysis failed: ${String(cause)}`); }
               });
               monitorsRef.current.set(monitor.state.id, monitor);
@@ -1347,14 +1347,14 @@ const GlobalAssistant = forwardRef<GlobalAssistantHandle, GlobalAssistantProps>(
         type="button"
         className={`assistant-launcher${compact ? ' is-compact' : ''}${isOpen ? ' is-open' : ''}`}
         onClick={() => isOpen ? closeAssistant() : setIsOpen(true)}
-        aria-label={`${isOpen ? 'Close' : 'Open'} Robo-Boy assistant`}
+        aria-label={`${isOpen ? 'Close' : 'Open'} robo-boy assistant`}
         aria-controls="robo-boy-assistant-panel"
         aria-expanded={isOpen}
         aria-hidden={compact && isOpen ? true : undefined}
         tabIndex={compact && isOpen ? -1 : undefined}
-        title={`${isOpen ? 'Close' : 'Open'} Robo-Boy assistant`}
+        title={`${isOpen ? 'Close' : 'Open'} robo-boy assistant`}
       >
-        <HiSparkles aria-hidden="true" />
+        <LinkMark />
       </button>
       <AssistantPanel
         open={isOpen}

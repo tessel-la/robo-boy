@@ -83,8 +83,8 @@
 }
 
 .tf-tree-icon-button {
-  width: clamp(36px, 8cqw, 44px);
-  height: clamp(36px, 8cqw, 44px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -119,8 +119,8 @@
 .tf-tree-search {
   position: relative;
   z-index: 35;
-  width: clamp(36px, 8cqw, 44px);
-  height: clamp(36px, 8cqw, 44px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
   flex: 0 0 auto;
 }
 
@@ -208,9 +208,7 @@
   gap: 6px;
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .tf-tree-menu-count {
@@ -359,7 +357,7 @@
   background: var(--primary-color, #32cd32);
   color: var(--button-text-color, #ffffff);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .tf-tree-component-copy {
   min-width: 0;
@@ -432,8 +430,7 @@
 .tf-tree-details-heading span {
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 .tf-tree-details h2 {
   margin: 3px 0 0;
@@ -450,7 +447,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 .tf-tree-details dd {
   margin: 3px 0 0;
@@ -487,8 +483,7 @@
 .tf-calculator-heading span {
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .tf-calculator-heading h2 {
@@ -542,7 +537,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 10px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .tf-calculator-input-row {
@@ -617,7 +611,6 @@
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 9px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .tf-calculator-result dd {
@@ -707,10 +700,8 @@
     0 5px 16px rgba(0, 0, 0, 0.14);
 }
 .tf-tree-panel .react-flow__node.selected {
-  border-color: #ffb300;
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, #ffb300 32%, transparent),
-    0 8px 20px color-mix(in srgb, #ffb300 16%, transparent);
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 32%, transparent);
 }
 
 .tf-tree-panel .react-flow__edge-path {
@@ -751,12 +742,11 @@
   stroke: var(--tf-stale);
 }
 .tf-tree-panel .react-flow__edge.selected .react-flow__edge-path {
-  stroke: #ffb300;
+  stroke: var(--primary-color);
   stroke-width: 3;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, #ffb300 60%, transparent));
 }
 .tf-tree-panel .react-flow__edge.selected .react-flow__edge-text {
-  fill: #ffb300;
+  fill: var(--primary-color);
   font-weight: 700;
 }
 .tf-tree-panel .react-flow__edge-text {
@@ -776,7 +766,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 .tf-tree-panel .react-flow__minimap-mask {
-  fill: rgba(66, 133, 244, 0.1);
+  fill: color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 .tf-tree-panel .react-flow__minimap-node {
   fill: var(--border-color, #dee2e6);

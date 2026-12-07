@@ -10,6 +10,7 @@ import {
   deleteBehaviorTree,
   importBehaviorTree,
 } from '../storage/treeStorage';
+import LinkMark from '../../../components/LinkMark';
 import './BehaviorTreeToolbar.css';
 
 export type BehaviorTreeInteractionMode = 'pan' | 'select';
@@ -385,20 +386,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
               aria-label="Create tree with AI"
               data-testid="bt-open-agent"
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 3l1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2L12 3z" />
-                <path d="M18.5 13l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2zM5.5 14l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7z" />
-              </svg>
+              <LinkMark className="bt-agent-tree-icon" />
             </button>
             <button
               className={`bt-float-icon-btn bt-interaction-mode-btn${interactionMode === 'select' ? ' active' : ''}`}
@@ -516,7 +504,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
       <div className="bt-float-actions">
         <label
           className={`bt-persistent-toggle${persistentExecution ? ' active' : ''}`}
-          title="Keep this tree running in ROS if Robo-Boy is closed"
+          title="Keep this tree running in ROS if robo-boy is closed"
         >
           <input
             type="checkbox"

@@ -157,13 +157,13 @@ describe('CameraView', () => {
       const disconnectedRos = createMockRos(false);
       render(<CameraView {...defaultProps} ros={disconnectedRos as any} />);
 
-      expect(screen.getByText('Connecting...')).toBeInTheDocument();
+      expect(screen.getByText('Connecting…')).toBeInTheDocument();
     });
 
     it('should show message when no camera topic selected', () => {
       render(<CameraView {...defaultProps} cameraTopic="" />);
 
-      expect(screen.getByText('No camera topic selected.')).toBeInTheDocument();
+      expect(screen.getByText('Pick a camera topic to see its stream')).toBeInTheDocument();
     });
   });
 
@@ -197,10 +197,11 @@ describe('CameraView', () => {
       expect(screen.getByRole('button', { name: 'Refresh camera topics and stream' })).toBeDisabled();
     });
 
-    it('should display error message when error state', () => {
+    it('shows a missing topic as something to pick, not as an error', () => {
       const { container } = render(<CameraView {...defaultProps} cameraTopic="" />);
 
-      expect(container.querySelector('.error-message')).toBeInTheDocument();
+      expect(container.querySelector('.error-message')).not.toBeInTheDocument();
+      expect(container.querySelector('.placeholder')).toBeInTheDocument();
     });
   });
 
@@ -290,7 +291,7 @@ describe('CameraView', () => {
       render(<CameraView {...props} streamQuality="low" onStreamQualityChange={vi.fn()} />);
 
       expect(screen.queryByRole('img')).not.toBeInTheDocument();
-      expect(screen.getByText('Sizing stream...')).toBeInTheDocument();
+      expect(screen.getByText('Sizing stream…')).toBeInTheDocument();
     });
 
     it('caps a preset at its width and never upscales a smaller camera', async () => {

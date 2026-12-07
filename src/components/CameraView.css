@@ -42,7 +42,7 @@
 .camera-toolbar select,
 .camera-refresh {
   min-width: 0;
-  height: 36px;
+  height: var(--panel-control-size);
   margin: 0;
   border: 1px solid var(--border-color, #dee2e6);
   background: var(--card-bg, #ffffff);
@@ -88,8 +88,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 36px;
-  width: 36px;
+  flex: 0 0 var(--panel-control-size);
+  width: var(--panel-control-size);
   padding: 0;
   border-radius: 50%;
   touch-action: manipulation;
@@ -232,7 +232,7 @@
 }
 
 .camera-toolbar .tree-panel-menu-button {
-  height: 36px;
+  height: var(--panel-control-size);
   flex: 0 0 auto;
 }
 .camera-settings-header {

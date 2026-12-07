@@ -30,7 +30,7 @@ test('joint plot + XY tree + logs watch completes with a reconciled plan and no 
   ];
   const requests: any[] = [];
   await page.route('**/chat/completions', route => { requests.push(route.request().postDataJSON()); return route.fulfill({ status: 200, contentType: 'text/event-stream', body: assistantStream(steps[requests.length - 1] ?? steps[steps.length - 1]) }); });
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   await panel.getByRole('textbox', { name: 'Ask the assistant', exact: true }).fill('Add timeseries with plotted joint states, a BT to move XY by 0.05 m, and logs watching joint states.');
   await panel.getByRole('button', { name: 'Send', exact: true }).click();
@@ -76,7 +76,7 @@ for (const kind of ['pad', 'behaviorTree'] as const) for (const mobile of [false
       : round === 2 ? { kind: 'tool', name: 'read_document', input: { kind, id: `proposal:${id}` } }
       : { kind: 'explanation', message: 'The draft is awaiting operator review; it is not saved.' }) });
   });
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant' }).fill(`Create a ${kind} for review.`);
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('The draft is awaiting operator review; it is not saved.')).toBeVisible();
@@ -99,7 +99,7 @@ for (const kind of ['pad', 'behaviorTree'] as const) for (const mobile of [false
   expect(await saved()).toBe(false);
   // A rejected draft can be proposed again; only acceptance in its owner changes the document.
   round = 0;
-  if (kind === 'behaviorTree') await page.getByLabel('Open Robo-Boy assistant').click();
+  if (kind === 'behaviorTree') await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Continue the conversation' }).fill('Propose it again so I can accept in the editor.');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('The draft is awaiting operator review; it is not saved.').last()).toBeVisible();
@@ -158,7 +158,7 @@ for (const mobile of [false, true]) test(`saves and selects a new Genesis Pad in
     : round === 2 ? { kind: 'tool', name: 'ask_user', input: { question: 'Review and save the Genesis Pad in its editor, then reply saved.' } }
     : round === 3 ? { kind: 'workspaceEdit', operations: [{ op: 'setPanelPad', panelId, padId: pad.id }] }
     : { kind: 'explanation', message: 'The saved Genesis Pad is visible in the panel.' }) }));
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant' }).fill('Create a Genesis Pad with XY translation and XY rotation joysticks and show it.');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('Review and save the Genesis Pad in its editor, then reply saved.', { exact: true })).toBeVisible();
@@ -223,7 +223,7 @@ for (const saveTool of [false, true]) for (const mobile of [false, true]) test(`
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant' }).fill('Use current joint pose as Home and add a button to the pad');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await waitForRosSubscription(page, '/joint_states');

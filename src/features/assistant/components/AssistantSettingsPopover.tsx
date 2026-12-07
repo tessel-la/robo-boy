@@ -199,7 +199,7 @@ const AssistantSettingsPopover: React.FC<AssistantSettingsPopoverProps> = ({
                       (apiKeyStorage?.storage === 'encrypted'
                         ? 'Saved with OS encryption.'
                         : apiKeyStorage?.storage === 'session'
-                          ? 'Kept for this app session. Re-enter after quitting Robo-Boy.'
+                          ? 'Kept for this app session. Re-enter after quitting robo-boy.'
                           : 'Secure storage is used when available. If unavailable, the key stays in this app session.')}
                   </span>
                 </div>
@@ -335,7 +335,7 @@ const AssistantSettingsPopover: React.FC<AssistantSettingsPopoverProps> = ({
           : getDesktopBridge()?.assistant?.setApiKey
             ? getDesktopBridge()?.assistant?.getApiKeyStorage
               ? 'API keys use OS encryption when available; storage failures do not prevent use. Your OS may request keychain access. This session only and unencrypted saving avoid keychain access. Conversation history stays on this device.'
-              : 'This desktop version saves API keys locally without encryption. Update Robo-Boy to use secure storage. Conversation history stays on this device.'
+              : 'This desktop version saves API keys locally without encryption. Update robo-boy to use secure storage. Conversation history stays on this device.'
             : 'API keys are saved unencrypted in this browser. For shared deployments, use a server-side proxy instead of storing production keys here.'}
       </p>
     </div>

@@ -25,7 +25,7 @@ export const themeStorageKey = () => (brand.theme ? `${THEME_STORAGE_KEY}:${bran
 export const CUSTOM_THEMES_STORAGE_KEY = 'customThemes';
 export const SYSTEM_UI_FONT_FAMILY =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif";
-export const DEFAULT_THEME_FONT_FAMILY = "'Courier New', Courier, monospace";
+export const DEFAULT_THEME_FONT_FAMILY = "'Courier Prime', 'Courier New', Courier, monospace";
 
 export const FONT_OPTIONS = [
   { label: 'Courier', value: DEFAULT_THEME_FONT_FAMILY },
@@ -136,6 +136,7 @@ export const generateThemeCss = (theme: CustomTheme): string => {
       --navbar-bg: ${cardBg};
       --navbar-text: ${text};
       --font-family-ui: ${fontFamily};
+      --font-family-readout: ${fontFamily === DEFAULT_THEME_FONT_FAMILY ? `'Doto', ${fontFamily}` : fontFamily};
       --error-color: ${errorColor};
       --error-hover-color: ${errorHover};
       --error-rgb: ${errorRgb};

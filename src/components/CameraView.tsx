@@ -95,6 +95,8 @@ const CameraView: React.FC<CameraViewProps> = ({
   const imageSource = settings.imageSource;
   const [streamUrl, setStreamUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** A state to wait out or act on, not a failure: shown in the placeholder style. */
+  const [notice, setNotice] = useState<string | null>(null);
   const [streamRevision, setStreamRevision] = useState<string>();
   const refreshGeneration = useRef(0);
   const [localQuality, setLocalQuality] = useState<CameraStreamQuality>(streamQuality ?? DEFAULT_CAMERA_STREAM_QUALITY);
@@ -141,6 +143,7 @@ const CameraView: React.FC<CameraViewProps> = ({
     // multipart response, which WebKitGTK 2.52.6 dereferences null on: it takes the whole
     // renderer down, so the window freezes on its last frame. A saved layout outlives the
     // topics it was built against, so availability is checked rather than assumed.
+    setNotice(null);
     if (imageSource !== 'stream') {
       setStreamUrl(null);
       setError(null);
@@ -180,14 +183,16 @@ const CameraView: React.FC<CameraViewProps> = ({
       }
     } else {
       setStreamUrl(null);
+      setError(null);
       if (!cameraTopic)
-        setError(
+        setNotice(
           availableTopics.length
-            ? 'No camera topic selected.'
-            : 'No camera topics found. Start a camera publisher, then refresh.'
+            ? 'Pick a camera topic to see its stream'
+            : 'No camera topics yet. Start a camera publisher, then refresh.'
         );
-      else if (!ros?.isConnected) setError('Connecting...');
+      else if (!ros?.isConnected) setNotice('Connecting…');
       else setError('Camera topic is not being published.');
+      return;
     }
   }, [
     ros,
@@ -332,6 +337,8 @@ const CameraView: React.FC<CameraViewProps> = ({
           )
         ) : error ? (
           <div className="error-message">{error}</div>
+        ) : notice ? (
+          <div className="placeholder">{notice}</div>
         ) : streamUrl && isTopicLive ? (
           streamType === 'mjpeg' ? (
             <SharedCameraImage
@@ -351,7 +358,7 @@ const CameraView: React.FC<CameraViewProps> = ({
           )
         ) : (
           <div className="placeholder">
-            {needsSourceSize && isTopicLive ? 'Sizing stream...' : 'Waiting for stream URL...'}
+            {needsSourceSize && isTopicLive ? 'Sizing stream…' : 'Waiting for stream URL…'}
           </div>
         )}
       </div>

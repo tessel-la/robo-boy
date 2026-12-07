@@ -16,7 +16,7 @@ const SOURCE_LABELS: Record<ExecutionErrorSource, string> = {
   ros: 'Reported by ROS',
   timeout: 'Timeout',
   transport: 'Connection',
-  client: 'Robo-Boy',
+  client: 'robo-boy',
   stopped: 'Tree stopped',
 };
 

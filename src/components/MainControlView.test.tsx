@@ -1266,7 +1266,7 @@ describe('MainControlView desktop workspace', () => {
     renderMainControlView();
     await screen.findByLabelText('Camera');
 
-    fireEvent.click(screen.getByLabelText('Open Robo-Boy assistant'));
+    fireEvent.click(screen.getByLabelText('Open robo-boy assistant'));
     const composer = () => screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ });
     fireEvent.change(await composer(), { target: { value: 'edit the layout and add the bt panel' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -1331,7 +1331,7 @@ describe('MainControlView desktop workspace', () => {
       <MainControlView connectionParams={connectionParams} onDisconnect={vi.fn()} connectionNavigation={navigation}
         appControls={{ themeId: 'light', themes: [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }], selectTheme }} />
     );
-    fireEvent.click(await screen.findByLabelText('Open Robo-Boy assistant'));
+    fireEvent.click(await screen.findByLabelText('Open robo-boy assistant'));
     fireEvent.change(await screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ }), { target: { value: 'use the dark theme and switch to the other robot' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
@@ -1361,7 +1361,7 @@ describe('MainControlView desktop workspace', () => {
     renderMainControlView();
     fireEvent.click(await screen.findByRole('button', { name: 'Start mocked tree' }));
 
-    fireEvent.click(screen.getByLabelText('Open Robo-Boy assistant'));
+    fireEvent.click(screen.getByLabelText('Open robo-boy assistant'));
     fireEvent.change(await screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ }), { target: { value: 'what is the robot doing' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('It is moving the arm.');
@@ -1400,7 +1400,7 @@ describe('MainControlView desktop workspace', () => {
     renderMainControlView();
     await screen.findByLabelText('Camera');
 
-    fireEvent.click(screen.getByLabelText('Open Robo-Boy assistant'));
+    fireEvent.click(screen.getByLabelText('Open robo-boy assistant'));
     fireEvent.change(await screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ }), {
       target: { value: 'add the BT panel' },
     });
@@ -1424,7 +1424,7 @@ describe('MainControlView desktop workspace', () => {
     expect(await screen.findByRole('option', { name: `${saved.name} · Custom` })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close pad settings' }));
     sendAssistantChatMock.mockResolvedValueOnce(JSON.stringify({ kind: 'workspaceEdit', operations: [{ op: 'setPanelPad', panelId: 'panel-pad', padId: saved.id }] }));
-    fireEvent.click(screen.getByLabelText('Open Robo-Boy assistant'));
+    fireEvent.click(screen.getByLabelText('Open robo-boy assistant'));
     fireEvent.change(await screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ }), { target: { value: 'Show the new Genesis Pad' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Pad controls now shows the "Genesis XY + Angular XY" Pad.');
@@ -1459,7 +1459,7 @@ describe('MainControlView desktop workspace', () => {
     renderMainControlView();
     await screen.findByLabelText('Pad controls');
 
-    fireEvent.click(screen.getByLabelText('Open Robo-Boy assistant'));
+    fireEvent.click(screen.getByLabelText('Open robo-boy assistant'));
     const composer = () => screen.findByRole('textbox', { name: /Ask the assistant|Continue the conversation/ });
     fireEvent.change(await composer(), { target: { value: 'show my inspection layout' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -1878,11 +1878,11 @@ describe('MainControlView desktop workspace', () => {
       target: { value: '/camera/alternate' },
     });
 
-    fireEvent.click(screen.getByLabelText('Switch to 3D View'));
+    fireEvent.click(screen.getByLabelText('Switch to 3D view'));
     expect(screen.getByTestId('visualization-panel')).toHaveTextContent('roboboy_3d_visualization_state_');
     fireEvent.click(screen.getByLabelText('Switch to Camera View'));
     expect(screen.getByLabelText('Camera topic')).toHaveValue('/camera/alternate');
-    fireEvent.click(screen.getByLabelText('Switch to 3D View'));
+    fireEvent.click(screen.getByLabelText('Switch to 3D view'));
 
     fireEvent.click(screen.getByLabelText('Split mobile view'));
     expect(screen.getAllByLabelText(/mobile window$/i)).toHaveLength(2);
@@ -1898,7 +1898,7 @@ describe('MainControlView desktop workspace', () => {
     fireEvent.click(screen.getByText('Start mocked tree'));
     expect(screen.getByText('Move arm')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText('Switch to TF Tree'));
+    fireEvent.click(screen.getByLabelText('Switch to TF tree'));
     expect(screen.getByText('Move arm')).toBeInTheDocument();
     expect(screen.getByTestId('behavior-tree-panel')).toHaveTextContent('inactive behavior tree');
     expect(screen.getByTestId('tf-tree-panel')).toHaveTextContent('active tf tree');
@@ -1955,7 +1955,7 @@ describe('MainControlView desktop workspace', () => {
       target: { value: 'Desktop tree state' },
     });
     fireEvent.click(screen.getByText('Start mocked tree'));
-    fireEvent.click(screen.getByLabelText('Switch to 3D View'));
+    fireEvent.click(screen.getByLabelText('Switch to 3D view'));
 
     act(() => mediaChangeListener?.({ matches: false }));
     expect(screen.getByLabelText('Open behavior tree')).toBeInTheDocument();
@@ -1963,7 +1963,7 @@ describe('MainControlView desktop workspace', () => {
     fireEvent.click(screen.getByLabelText('Open behavior tree'));
     expect(screen.getByLabelText('Behavior tree local state')).toHaveValue('Desktop tree state');
 
-    fireEvent.click(screen.getByLabelText('Switch to 3D View'));
+    fireEvent.click(screen.getByLabelText('Switch to 3D view'));
     fireEvent.click(screen.getByLabelText('Stop behavior tree'));
     expect(screen.queryByLabelText('Split mobile view')).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Switch to Behavior Tree'));

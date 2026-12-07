@@ -57,7 +57,7 @@ test('value components bind to ROS in the editor, show and send live values, and
   await openPadEditor(page);
 
   // Room for the new components: the template's sticks go, its heartbeat stays at columns 3-4 of row 0.
-  for (const stick of ['Left Stick', 'Right Stick']) {
+  for (const stick of ['Left stick', 'Right stick']) {
     await page.locator('.design-area .gamepad-component.joystick').first().click();
     await page.getByRole('toolbar', { name: `${stick} tools` }).getByRole('button', { name: 'Delete' }).click();
   }
@@ -142,7 +142,7 @@ test('a value component whose topic sends the wrong kind of value says so instea
   await page.getByRole('button', { name: 'Pad controls', exact: true }).click();
   await openPadEditor(page);
   await page.locator('.design-area .gamepad-component.joystick').first().click();
-  await page.getByRole('toolbar', { name: 'Left Stick tools' }).getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('toolbar', { name: 'Left stick tools' }).getByRole('button', { name: 'Delete' }).click();
   await addComponent(page, 'Readout', { x: 0, y: 1, width: 2, height: 1 });
 
   // Picking a text field for a number is refused in the settings.

@@ -244,7 +244,7 @@ const TfTreePanelInner: React.FC<TfTreePanelProps> = ({ ros, isActive, panelId, 
         const stale = isTransformStale(transform, nowMs, STALE_AFTER_MS);
         const selected = selection?.type === 'edge' && selection.childFrame === transform.childFrame;
         const edgeColor = selected
-          ? '#ffb300'
+          ? 'var(--primary-color)'
           : stale && highlightStale
             ? 'var(--tf-stale)'
             : transform.source === 'static'

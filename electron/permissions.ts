@@ -85,7 +85,7 @@ export function configurePermissions(rendererUrl: string): void {
         .showMessageBox(BrowserWindow.fromWebContents(contents)!, {
           type: 'question',
           title: 'Allow panel capture?',
-          message: `Allow an installed Robo-Boy panel to use your ${hardware}?`,
+          message: `Allow an installed robo-boy panel to use your ${hardware}?`,
           detail: 'Only allow this for a panel you trust. The panel can send captured media to its approved services.',
           buttons: ['Cancel', 'Allow capture'],
           defaultId: 0,
@@ -119,7 +119,7 @@ export function configurePermissions(rendererUrl: string): void {
         .showMessageBox(BrowserWindow.fromWebContents(contents)!, {
           type: 'question',
           title: 'Allow microphone access?',
-          message: 'Allow Robo-Boy to use your microphone for voice input?',
+          message: 'Allow robo-boy to use your microphone for voice input?',
           detail:
             'Voice recognition or transcription may send audio to the selected speech service or AI provider. Access lasts until this page reloads.',
           buttons: ['Cancel', 'Allow microphone'],
