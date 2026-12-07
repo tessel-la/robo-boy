@@ -360,7 +360,7 @@ const EntrySection: React.FC<EntrySectionProps> = ({ onConnect, embedded = false
                   type="button"
                   className="advanced-toggle connection-disclosure"
                   onClick={toggleAdvanced}
-                  title="Advanced Options"
+                  title="Advanced options"
                   aria-expanded={showAdvanced}
                   aria-controls={formId}
                 >
@@ -384,7 +384,7 @@ const EntrySection: React.FC<EntrySectionProps> = ({ onConnect, embedded = false
             className={`advanced-form ${showAdvanced ? 'visible' : ''}`}
           >
             <div className="form-group">
-              <label htmlFor="ros2Value">Host or IP:</label>
+              <label htmlFor="ros2Value">Host or IP</label>
               <input
                 type="text"
                 id="ros2Value"

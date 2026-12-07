@@ -38,7 +38,7 @@
 
 .external-panel-error button {
   padding: 8px 16px;
-  color: var(--button-text, #ffffff);
+  color: var(--button-text-color);
   background: var(--primary-color, #4a90d9);
   border: 0;
   border-radius: 6px;

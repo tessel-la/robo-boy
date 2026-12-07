@@ -99,31 +99,6 @@
   line-height: 1.35;
 }
 
-.enhanced-component-settings-modal .close-button {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  display: inline-grid;
-  flex: 0 0 36px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-color-secondary, #6c757d);
-  cursor: pointer;
-}
-
-.enhanced-component-settings-modal .close-button:hover {
-  background: var(--background-secondary, #f8f9fa);
-  color: var(--text-color, #212529);
-}
-
-.enhanced-component-settings-modal .close-button svg {
-  width: 18px;
-  height: 18px;
-}
-
 .enhanced-component-settings-modal .modal-content {
   min-width: 0;
   min-height: 0;
@@ -182,15 +157,6 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
-}
-
-.enhanced-component-settings-modal .settings-section h4::before {
-  content: '';
-  width: 3px;
-  height: 14px;
-  flex: 0 0 3px;
-  border-radius: 2px;
-  background: var(--primary-color, #32cd32);
 }
 
 .enhanced-component-settings-modal .setting-group {
@@ -254,9 +220,6 @@
 .enhanced-component-settings-modal .setting-group input:not([type='range']):focus,
 .enhanced-component-settings-modal .setting-group select:focus,
 .enhanced-component-settings-modal .event-operation textarea:focus,
-.enhanced-component-settings-modal .close-button:focus-visible,
-.enhanced-component-settings-modal .cancel-btn:focus-visible,
-.enhanced-component-settings-modal .save-btn:focus-visible,
 .enhanced-component-settings-modal .physical-control-picker button:focus-visible,
 .enhanced-component-settings-modal .event-operation-add:focus-visible {
   outline: none;
@@ -724,51 +687,6 @@
   background: color-mix(in srgb, var(--background-secondary, #f8f9fa) 84%, transparent);
 }
 
-.enhanced-component-settings-modal .cancel-btn,
-.enhanced-component-settings-modal .save-btn {
-  min-height: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 14px;
-  border: 1px solid var(--border-color, #dee2e6);
-  border-radius: 8px;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    border-color 150ms ease,
-    background 150ms ease,
-    color 150ms ease;
-}
-
-.enhanced-component-settings-modal .cancel-btn {
-  background: var(--card-bg, #ffffff);
-  color: var(--text-color-secondary, #6c757d);
-}
-.enhanced-component-settings-modal .cancel-btn:hover {
-  color: var(--text-color, #212529);
-}
-
-.enhanced-component-settings-modal .save-btn {
-  border-color: var(--primary-color, #32cd32);
-  background: var(--primary-color, #32cd32);
-  color: var(--button-text-color, #ffffff);
-}
-
-.enhanced-component-settings-modal .save-btn:hover:not(:disabled) {
-  background: var(--primary-hover-color, #28a745);
-}
-.enhanced-component-settings-modal .save-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-}
-.enhanced-component-settings-modal .save-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
 /* Which way a value component's data flows. */
 .enhanced-component-settings-modal .direction-chip {
   margin-left: auto;
@@ -941,8 +859,7 @@
   .enhanced-component-settings-modal .modal-footer {
     padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
-  .enhanced-component-settings-modal .cancel-btn,
-  .enhanced-component-settings-modal .save-btn {
+  .enhanced-component-settings-modal .modal-footer .ui-action {
     flex: 1 1 auto;
   }
 }

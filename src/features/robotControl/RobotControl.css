@@ -159,27 +159,6 @@
   font-size: 0.68rem;
   font-weight: 700;
 }
-.robot-control-close {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-color-secondary);
-  box-shadow: none;
-  cursor: pointer;
-}
-.robot-control-close:hover {
-  color: var(--text-color);
-  background: color-mix(in srgb, var(--text-color) 7%, transparent);
-}
-.robot-control-close svg {
-  width: 17px;
-  height: 17px;
-}
 .robot-control-status {
   display: flex;
   align-items: flex-start;
@@ -377,9 +356,5 @@
   .robot-control-popover select {
     /* Keep iOS from zooming the viewport when a field receives focus. */
     font-size: 16px;
-  }
-  .robot-control-close {
-    width: 36px;
-    height: 36px;
   }
 }

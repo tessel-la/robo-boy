@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { FiX } from 'react-icons/fi';
 import {
   BehaviorNodeType,
   BehaviorTreeNode,
@@ -87,7 +88,7 @@ const BehaviorNodeConfigEditor: React.FC<Props> = ({ node, blackboardVariables, 
       <div className="ape-panel bt-config-panel" onClick={event => event.stopPropagation()}>
         <div className="ape-header">
           <span className="ape-title">{data.label}</span>
-          <button className="ape-close-btn" onClick={onClose} type="button" aria-label="Close">x</button>
+          <button className="ui-close ape-close-btn" onClick={onClose} type="button" aria-label="Close"><FiX aria-hidden="true" /></button>
         </div>
         <div className="ape-body bt-config-body">
           {node.type === BehaviorNodeType.Timeout && input(
@@ -157,8 +158,8 @@ const BehaviorNodeConfigEditor: React.FC<Props> = ({ node, blackboardVariables, 
           {error && <div className="ape-json-error">{error}</div>}
         </div>
         <div className="ape-footer">
-          <button className="ape-btn ape-btn-cancel" onClick={onClose} type="button">Cancel</button>
-          <button className="ape-btn ape-btn-save" onClick={save} type="button">Save</button>
+          <button className="ui-action" onClick={onClose} type="button">Cancel</button>
+          <button className="ui-action is-primary" onClick={save} type="button">Save</button>
         </div>
       </div>
     </div>

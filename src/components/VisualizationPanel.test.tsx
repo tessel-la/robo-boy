@@ -99,7 +99,7 @@ describe('VisualizationPanel state restoration', () => {
     render(<VisualizationPanel ros={ros as any} />);
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
-    expect(screen.getByLabelText('Fixed Frame:')).toHaveValue('map');
+    expect(screen.getByLabelText('Fixed frame')).toHaveValue('map');
     expect(screen.getByLabelText('odom')).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Frame display settings' }));
     expect(screen.getByLabelText('Axes length in metres')).toHaveValue(1.2);
@@ -265,7 +265,7 @@ describe('VisualizationPanel state restoration', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Visualizations/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add visualization' }));
 
-    expect(screen.getByRole('heading', { name: 'Add Visualization' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add visualization' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: '3D view settings' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));

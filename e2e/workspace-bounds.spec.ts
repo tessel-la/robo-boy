@@ -15,7 +15,7 @@ for (const count of [1, 4]) {
       localStorage.setItem('robo-boy-desktop-workspace-tile-order-v1', JSON.stringify(panels.map(panel => panel.id)));
     }, count);
     await page.goto('/');
-    await page.getByTitle('Advanced Options').click();
+    await page.getByTitle('Advanced options').click();
     await page.locator('#ros2Value').fill('127.0.0.1');
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
     await expect(page.getByLabel('Status: Connected')).toBeVisible();

@@ -270,7 +270,7 @@ const CameraView: React.FC<CameraViewProps> = ({
               <h3>Camera</h3>
               <button
                 type="button"
-                className="camera-settings-close"
+                className="ui-close camera-settings-close"
                 aria-label="Close camera settings"
                 onClick={() => setSettingsOpen(false)}
               >

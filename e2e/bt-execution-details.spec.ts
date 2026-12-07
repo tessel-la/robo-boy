@@ -83,7 +83,7 @@ test('action and service results, feedback, images and failures can be inspected
     },
   });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -163,7 +163,7 @@ test('the details card is a bottom sheet on a phone and keeps its content inside
     serviceCalls: { '/camera/snapshot': [{ values: {} }] },
   });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();

@@ -35,7 +35,7 @@ const CustomGamepadWrapper: React.FC<CustomGamepadWrapperProps> = ({ ros, layout
         textAlign: 'center'
       }}>
         <div>
-          <h3>Layout Not Found</h3>
+          <h3>Layout not found</h3>
           <p>The gamepad layout "{layoutId}" could not be loaded.</p>
         </div>
       </div>

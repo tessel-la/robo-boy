@@ -60,7 +60,7 @@ describe('ThemeSelector', () => {
     expect(deleteTheme).toHaveBeenCalledWith('custom-theme');
 
     fireEvent.click(screen.getByLabelText('Select theme'));
-    fireEvent.click(screen.getByText('Create New Theme...'));
+    fireEvent.click(screen.getByText('Create theme…'));
     expect(openThemeCreator).toHaveBeenCalledWith();
   });
 

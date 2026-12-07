@@ -10,7 +10,7 @@ test('opens a Data Explorer, watches a topic and adds a health rule from the ass
     ],
   });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();

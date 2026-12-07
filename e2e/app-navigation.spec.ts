@@ -8,7 +8,7 @@ test.describe('App Navigation', () => {
     });
 
     test('opens and closes the connection options from the entry screen', async ({ page }) => {
-        const disclosure = page.getByTitle('Advanced Options');
+        const disclosure = page.getByTitle('Advanced options');
         await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
         await disclosure.click();
         await expect(disclosure).toHaveAttribute('aria-expanded', 'true');

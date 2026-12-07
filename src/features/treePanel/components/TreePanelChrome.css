@@ -42,7 +42,7 @@
   padding: 0 5px;
   border-radius: 9px;
   background: var(--warning-color, #f59e0b);
-  color: #ffffff;
+  color: var(--warning-text-color);
   font-size: 10px;
   font-weight: 700;
 }

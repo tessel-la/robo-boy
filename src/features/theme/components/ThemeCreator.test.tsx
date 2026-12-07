@@ -24,11 +24,11 @@ describe('ThemeCreator', () => {
   it('creates a new theme with selected colors, icon, and font', () => {
     render(<ThemeCreator isOpen onClose={onClose} onSave={onSave} />);
 
-    fireEvent.change(screen.getByLabelText('Theme Name'), { target: { value: ' Shop Floor ' } });
+    fireEvent.change(screen.getByLabelText('Theme name'), { target: { value: ' Shop Floor ' } });
     fireEvent.change(screen.getByLabelText('Primary'), { target: { value: '#112233' } });
     fireEvent.click(screen.getByLabelText('Select star icon'));
     fireEvent.change(screen.getByLabelText('Font'), { target: { value: DEFAULT_THEME_FONT_FAMILY } });
-    fireEvent.click(screen.getByText('Save Theme'));
+    fireEvent.click(screen.getByText('Save theme'));
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -45,8 +45,8 @@ describe('ThemeCreator', () => {
   it('requires a non-empty theme name', () => {
     render(<ThemeCreator isOpen onClose={onClose} onSave={onSave} />);
 
-    fireEvent.change(screen.getByLabelText('Theme Name'), { target: { value: '   ' } });
-    fireEvent.click(screen.getByText('Save Theme'));
+    fireEvent.change(screen.getByLabelText('Theme name'), { target: { value: '   ' } });
+    fireEvent.click(screen.getByText('Save theme'));
 
     expect(window.alert).toHaveBeenCalledWith('Please enter a theme name.');
     expect(onSave).not.toHaveBeenCalled();
@@ -69,11 +69,11 @@ describe('ThemeCreator', () => {
       />
     );
 
-    expect(screen.getByLabelText('Theme Name')).toHaveValue('Existing');
+    expect(screen.getByLabelText('Theme name')).toHaveValue('Existing');
     expect(screen.getByLabelText('Select moon icon')).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.change(screen.getByLabelText('Theme Name'), { target: { value: 'Updated' } });
-    fireEvent.click(screen.getByText('Save Theme'));
+    fireEvent.change(screen.getByLabelText('Theme name'), { target: { value: 'Updated' } });
+    fireEvent.click(screen.getByText('Save theme'));
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({

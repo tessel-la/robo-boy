@@ -1634,7 +1634,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   };
 
   // What a panel that needs the robot says while it has none.
-  const waitingForRobot = robotPending ? 'Connecting to ROS...' : 'Not connected to the robot';
+  const waitingForRobot = robotPending ? 'Connecting to ROS…' : 'Not connected to the robot';
 
   const connectionStatusLabel = connectionParams.offline ? 'Local replay · no robot connection' : {
     connected: 'Status: Connected',
@@ -3216,7 +3216,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           )}
         </div>
       )}
-      {viewMode === 'tfTree' && !tfEverMounted && <div className="placeholder">Loading...</div>}
+      {viewMode === 'tfTree' && !tfEverMounted && <div className="placeholder">Loading…</div>}
       {btEverMounted && (
         <div className="view-slot" style={viewMode !== 'behaviorTree' ? { display: 'none' } : undefined}>
           {isConnected && ros ? (
@@ -3237,7 +3237,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           )}
         </div>
       )}
-      {viewMode === 'behaviorTree' && !btEverMounted && <div className="placeholder">Loading...</div>}
+      {viewMode === 'behaviorTree' && !btEverMounted && <div className="placeholder">Loading…</div>}
     </div>
   );
 
@@ -3274,7 +3274,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                 </div>
                 <button
                   type="button"
-                  className="workspace-pad-settings-close"
+                  className="ui-close workspace-pad-settings-close"
                   onClick={() => setWorkspacePadMenu(null)}
                   aria-label="Close pad settings"
                 >
@@ -4291,8 +4291,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                   ? 'active'
                   : ''
               }
-              title="Camera View"
-              aria-label="Switch to Camera View"
+              title="Camera view"
+              aria-label="Switch to camera view"
             >
               {icons.camera}
             </button>
@@ -4372,8 +4372,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                     ? 'active'
                     : ''
                 }
-                title="Behavior Tree"
-                aria-label="Switch to Behavior Tree"
+                title="Behavior tree"
+                aria-label="Switch to behavior tree"
               >
                 {icons.bt}
               </button>

@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { FiX } from 'react-icons/fi';
 import ReactFlow, {
   Background,
   Controls,
@@ -408,12 +409,12 @@ const ChildOrderPanel: React.FC<ChildOrderPanelProps> = ({
         <span className="bt-order-panel-count">{childLinks.length}</span>
         <button
           type="button"
-          className="bt-order-close"
+          className="ui-close bt-order-close"
           onClick={onClose}
           aria-label="Close child order"
           title="Close"
         >
-          ×
+          <FiX aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -493,11 +494,11 @@ const IterationLimitEditor: React.FC<IterationLimitEditorProps> = ({ node, onSav
           </div>
           <button
             type="button"
-            className="bt-node-name-close"
+            className="ui-close bt-node-name-close"
             onClick={onClose}
             aria-label="Close count editor"
           >
-            ×
+            <FiX aria-hidden="true" />
           </button>
         </div>
 
@@ -517,10 +518,10 @@ const IterationLimitEditor: React.FC<IterationLimitEditorProps> = ({ node, onSav
         <div className="bt-iteration-help">Use -1 for infinite.</div>
 
         <div className="bt-node-name-actions">
-          <button type="button" className="bt-node-name-cancel" onClick={onClose}>
+          <button type="button" className="ui-action" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="bt-node-name-save" disabled={!isValid}>
+          <button type="submit" className="ui-action is-primary" disabled={!isValid}>
             Save
           </button>
         </div>

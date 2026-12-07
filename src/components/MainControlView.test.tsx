@@ -473,7 +473,7 @@ describe('MainControlView desktop workspace', () => {
     expect(screen.queryByRole('status', { name: /Domain 0/ })).not.toBeInTheDocument();
     // Panels that need the robot say it is not there, rather than that it is on its way.
     expect(screen.getByText('Not connected to the robot')).toBeInTheDocument();
-    expect(screen.queryByText('Connecting to ROS...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Connecting to ROS…')).not.toBeInTheDocument();
   });
 
   it('suspends panel resources without reconnecting when its connection tab enters the background', async () => {
@@ -1880,7 +1880,7 @@ describe('MainControlView desktop workspace', () => {
 
     fireEvent.click(screen.getByLabelText('Switch to 3D view'));
     expect(screen.getByTestId('visualization-panel')).toHaveTextContent('roboboy_3d_visualization_state_');
-    fireEvent.click(screen.getByLabelText('Switch to Camera View'));
+    fireEvent.click(screen.getByLabelText('Switch to camera view'));
     expect(screen.getByLabelText('Camera topic')).toHaveValue('/camera/alternate');
     fireEvent.click(screen.getByLabelText('Switch to 3D view'));
 
@@ -1890,7 +1890,7 @@ describe('MainControlView desktop workspace', () => {
     fireEvent.change(screen.getByLabelText('Pad layout'), {
       target: { value: 'custom-arm' },
     });
-    fireEvent.click(screen.getByLabelText('Switch to Behavior Tree'));
+    fireEvent.click(screen.getByLabelText('Switch to behavior tree'));
     expect(screen.getByTestId('behavior-tree-panel')).toHaveTextContent('active behavior tree');
     fireEvent.change(screen.getByLabelText('Behavior tree local state'), {
       target: { value: 'Edited tree state' },
@@ -1908,13 +1908,13 @@ describe('MainControlView desktop workspace', () => {
     fireEvent.click(screen.getByLabelText('Stop behavior tree'));
     fireEvent.click(screen.getByLabelText('Switch to Pad controls'));
     expect(screen.getByLabelText('Pad layout')).toHaveValue('custom-arm');
-    fireEvent.click(screen.getByLabelText('Switch to Behavior Tree'));
+    fireEvent.click(screen.getByLabelText('Switch to behavior tree'));
 
     fireEvent.click(screen.getByLabelText('Swap mobile windows'));
     const swappedTopWindow = screen.getByLabelText('Top mobile window');
     expect(swappedTopWindow).toHaveClass('is-swapping-up');
     expect(screen.getByLabelText('Select top window')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('Switch to Behavior Tree')).toHaveClass('active');
+    expect(screen.getByLabelText('Switch to behavior tree')).toHaveClass('active');
     expect(localStorage.getItem(mobileSplitViewKey)).toBe('true');
     fireEvent.animationEnd(swappedTopWindow);
     expect(swappedTopWindow).not.toHaveClass('is-swapping-up');
@@ -1927,7 +1927,7 @@ describe('MainControlView desktop workspace', () => {
     firstRender.unmount();
     renderMainControlView();
     expect(screen.queryByLabelText('Bottom mobile window')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Switch to Behavior Tree')).toHaveClass('active');
+    expect(screen.getByLabelText('Switch to behavior tree')).toHaveClass('active');
   });
 
   it.skip('retains the standard behavior tree when a running desktop session becomes mobile', async () => {
@@ -1950,7 +1950,7 @@ describe('MainControlView desktop workspace', () => {
 
     renderMainControlView();
     await screen.findByTestId('camera-view');
-    fireEvent.click(screen.getByLabelText('Switch to Behavior Tree'));
+    fireEvent.click(screen.getByLabelText('Switch to behavior tree'));
     fireEvent.change(screen.getByLabelText('Behavior tree local state'), {
       target: { value: 'Desktop tree state' },
     });
@@ -1966,7 +1966,7 @@ describe('MainControlView desktop workspace', () => {
     fireEvent.click(screen.getByLabelText('Switch to 3D view'));
     fireEvent.click(screen.getByLabelText('Stop behavior tree'));
     expect(screen.queryByLabelText('Split mobile view')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText('Switch to Behavior Tree'));
+    fireEvent.click(screen.getByLabelText('Switch to behavior tree'));
     expect(screen.getByLabelText('Behavior tree local state')).toHaveValue('Desktop tree state');
 
     act(() => mediaChangeListener?.({ matches: true }));
@@ -2005,20 +2005,20 @@ describe('MainControlView desktop workspace', () => {
     renderMainControlView();
 
     await screen.findByTestId('camera-view');
-    fireEvent.click(screen.getByLabelText('Add Panel'));
+    fireEvent.click(screen.getByLabelText('Add panel'));
     expect(screen.getByTestId('add-panel-menu')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Add custom drive'));
     expect(screen.getByRole('tab', { name: /Drive Pad/ })).toBeInTheDocument();
     expect(screen.getByTestId('custom-gamepad')).toHaveTextContent('custom-drive');
 
-    fireEvent.click(screen.getByLabelText('Add Panel'));
+    fireEvent.click(screen.getByLabelText('Add panel'));
     fireEvent.click(screen.getByText('Open template'));
     expect(screen.getByTestId('gamepad-editor')).toHaveTextContent('Template Copy');
     fireEvent.click(screen.getByText('Save pad'));
     expect(saveGamepadFromEditor).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText('Switch to Behavior Tree'));
+    fireEvent.click(screen.getByLabelText('Switch to behavior tree'));
     fireEvent.click(await screen.findByText('Start mocked tree'));
     expect(await screen.findByText('Move arm')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Stop behavior tree'));

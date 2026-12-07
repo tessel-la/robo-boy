@@ -52,30 +52,6 @@
   line-height: 1.2;
 }
 
-.add-viz-close-button {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-color-secondary, var(--text-secondary, #aaa));
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-}
-
-.add-viz-close-button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--primary-color, #8ab4f8);
-}
-
 .add-viz-modal-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -285,22 +261,7 @@
 
 .manual-add-button {
   width: 100%;
-  min-height: 34px;
-  padding: 8px;
-  border-radius: 6px;
-  border: none;
-  background-color: var(--primary-color, #8ab4f8);
-  color: var(--background-color, #202124);
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
   margin-top: 8px;
-}
-
-.manual-add-button:disabled {
-  background-color: rgba(110, 110, 110, 0.5);
-  cursor: not-allowed;
-  opacity: 0.7;
 }
 
 /* Footer actions */
@@ -311,22 +272,6 @@
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, var(--border-color, #5f6368) 70%, transparent);
   flex-shrink: 0;
-}
-
-.add-viz-modal button.cancel-button {
-  min-height: 34px;
-  padding: 8px 14px;
-  border-radius: 17px;
-  border: 1px solid var(--border-color, #5f6368);
-  cursor: pointer;
-  font-weight: 500;
-  font-size: 0.85rem;
-  background-color: var(--card-bg, rgba(70, 70, 70, 0.5));
-  color: var(--text-color, #e8eaed);
-}
-
-.add-viz-modal button.cancel-button:hover {
-  background-color: rgba(90, 90, 90, 0.7);
 }
 
 @keyframes add-viz-popover-in {

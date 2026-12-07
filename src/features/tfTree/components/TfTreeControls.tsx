@@ -69,7 +69,7 @@ const TfTreeControls: React.FC<TfTreeControlsProps> = ({
       <div className="tf-tree-menu-section">
         <div className="tf-tree-menu-heading-row">
           <span className="tf-tree-menu-label">Overview</span>
-          <button type="button" className="tf-tree-menu-close" onClick={onMenuClose} aria-label="Close TF tree menu">
+          <button type="button" className="ui-close tf-tree-menu-close" onClick={onMenuClose} aria-label="Close TF tree menu">
             x
           </button>
         </div>
@@ -236,7 +236,7 @@ const TfTreeControls: React.FC<TfTreeControlsProps> = ({
           onQueryChange={onSearchQueryChange}
           results={searchResults}
           onSelect={onSelectFrame}
-          placeholder={frameCount > 0 ? 'Search TF frames...' : 'No frames to search'}
+          placeholder={frameCount > 0 ? 'Search TF frames…' : 'No frames to search'}
           ariaLabel="Search TF frame"
           emptyText="No matching frames"
           disabled={frameCount === 0}

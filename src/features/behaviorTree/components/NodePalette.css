@@ -222,7 +222,7 @@
 .palette-section-count {
   font-size: 10px;
   font-weight: 700;
-  color: #fff;
+  color: var(--button-text-color);
   background: var(--primary-color, #4285f4);
   padding: 1px 6px;
   border-radius: 8px;
