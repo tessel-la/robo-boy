@@ -159,6 +159,18 @@ Metric depth extends that same shared frame: `depthFrames` retains immutable Flo
 
 `src/features/theme/` owns theme creation and CSS generation. Built-in themes are CSS variable sets in `src/index.css`; custom themes generate a scoped style element and are persisted in browser storage. Components should consume theme variables rather than hardcoded palette colors.
 
+`src/index.css` also owns the controls that every panel and dialog shares, so a new one looks like the rest without
+its own button styles:
+
+- `.ui-action` is a dialog or form action (Cancel, Save, Delete). Add `is-primary` for the one action that commits,
+  `is-danger` for a destructive one. Its height is `--action-height`.
+- `.ui-close` is the close button in a dialog, sheet or popover corner. Put a `FiX` icon in it.
+- Panel toolbar buttons are `--panel-control-size` high. Both sizes step up on touch screens.
+- Text on an accent fill uses `--button-text-color`. On an error or warning fill it uses `--error-text-color` or
+  `--warning-text-color`. Never use a fixed white: several themes, the default ones among them, have a light accent.
+
+A feature stylesheet positions these controls; it does not restyle them.
+
 ### Panel Hosting And External Panels
 
 `MainControlView` owns the unified workspace and persists panel instances by stable panel-definition ID. The common
