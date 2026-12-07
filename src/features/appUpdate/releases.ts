@@ -35,6 +35,8 @@ export interface UpdateTarget {
   os: 'linux' | 'windows' | 'macos';
   arch: 'x64' | 'arm64';
   package: 'deb' | 'rpm' | 'nsis' | 'dmg';
+  /** 'feed' when a company build updates from its own signed feed; absent for GitHub's releases. */
+  source?: 'feed';
 }
 
 interface GithubRelease {
@@ -108,6 +110,8 @@ const INSTALLERS: Record<string, string> = {
 };
 
 export function installerFor(release: AppRelease, target: UpdateTarget): ReleaseAsset | undefined {
+  // The shell hands over only the feed's installer for this installation, already checked.
+  if (target.source === 'feed') return release.assets.find(asset => /^[0-9a-f]{64}$/.test(asset.sha256));
   const name = INSTALLERS[`${target.shell}/${target.os}/${target.package}/${target.arch}`];
   return release.assets.find(asset => asset.name === name && /^[0-9a-f]{64}$/.test(asset.sha256));
 }
