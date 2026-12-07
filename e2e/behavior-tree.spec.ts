@@ -172,6 +172,20 @@ async function seedRunningActionTree(page: Page) {
   });
 }
 
+/** Resolves once React Flow's viewport transform has stopped changing, e.g. after an animated fitView. */
+async function waitForSettledViewport(page: Page) {
+  const viewport = page.locator('.react-flow__viewport');
+  let previous: string | null = null;
+  await expect
+    .poll(async () => {
+      const current = await viewport.getAttribute('style');
+      const settled = current !== null && current === previous;
+      previous = current;
+      return settled;
+    }, { intervals: [150] })
+    .toBe(true);
+}
+
 async function seedOrderedSequenceTree(page: Page) {
   await page.evaluate(() => {
     const now = Date.now();
@@ -526,8 +540,10 @@ test.describe('Behavior Tree panel', () => {
     const firstAction = page.locator('.react-flow__node').filter({ hasText: 'First Action' });
     const secondAction = page.locator('.react-flow__node').filter({ hasText: 'Second Action' });
     await page.getByTestId('bt-select-mode').click();
-    // Loading a tree animates fitView. Wait for stable nodes before taking drag coordinates.
-    await firstAction.click({ trial: true });
+    // Loading a tree animates fitView. Wait for the viewport to settle before taking drag coordinates.
+    // A trial click would not do: it scrolls the node into view, and mid-animation that scrolls
+    // React Flow's overflow-hidden wrapper, so every coordinate taken after it is off.
+    await waitForSettledViewport(page);
     const firstBox = await firstAction.boundingBox();
     const secondBox = await secondAction.boundingBox();
     const canvasBox = await page.getByTestId('bt-canvas').boundingBox();
