@@ -186,6 +186,14 @@ button:hover {
   opacity: 0.9;
 }
 
+/* React Flow sets an inline overflow: hidden on its wrapper, which still lets scrollIntoView and
+   keyboard focus scroll it. That scroll shifts every canvas (behavior tree, TF tree, resource
+   graph) off its viewport transform until the panel remounts. clip makes the wrapper unscrollable;
+   panning stays React Flow's job. */
+.react-flow {
+  overflow: clip !important;
+}
+
 /* Actions that close a dialog or commit a form: Cancel, Save, Delete, Install. They share one
    shape everywhere, and the variant says what the action does: the primary fills with the
    accent, a destructive one with the error colour, and the rest are outlined. */

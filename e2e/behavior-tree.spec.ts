@@ -932,6 +932,30 @@ test.describe('Behavior Tree panel', () => {
     await expect(orderPanel.getByTestId('bt-order-row').nth(1)).toContainText('First Action');
   });
 
+  test('keeps the canvas in place when the browser scrolls a node into view', async ({ page }) => {
+    await openBehaviorTree(page);
+    await seedOrderedSequenceTree(page);
+    await page.getByTestId('bt-menu-button').click();
+    await page.locator('.bt-menu-tree-row').filter({ hasText: 'Ordered Sequence' }).click();
+
+    const canvas = page.locator('.bt-canvas .react-flow');
+    const sequence = page.locator('.react-flow__node').filter({ hasText: 'Sequence' });
+    // Zoom in around the top-left corner until the Sequence node lies past the canvas's edge.
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 80);
+    await expect.poll(async () => {
+      await page.mouse.wheel(0, -400);
+      const node = (await sequence.boundingBox())!;
+      return node.y > box.y + box.height || node.x > box.x + box.width;
+    }).toBe(true);
+
+    // Keyboard focus and scrollIntoView both scroll the nearest scrollable box. The canvas's own box
+    // must not be one, or the whole graph shifts away from its pan and zoom.
+    await sequence.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center' }));
+    await page.keyboard.press('Tab');
+    expect(await canvas.evaluate(element => [element.scrollLeft, element.scrollTop])).toEqual([0, 0]);
+  });
+
   test('arranges a messy tree on a mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openBehaviorTree(page);
