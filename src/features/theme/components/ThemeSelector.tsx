@@ -274,7 +274,7 @@ const ThemeSelector: React.FC<ThemeSelectorProps> = ({
               setIsMenuOpen(false);
             }}
           >
-            Create New Theme...
+            Create theme…
           </button>
         </div>
       )}

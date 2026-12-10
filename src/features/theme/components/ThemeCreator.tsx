@@ -128,7 +128,7 @@ const ThemeCreator: React.FC<ThemeCreatorProps> = ({
         <h2>{existingTheme ? 'Edit Theme' : 'Create New Theme'}</h2>
         <form className="theme-creator-form" onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
           <div className="form-group">
-            <label htmlFor="themeName">Theme Name</label>
+            <label htmlFor="themeName">Theme name</label>
             <input
               type="text"
               id="themeName"
@@ -140,7 +140,7 @@ const ThemeCreator: React.FC<ThemeCreatorProps> = ({
           </div>
 
           <div className="form-group">
-            <label>Base Colors</label>
+            <label>Base colors</label>
             <div className="color-input-group">
               {/* Map over defined default keys to ensure order and inclusion */}
               {(Object.keys(DEFAULT_NEW_THEME_COLORS) as Array<keyof typeof DEFAULT_NEW_THEME_COLORS>).map((key) => (
@@ -205,8 +205,8 @@ const ThemeCreator: React.FC<ThemeCreatorProps> = ({
           {/* --- End Icon Selector --- */}
 
           <div className="theme-creator-actions">
-            <button type="button" className="cancel-button" onClick={onClose}>Cancel</button>
-            <button type="submit" className="save-button">Save Theme</button>
+            <button type="button" className="ui-action" onClick={onClose}>Cancel</button>
+            <button type="submit" className="ui-action is-primary">Save theme</button>
           </div>
         </form>
       </div>

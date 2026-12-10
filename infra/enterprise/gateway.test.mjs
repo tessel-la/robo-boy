@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 describe('Enterprise configuration', () => {
   it('has no login or custom branding by default and rejects unsafe settings', () => {
     assert.equal(enabled(undefined), false);
-    assert.equal(branding().name, 'Robo-Boy');
+    assert.equal(branding().name, 'robo-boy');
     for (const value of ['1', 'TRUE', '']) assert.throws(() => enabled(value));
     for (const value of [
       { logo: 'https://tracker.example/logo.png' },

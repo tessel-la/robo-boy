@@ -46,7 +46,7 @@ describe('ControlPanelTabs', () => {
         it('should render add button', () => {
             render(<ControlPanelTabs {...defaultProps} />);
 
-            expect(screen.getByLabelText('Add Panel')).toBeInTheDocument();
+            expect(screen.getByLabelText('Add panel')).toBeInTheDocument();
         });
 
         it('should render remove buttons for each panel when multiple panels', () => {
@@ -106,7 +106,7 @@ describe('ControlPanelTabs', () => {
         it('should call onAddPanelToggle when add button clicked', () => {
             render(<ControlPanelTabs {...defaultProps} />);
 
-            fireEvent.click(screen.getByLabelText('Add Panel'));
+            fireEvent.click(screen.getByLabelText('Add panel'));
 
             expect(mockOnAddPanelToggle).toHaveBeenCalled();
         });
@@ -135,7 +135,7 @@ describe('ControlPanelTabs', () => {
             render(<ControlPanelTabs {...defaultProps} addButtonRef={ref} />);
 
             expect(ref.current).toBeInstanceOf(HTMLButtonElement);
-            expect(ref.current).toHaveAttribute('aria-label', 'Add Panel');
+            expect(ref.current).toHaveAttribute('aria-label', 'Add panel');
         });
     });
 
@@ -157,13 +157,13 @@ describe('ControlPanelTabs', () => {
         it('should have title on add button', () => {
             render(<ControlPanelTabs {...defaultProps} />);
 
-            expect(screen.getByLabelText('Add Panel')).toHaveAttribute('title', 'Add Panel');
+            expect(screen.getByLabelText('Add panel')).toHaveAttribute('title', 'Add panel');
         });
 
         it('should have title on remove buttons', () => {
             render(<ControlPanelTabs {...defaultProps} />);
 
-            expect(screen.getByLabelText('Remove Arm Control')).toHaveAttribute('title', 'Remove Panel');
+            expect(screen.getByLabelText('Remove Arm Control')).toHaveAttribute('title', 'Remove panel');
         });
     });
 });

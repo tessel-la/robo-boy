@@ -73,7 +73,7 @@ describe('company login copy', () => {
 
   it('isolates companies, tolerates stale history and updates changed message lists', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
-    localStorage.setItem('robo-boy-login-message-v1::Robo-Boy', 'corrupt or removed copy');
+    localStorage.setItem('robo-boy-login-message-v1::robo-boy', 'corrupt or removed copy');
     const { rerender } = render(<LoginCopy branding={branding({ loginSlides: slides })} />);
     expect(screen.getByRole('heading')).toHaveTextContent(slides[0].title);
     rerender(<LoginCopy branding={branding({ name: 'Another company', loginSlides: slides })} />);

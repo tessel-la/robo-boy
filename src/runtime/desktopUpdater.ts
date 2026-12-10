@@ -1,4 +1,4 @@
-import type { UpdateTarget } from '../features/appUpdate/releases';
+import type { AppRelease, UpdateTarget } from '../features/appUpdate/releases';
 import { getDesktopBridge } from './desktopBridge';
 import { isDesktopRuntime, isMobilePlatform } from './runtimeConfig';
 
@@ -15,17 +15,22 @@ export interface UpdateDownload {
  * robots' self-signed certificates), downloads it only from GitHub's hosts, checks it against the
  * SHA-256 GitHub publishes, and keeps the checked file to itself, so installing never takes a path
  * or a checksum from the page.
+ *
+ * A company build with its own update feed reads and checks that feed in the shell instead, against
+ * the key compiled into it, and the page asks the shell for the release (`latest`).
  */
 export interface DesktopUpdater {
   /** How this copy was installed, or null when it cannot update itself (a development build). */
   target(): Promise<UpdateTarget | null>;
+  /** The release the company's signed feed offers; only for a target whose source is 'feed'. */
+  latest?(): Promise<AppRelease>;
   download(asset: UpdateDownload, onProgress: (received: number, total: number) => void): Promise<void>;
   cancel(): Promise<void>;
   /** Installs the checked download and restarts the app into it; rejects with the reason when it cannot. */
   install(): Promise<void>;
   /** Hands the checked download to the system's own installer, for when installing in place fails. */
   openInstaller(): Promise<void>;
-  /** Opens a release's page on GitHub in the system browser. */
+  /** Opens a release's page (on GitHub, or the one the feed names) in the system browser. */
   openReleasePage(tag: string): Promise<void>;
 }
 

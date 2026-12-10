@@ -19,38 +19,9 @@
   pointer-events: auto;
 }
 
-/* Menu pill: ☰ + tree name */
+/* Menu pill: the shared tree panel menu button, capped so the tree name leaves room for the tools. */
 .bt-float-menu-btn {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: clamp(32px, 7cqw, 36px);
-  min-width: 0;
-  padding: 0 14px 0 11px;
-  background: var(--card-bg, #ffffff);
-  border: 1px solid var(--border-color, #e0e0e0);
-  border-radius: 18px;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  color: var(--text-color, #333333);
-  font-size: 13px;
-  font-weight: 600;
-  transition: box-shadow 0.15s ease;
   max-width: min(240px, 32cqw);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bt-float-menu-btn:hover {
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-}
-
-.bt-float-menu-btn:active {
-  transform: scale(0.97);
-}
-
-.bt-float-menu-btn svg {
-  opacity: 0.55;
-  flex-shrink: 0;
 }
 
 .bt-float-name {
@@ -62,8 +33,8 @@
 /* Palette toggle — always visible */
 .bt-palette-toggle {
   display: flex;
-  width: clamp(36px, 8.2cqw, 44px);
-  height: clamp(36px, 8.2cqw, 44px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
 }
 
 .bt-palette-toggle svg {
@@ -81,8 +52,9 @@
 }
 
 .bt-float-icon-btn {
-  width: clamp(32px, 7cqw, 36px);
-  height: clamp(32px, 7cqw, 36px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,15 +64,12 @@
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   color: var(--text-color, #333333);
-  transition:
-    box-shadow 0.15s ease,
-    background 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
 .bt-float-icon-btn.bt-palette-toggle {
-  width: clamp(36px, 8.2cqw, 44px);
-  height: clamp(36px, 8.2cqw, 44px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
 }
 
 .bt-float-icon-btn:hover {
@@ -110,7 +79,7 @@
 .bt-palette-toggle.active {
   background: var(--primary-color, #4285f4);
   border-color: var(--primary-color, #4285f4);
-  color: #fff;
+  color: var(--button-text-color);
 }
 
 .bt-arrange-tree-btn,
@@ -119,33 +88,33 @@
 .bt-follow-mode-btn,
 .bt-undo-tree-btn,
 .bt-redo-tree-btn {
-  width: clamp(34px, 8.4cqw, 48px);
-  height: clamp(34px, 8.4cqw, 48px);
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
 }
 
 .bt-interaction-mode-btn.active,
 .bt-follow-mode-btn.active {
   background: var(--primary-color, #4285f4);
   border-color: var(--primary-color, #4285f4);
-  color: #fff;
+  color: var(--button-text-color);
   box-shadow: 0 4px 14px rgba(66, 133, 244, 0.25);
 }
 
 .bt-select-tool-icon,
 .bt-pan-tool-icon {
-  width: clamp(23px, 5.8cqw, 31px);
-  height: clamp(23px, 5.8cqw, 31px);
+  width: 20px;
+  height: 20px;
   display: block;
 }
 
 .bt-pan-tool-icon {
-  width: clamp(24px, 6cqw, 32px);
-  height: clamp(24px, 6cqw, 32px);
+  width: 20px;
+  height: 20px;
 }
 
 .bt-follow-tool-icon {
-  width: clamp(21px, 5.4cqw, 27px);
-  height: clamp(21px, 5.4cqw, 27px);
+  width: 18px;
+  height: 18px;
   display: block;
 }
 
@@ -183,7 +152,7 @@
 }
 
 .bt-persistent-toggle {
-  height: clamp(32px, 7cqw, 36px);
+  height: var(--panel-control-size);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -259,7 +228,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: clamp(32px, 7cqw, 36px);
+  height: var(--panel-control-size);
   padding: 0 16px;
   border: none;
   border-radius: 18px;
@@ -268,15 +237,14 @@
   cursor: pointer;
   white-space: nowrap;
   transition:
-    filter 0.15s ease,
-    transform 0.12s ease;
+    filter var(--motion-press) ease,
+    transform var(--motion-press) var(--motion-spring);
   -webkit-tap-highlight-color: transparent;
 }
 
 .bt-float-run-btn {
   background: var(--success-color, #4caf50);
   color: #fff;
-  box-shadow: 0 3px 12px rgba(76, 175, 80, 0.4);
 }
 
 .bt-float-run-btn:hover {
@@ -288,9 +256,8 @@
 }
 
 .bt-float-pause-btn {
-  background: #f59e0b;
-  color: #fff;
-  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.35);
+  background: var(--warning-color, #f59e0b);
+  color: var(--warning-text-color);
 }
 
 .bt-float-pause-btn:hover {
@@ -303,8 +270,7 @@
 
 .bt-float-stop-btn {
   background: var(--error-color, #f44336);
-  color: #fff;
-  box-shadow: 0 3px 12px rgba(244, 67, 54, 0.35);
+  color: var(--error-text-color);
 }
 
 .bt-float-stop-btn:hover {
@@ -376,208 +342,9 @@
 
 /* ── Popover — click-dismiss zone (transparent) ──────────────────────────── */
 
-.bt-menu-overlay {
-  position: absolute;
-  inset: 0;
-  background: transparent;
-  z-index: 420;
-}
-
-/* Popover card — springs from button origin */
+/* The menu itself comes from the shared tree panel menu. Its sections lay out by the menu's own width. */
 .bt-menu-panel {
-  --bt-menu-radius: 12px;
-  position: absolute;
-  top: 56px;
-  left: 12px;
-  width: min(380px, calc(100% - 24px));
-  height: min(620px, calc(100% - 80px));
-  max-width: calc(100vw - 24px);
-  /* 100% here resolves against overlay height (position:absolute inset:0 = definite) */
-  max-height: calc(100% - 80px);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  background: var(--card-bg, #ffffff);
-  border: 1px solid var(--border-color, #e0e0e0);
-  border-radius: var(--bt-menu-radius);
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.14),
-    0 2px 8px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
-  pointer-events: auto;
   container-type: inline-size;
-  animation: bt-popover-in 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  transform-origin: top left;
-}
-
-.bt-menu-panel::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border: 1px solid transparent;
-  border-radius: inherit;
-  pointer-events: none;
-  transition:
-    border-color 0.16s ease,
-    box-shadow 0.16s ease;
-}
-
-.bt-menu-panel:hover::before,
-.bt-menu-panel:focus-within::before,
-.bt-menu-panel.is-resizing::before {
-  border-color: color-mix(in srgb, var(--primary-color, #4285f4) 58%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #4285f4) 12%, transparent);
-  animation: bt-menu-resize-pulse 1.8s ease-in-out infinite;
-}
-
-.bt-menu-panel.is-resizing {
-  transition: none;
-}
-
-.bt-menu-resize-handle {
-  position: absolute;
-  z-index: 3;
-  width: 24px;
-  height: 24px;
-  border-color: color-mix(in srgb, var(--primary-color, #4285f4) 62%, transparent);
-  opacity: 0.48;
-  pointer-events: auto;
-  touch-action: none;
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease,
-    border-color 0.16s ease;
-}
-
-/* The shared tree menu hides resize handles in narrow containers. BT menus
-   remain resizable at every panel size, including the mobile layout. */
-.tree-panel-menu-resize-handle.bt-menu-resize-handle {
-  display: block;
-}
-
-.bt-menu-resize-handle::after {
-  content: '';
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border-color: inherit;
-  opacity: 0.9;
-}
-
-.bt-menu-resize-handle.nw {
-  top: 0;
-  left: 0;
-  cursor: nw-resize;
-}
-
-.bt-menu-resize-handle.nw::after {
-  top: 0;
-  left: 0;
-  border-top: 2px solid;
-  border-left: 2px solid;
-  border-top-left-radius: calc(var(--bt-menu-radius) - 1px);
-}
-
-.bt-menu-resize-handle.ne {
-  top: 0;
-  right: 0;
-  cursor: ne-resize;
-}
-
-.bt-menu-resize-handle.ne::after {
-  top: 0;
-  right: 0;
-  border-top: 2px solid;
-  border-right: 2px solid;
-  border-top-right-radius: calc(var(--bt-menu-radius) - 1px);
-}
-
-.bt-menu-resize-handle.sw {
-  bottom: 0;
-  left: 0;
-  cursor: sw-resize;
-}
-
-.bt-menu-resize-handle.sw::after {
-  bottom: 0;
-  left: 0;
-  border-bottom: 2px solid;
-  border-left: 2px solid;
-  border-bottom-left-radius: calc(var(--bt-menu-radius) - 1px);
-}
-
-.bt-menu-resize-handle.se {
-  right: 0;
-  bottom: 0;
-  cursor: se-resize;
-}
-
-.bt-menu-resize-handle.se::after {
-  right: 0;
-  bottom: 0;
-  border-right: 2px solid;
-  border-bottom: 2px solid;
-  border-bottom-right-radius: calc(var(--bt-menu-radius) - 1px);
-}
-
-.bt-menu-panel:hover .bt-menu-resize-handle,
-.bt-menu-panel:focus-within .bt-menu-resize-handle,
-.bt-menu-panel.is-resizing .bt-menu-resize-handle {
-  opacity: 0.9;
-}
-
-.bt-menu-resize-handle:hover {
-  border-color: var(--primary-color, #4285f4);
-  opacity: 1;
-  transform: scale(1.18);
-}
-
-@keyframes bt-popover-in {
-  from {
-    opacity: 0;
-    transform: scale(0.84) translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes bt-menu-resize-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #4285f4) 10%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary-color, #4285f4) 6%, transparent);
-  }
-}
-
-/* Close button — inline in section header row */
-.bt-popover-close {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  color: var(--text-color-secondary, #888888);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-  border-radius: 6px;
-  transition:
-    background 0.15s,
-    color 0.15s;
-  flex-shrink: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bt-popover-close:hover {
-  background: var(--background-color, #f5f5f5);
-  color: var(--text-color, #333333);
 }
 
 /* Header row inside first section: label left, close button right */
@@ -621,15 +388,13 @@
   gap: 6px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--text-color-secondary, #888888);
   margin-bottom: 10px;
 }
 
 .bt-menu-count {
   background: var(--primary-color, #4285f4);
-  color: #fff;
+  color: var(--button-text-color);
   font-size: 10px;
   font-weight: 700;
   padding: 1px 6px;
@@ -706,7 +471,7 @@
   background: var(--primary-color, #4285f4);
   border-color: var(--primary-color, #4285f4);
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.16);
-  color: #ffffff;
+  color: var(--button-text-color);
 }
 
 .bt-menu-save-btn:hover {
@@ -921,56 +686,6 @@
   padding-top: 2px;
 }
 
-.bt-confirm-cancel,
-.bt-confirm-danger,
-.bt-confirm-primary {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    filter 0.15s,
-    transform 0.12s;
-}
-
-.bt-confirm-cancel {
-  background: var(--background-color, #f5f5f5);
-  border: 1px solid var(--border-color, #e0e0e0);
-  color: var(--text-color, #333333);
-}
-
-.bt-confirm-cancel:hover {
-  background: var(--primary-color-light, #e3f2fd);
-  border-color: var(--primary-color, #4285f4);
-}
-
-.bt-confirm-danger {
-  background: var(--error-color, #f44336);
-  border: 1px solid var(--error-color, #f44336);
-  color: #fff;
-}
-
-.bt-confirm-danger:hover,
-.bt-confirm-primary:hover {
-  filter: brightness(1.08);
-}
-
-.bt-confirm-primary {
-  background: var(--primary-color, #4285f4);
-  border: 1px solid var(--primary-color, #4285f4);
-  color: #fff;
-}
-
-.bt-confirm-cancel:active,
-.bt-confirm-danger:active,
-.bt-confirm-primary:active {
-  transform: scale(0.96);
-}
-
 @keyframes bt-confirm-in {
   from {
     opacity: 0;
@@ -1018,7 +733,7 @@
   .bt-float-run-btn,
   .bt-float-pause-btn,
   .bt-float-stop-btn {
-    width: clamp(32px, 7cqw, 36px);
+    width: var(--panel-control-size);
     padding: 0;
     justify-content: center;
   }
@@ -1070,8 +785,8 @@
   }
 
   .bt-float-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: var(--panel-control-size);
+    height: var(--panel-control-size);
   }
 
   .bt-float-icon-btn.bt-palette-toggle,
@@ -1080,8 +795,8 @@
   .bt-follow-mode-btn,
   .bt-undo-tree-btn,
   .bt-redo-tree-btn {
-    width: 34px;
-    height: 34px;
+    width: var(--panel-control-size);
+    height: var(--panel-control-size);
   }
 
   .bt-select-tool-icon,
@@ -1105,22 +820,8 @@
   .bt-float-run-btn,
   .bt-float-pause-btn,
   .bt-float-stop-btn {
-    width: 34px;
-    height: 34px;
-  }
-
-  .bt-menu-overlay {
-    padding: 0;
-  }
-
-  .bt-menu-panel {
-    top: 16px;
-    left: 16px;
-    width: calc(100% - 32px);
-    max-width: calc(100% - 32px);
-    height: calc(100% - 32px);
-    max-height: calc(100% - 32px);
-    transform-origin: center;
+    width: var(--panel-control-size);
+    height: var(--panel-control-size);
   }
 
   .bt-menu-section {
@@ -1219,13 +920,7 @@
 
 /* ── Dark mode ────────────────────────────────────────────────────────────── */
 
-@media (prefers-color-scheme: dark) {
-  .bt-menu-panel {
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.5),
-      0 2px 8px rgba(0, 0, 0, 0.3);
-  }
-}
+
 .bt-blackboard-editor {
   width: 100%;
   min-height: 110px;
@@ -1246,12 +941,6 @@
 
 /* Keep every primary canvas action on the same mobile touch grid. */
 @media (max-width: 600px) {
-  .bt-float-menu-btn {
-    height: 34px;
-    min-height: 34px;
-    border-radius: 17px;
-  }
-
   .bt-float-icon-btn,
   .bt-float-icon-btn.bt-palette-toggle,
   .bt-arrange-tree-btn,
@@ -1264,10 +953,10 @@
   .bt-float-pause-btn,
   .bt-float-stop-btn {
     box-sizing: border-box;
-    width: 34px;
-    min-width: 34px;
-    height: 34px;
-    min-height: 34px;
+    width: var(--panel-control-size);
+    min-width: var(--panel-control-size);
+    height: var(--panel-control-size);
+    min-height: var(--panel-control-size);
     padding: 0;
     align-items: center;
     justify-content: center;
@@ -1276,6 +965,11 @@
   .bt-float-run-btn,
   .bt-float-pause-btn,
   .bt-float-stop-btn {
-    border-radius: 17px;
+    border-radius: 999px;
   }
+}
+
+.bt-agent-tree-icon {
+  width: 18px;
+  height: 18px;
 }

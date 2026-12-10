@@ -57,7 +57,7 @@
     cursor: pointer;
     font-size: 0.9em;
     white-space: nowrap; /* Prevent wrapping */
-    transition: all 0.2s ease-in-out;
+    transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, color 0.2s ease-in-out, box-shadow 0.2s ease-in-out, opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
     position: relative; /* For absolute positioning of remove button */
     gap: 5px; /* Space between icon/text and remove button */
 }

@@ -54,16 +54,16 @@
   border-radius: 10px;
   color: #fff;
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   pointer-events: none;
 }
 
-.react-flow__node.bt-agent-canvas-added::after { content: '+ Added'; background: #2eaa54; }
-.react-flow__node.bt-agent-canvas-changed { border-radius: 12px; box-shadow: 0 0 0 3px #d49a20, 0 0 13px rgba(212, 154, 32, .38); }
-.react-flow__node.bt-agent-canvas-changed::after { content: '~ Modified'; background: #b67b08; }
-.react-flow__node.bt-agent-canvas-removed { border-radius: 12px; box-shadow: 0 0 0 3px #db4b58; opacity: .68; }
-.react-flow__node.bt-agent-canvas-removed::after { content: '− Removed'; background: #c43d49; }
+.react-flow__node.bt-agent-canvas-added::after { content: '+ Added'; background: var(--success-color, #28a745); }
+.react-flow__node.bt-agent-canvas-changed { border-radius: 12px; box-shadow: 0 0 0 3px var(--warning-color, #f59f00); }
+.react-flow__node.bt-agent-canvas-changed::after { content: '~ Modified'; background: var(--warning-color, #f59f00); }
+.react-flow__node.bt-agent-canvas-removed { border-radius: 12px; box-shadow: 0 0 0 3px var(--error-color, #dc3545); opacity: .68; }
+.react-flow__node.bt-agent-canvas-removed::after { content: '− Removed'; background: var(--error-color, #dc3545); }
 .react-flow__edge.bt-agent-canvas-edge-added { pointer-events: none; }
 
 .bt-agent-canvas-preview-banner {
@@ -91,12 +91,12 @@
 .bt-agent-canvas-preview-banner strong { font-size: 11px; }
 .bt-agent-canvas-preview-banner .added,
 .bt-agent-canvas-preview-banner .changed,
-.bt-agent-canvas-preview-banner .removed { min-width: 23px; padding: 3px 5px; border-radius: 8px; text-align: center; font-size: 9px; font-weight: 800; }
-.bt-agent-canvas-preview-banner .added { background: rgba(46, 170, 84, .13); color: #278f48; }
-.bt-agent-canvas-preview-banner .changed { background: rgba(212, 154, 32, .15); color: #9c6900; }
-.bt-agent-canvas-preview-banner .removed { background: rgba(219, 75, 88, .13); color: #c43d49; }
+.bt-agent-canvas-preview-banner .removed { min-width: 23px; padding: 3px 5px; border-radius: 8px; text-align: center; font-size: 9px; font-weight: 700; }
+.bt-agent-canvas-preview-banner .added { background: color-mix(in srgb, var(--success-color, #28a745) 14%, transparent); color: var(--success-color, #28a745); }
+.bt-agent-canvas-preview-banner .changed { background: color-mix(in srgb, var(--warning-color, #f59f00) 16%, transparent); color: var(--warning-color, #f59f00); }
+.bt-agent-canvas-preview-banner .removed { background: color-mix(in srgb, var(--error-color, #dc3545) 14%, transparent); color: var(--error-color, #dc3545); }
 .bt-agent-canvas-preview-actions { display: flex; align-items: center; gap: 5px; }
-.bt-agent-canvas-preview-actions button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 16px; background: var(--primary-color, #4285f4); color: var(--button-text, #fff); font-size: 10px; font-weight: 750; cursor: pointer; }
+.bt-agent-canvas-preview-actions button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 16px; background: var(--primary-color, #4285f4); color: var(--button-text-color); font-size: 10px; font-weight: 700; cursor: pointer; }
 .bt-agent-canvas-preview-actions button.fit,
 .bt-agent-canvas-preview-actions button.subtree { border: 1px solid var(--border-color, #dfe3e8); background: var(--card-bg, #fff); color: var(--text-color, #333); }
 .bt-agent-canvas-preview-actions button.reject { border: 1px solid color-mix(in srgb, var(--error-color, #d32f2f) 45%, transparent); background: transparent; color: var(--error-color, #d32f2f); }
@@ -235,13 +235,12 @@
 }
 
 .react-flow__edge.selected .react-flow__edge-path {
-  stroke: #ffb300 !important;
+  stroke: var(--primary-color) !important;
   stroke-width: 5 !important;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, #ffb300 72%, transparent));
 }
 
 .react-flow__edge.selected .react-flow__edge-text {
-  fill: #ffb300;
+  fill: var(--primary-color);
   font-weight: 700;
 }
 
@@ -309,7 +308,6 @@
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -331,27 +329,6 @@
   color: var(--primary-color, #4285f4);
   font-size: 12px;
   font-weight: 700;
-}
-
-.bt-order-close {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-color-secondary, #666666);
-  cursor: pointer;
-  font-size: 18px;
-  line-height: 1;
-}
-
-.bt-order-close:hover {
-  background: var(--background-color, #f5f5f5);
-  color: var(--text-color, #333333);
 }
 
 .bt-order-empty {
@@ -391,7 +368,7 @@
   justify-content: center;
   border-radius: 999px;
   background: var(--primary-color, #4285f4);
-  color: #ffffff;
+  color: var(--button-text-color);
   font-size: 11px;
   font-weight: 700;
 }
@@ -508,7 +485,7 @@
 }
 
 .react-flow__minimap-mask {
-  fill: rgba(66, 133, 244, 0.1);
+  fill: color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 
 .react-flow__minimap-node {
@@ -527,7 +504,7 @@
 
 /* Selection box */
 .react-flow__selection {
-  background: rgba(66, 133, 244, 0.08);
+  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
   border: 1px solid var(--primary-color, #4285f4);
 }
 
@@ -535,7 +512,7 @@
   position: absolute;
   z-index: 18;
   box-sizing: border-box;
-  background: rgba(66, 133, 244, 0.08);
+  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
   border: 1px solid var(--primary-color, #4285f4);
   pointer-events: none;
 }
@@ -559,6 +536,14 @@
   background: color-mix(in srgb, var(--card-bg, #ffffff) 94%, transparent);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   backdrop-filter: blur(10px);
+}
+
+.bt-selection-actions.placement-above {
+  transform: translate(-50%, -100%);
+}
+
+.bt-selection-actions.placement-below {
+  transform: translateX(-50%);
 }
 
 .bt-selection-action {
@@ -605,7 +590,7 @@
 .bt-selection-action.danger:hover,
 .bt-selection-action.danger:focus-visible {
   background: var(--error-color, #f44336);
-  color: #ffffff;
+  color: var(--error-text-color);
 }
 
 @media (pointer: coarse), (max-width: 768px) {
@@ -613,14 +598,6 @@
     max-width: min(340px, calc(100% - 20px));
     gap: 6px;
     padding: 7px;
-  }
-
-  .bt-selection-actions.placement-above {
-    transform: translate(-50%, -100%);
-  }
-
-  .bt-selection-actions.placement-below {
-    transform: translateX(-50%);
   }
 
   .bt-selection-action {
@@ -646,7 +623,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   backdrop-filter: blur(10px);
   transition:
     background 0.16s ease,
@@ -663,7 +640,7 @@
 .bt-subtree-parent-action:hover,
 .bt-subtree-parent-action:focus-visible {
   background: var(--primary-color, #4285f4);
-  color: #ffffff;
+  color: var(--button-text-color);
   outline: none;
   transform: translateY(-1px);
 }
@@ -747,29 +724,12 @@
   color: var(--text-color-secondary, #666666);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .bt-node-name-header h2 {
   margin: 3px 0 0;
   color: var(--text-color, #333333);
   font-size: 20px;
-}
-
-.bt-node-name-close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-color-secondary, #666666);
-  cursor: pointer;
-  font-size: 16px;
-}
-
-.bt-node-name-close:hover {
-  background: var(--background-color, #f5f5f5);
 }
 
 .bt-node-name-label {
@@ -821,32 +781,6 @@
 
 .bt-node-name-actions {
   justify-content: flex-end;
-}
-
-.bt-node-name-actions button {
-  min-height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-
-.bt-node-name-cancel {
-  border: 1px solid var(--border-color, #d0d0d0);
-  background: transparent;
-  color: var(--text-color, #333333);
-}
-
-.bt-node-name-save {
-  border: 1px solid var(--primary-color, #4285f4);
-  background: var(--primary-color, #4285f4);
-  color: #ffffff;
-}
-
-.bt-node-name-save:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
 }
 
 /* ── Mobile ─────────────────────────────────────────────── */

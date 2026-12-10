@@ -11,7 +11,7 @@ test('joint plot + XY tree + logs watch completes with a reconciled plan and no 
   const move = '/move_xy', moveType = 'example_msgs/action/MoveXY';
   await installRosMock(page, { topics: [{ name: '/joint_states', type: 'sensor_msgs/msg/JointState' }], services: [], actionServers: [{ name: move, type: moveType }], schemas: { [moveType]: [typedef(`${moveType}_Goal`, ['x', 'y', 'relative'], ['float64', 'float64', 'bool'], [-1, -1, -1])] } });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -30,7 +30,7 @@ test('joint plot + XY tree + logs watch completes with a reconciled plan and no 
   ];
   const requests: any[] = [];
   await page.route('**/chat/completions', route => { requests.push(route.request().postDataJSON()); return route.fulfill({ status: 200, contentType: 'text/event-stream', body: assistantStream(steps[requests.length - 1] ?? steps[steps.length - 1]) }); });
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   await panel.getByRole('textbox', { name: 'Ask the assistant', exact: true }).fill('Add timeseries with plotted joint states, a BT to move XY by 0.05 m, and logs watching joint states.');
   await panel.getByRole('button', { name: 'Send', exact: true }).click();
@@ -53,7 +53,7 @@ for (const kind of ['pad', 'behaviorTree'] as const) for (const mobile of [false
   if (mobile) await page.setViewportSize({ width: 390, height: 844 });
   await installRosMock(page, { topics: [], services: [], actionServers: [] });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -76,7 +76,7 @@ for (const kind of ['pad', 'behaviorTree'] as const) for (const mobile of [false
       : round === 2 ? { kind: 'tool', name: 'read_document', input: { kind, id: `proposal:${id}` } }
       : { kind: 'explanation', message: 'The draft is awaiting operator review; it is not saved.' }) });
   });
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant' }).fill(`Create a ${kind} for review.`);
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('The draft is awaiting operator review; it is not saved.')).toBeVisible();
@@ -99,15 +99,15 @@ for (const kind of ['pad', 'behaviorTree'] as const) for (const mobile of [false
   expect(await saved()).toBe(false);
   // A rejected draft can be proposed again; only acceptance in its owner changes the document.
   round = 0;
-  if (kind === 'behaviorTree') await page.getByLabel('Open Robo-Boy assistant').click();
+  if (kind === 'behaviorTree') await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Continue the conversation' }).fill('Propose it again so I can accept in the editor.');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('The draft is awaiting operator review; it is not saved.').last()).toBeVisible();
   if (kind === 'pad') {
     await page.getByRole('button', { name: 'Review in Pad editor' }).click();
-    await expect(page.getByRole('heading', { name: 'Gamepad Editor' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Gamepad editor' })).toBeVisible();
     expect(await saved()).toBe(false);
-    await page.getByRole('button', { name: 'Save Gamepad', exact: true }).click();
+    await page.getByRole('button', { name: 'Save gamepad', exact: true }).click();
     expect(await saved()).toBe(true);
   } else {
     await page.getByRole('button', { name: 'Close assistant', exact: true }).click();
@@ -134,7 +134,7 @@ for (const mobile of [false, true]) test(`saves and selects a new Genesis Pad in
   const messageType = 'geometry_msgs/msg/TwistStamped';
   await installRosMock(page, { topics: [{ name: topic, type: messageType }], services: [], actionServers: [] });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -158,13 +158,13 @@ for (const mobile of [false, true]) test(`saves and selects a new Genesis Pad in
     : round === 2 ? { kind: 'tool', name: 'ask_user', input: { question: 'Review and save the Genesis Pad in its editor, then reply saved.' } }
     : round === 3 ? { kind: 'workspaceEdit', operations: [{ op: 'setPanelPad', panelId, padId: pad.id }] }
     : { kind: 'explanation', message: 'The saved Genesis Pad is visible in the panel.' }) }));
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant' }).fill('Create a Genesis Pad with XY translation and XY rotation joysticks and show it.');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('Review and save the Genesis Pad in its editor, then reply saved.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Review in Pad editor' }).click();
-  await expect(page.getByRole('heading', { name: 'Gamepad Editor' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save Gamepad', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Gamepad editor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save gamepad', exact: true }).click();
   await page.getByRole('textbox', { name: 'Continue the conversation' }).fill('Saved');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('The saved Genesis Pad is visible in the panel.')).toBeVisible();
@@ -219,11 +219,11 @@ for (const saveTool of [false, true]) for (const mobile of [false, true]) test(`
     await route.fulfill({ status: 200, contentType: 'text/event-stream', body: assistantStream(reply, 'I will read the robot data before proposing a goal.') });
   });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant' }).fill('Use current joint pose as Home and add a button to the pad');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await waitForRosSubscription(page, '/joint_states');
@@ -247,8 +247,8 @@ for (const saveTool of [false, true]) for (const mobile of [false, true]) test(`
   // Robot motion stays in the reviewed Pad workflow, never in assistant retrieval.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('robo-boy-custom-gamepads') ?? '{}').customLayouts?.some((item: { id: string }) => item.id === 'home-pad') ?? false)).toBe(false);
   await page.getByRole('button', { name: 'Review in Pad editor' }).click();
-  await expect(page.getByRole('heading', { name: 'Gamepad Editor' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save Gamepad', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Gamepad editor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save gamepad', exact: true }).click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('robo-boy-custom-gamepads') ?? '{}').customLayouts.find((item: { id: string }) => item.id === 'home-pad').layout);
   expect(saved.components[0].eventOperations.press).toMatchObject({
     name: action, messageType: type,

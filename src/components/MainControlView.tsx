@@ -75,6 +75,7 @@ import { CAMERA_STREAM_PRESETS, CAMERA_STREAM_QUALITIES, isCameraStreamQuality }
 import { isValidPanelId } from '../panels/registry';
 import { useInstalledPanels } from '../panels/useInstalledPanels';
 import TreePanelMenu from '../features/treePanel/components/TreePanelMenu';
+import TreePanelMenuHeader from '../features/treePanel/components/TreePanelMenuHeader';
 import {
   createWorkspaceLayoutFromRows,
   getWorkspaceLayoutGeometry,
@@ -1634,7 +1635,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
   };
 
   // What a panel that needs the robot says while it has none.
-  const waitingForRobot = robotPending ? 'Connecting to ROS...' : 'Not connected to the robot';
+  const waitingForRobot = robotPending ? 'Connecting to ROS…' : 'Not connected to the robot';
 
   const connectionStatusLabel = connectionParams.offline ? 'Local replay · no robot connection' : {
     connected: 'Status: Connected',
@@ -3216,7 +3217,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           )}
         </div>
       )}
-      {viewMode === 'tfTree' && !tfEverMounted && <div className="placeholder">Loading...</div>}
+      {viewMode === 'tfTree' && !tfEverMounted && <div className="placeholder">Loading…</div>}
       {btEverMounted && (
         <div className="view-slot" style={viewMode !== 'behaviorTree' ? { display: 'none' } : undefined}>
           {isConnected && ros ? (
@@ -3237,7 +3238,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           )}
         </div>
       )}
-      {viewMode === 'behaviorTree' && !btEverMounted && <div className="placeholder">Loading...</div>}
+      {viewMode === 'behaviorTree' && !btEverMounted && <div className="placeholder">Loading…</div>}
     </div>
   );
 
@@ -3267,20 +3268,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           classNames={{ panel: 'workspace-pad-menu-panel' }}
           menuContent={
             <div className="workspace-pad-settings">
-              <header className="workspace-pad-settings-header">
-                <div>
-                  <span className="workspace-pad-settings-kicker">Panel controls</span>
-                  <h3>Pad controls</h3>
-                </div>
-                <button
-                  type="button"
-                  className="workspace-pad-settings-close"
-                  onClick={() => setWorkspacePadMenu(null)}
-                  aria-label="Close pad settings"
-                >
-                  <FiX aria-hidden="true" />
-                </button>
-              </header>
+              <TreePanelMenuHeader title="Pad controls" onClose={() => setWorkspacePadMenu(null)} closeLabel="Close pad settings" />
 
               <div className="workspace-pad-settings-content">
                 <section className="workspace-pad-settings-section">
@@ -3561,7 +3549,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
       return (
         <div className="placeholder panel-unavailable" role="alert">
           <strong>{panel.title} is not installed</strong>
-          <span>Install panel {panel.type} and reload Robo-Boy to restore this workspace tile.</span>
+          <span>Install panel {panel.type} and reload robo-boy to restore this workspace tile.</span>
         </div>
       );
     }
@@ -3677,7 +3665,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
               aria-label={`Select ${index === 0 ? 'top' : 'bottom'} window`}
             >
               <span
-                className={`workspace-card-dot workspace-card-dot-${getPanelStyleId(panel.type)}`}
+                className="workspace-card-dot"
                 aria-hidden="true"
               />
               <span>{panel.title}</span>
@@ -4067,7 +4055,7 @@ const MainControlView: React.FC<MainControlViewProps> = ({
           title={`Drag to move ${title}`}
         >
           <div className="workspace-card-title">
-            <span className={`workspace-card-dot workspace-card-dot-${styleId}`} aria-hidden="true" />
+            <span className="workspace-card-dot" aria-hidden="true" />
             <span>{title}</span>
           </div>
           <div className="workspace-card-actions">
@@ -4291,8 +4279,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                   ? 'active'
                   : ''
               }
-              title="Camera View"
-              aria-label="Switch to Camera View"
+              title="Camera view"
+              aria-label="Switch to camera view"
             >
               {icons.camera}
             </button>
@@ -4307,8 +4295,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                   ? 'active'
                   : ''
               }
-              title="3D View"
-              aria-label="Switch to 3D View"
+              title="3D view"
+              aria-label="Switch to 3D view"
             >
               {icons.view3d}
             </button>
@@ -4323,8 +4311,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                   ? 'active'
                   : ''
               }
-              title="TF Tree"
-              aria-label="Switch to TF Tree"
+              title="TF tree"
+              aria-label="Switch to TF tree"
             >
               {icons.tf}
             </button>
@@ -4372,8 +4360,8 @@ const MainControlView: React.FC<MainControlViewProps> = ({
                     ? 'active'
                     : ''
                 }
-                title="Behavior Tree"
-                aria-label="Switch to Behavior Tree"
+                title="Behavior tree"
+                aria-label="Switch to behavior tree"
               >
                 {icons.bt}
               </button>

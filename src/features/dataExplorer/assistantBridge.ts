@@ -76,7 +76,7 @@ function sourceLabel({ snapshot, recording, connected }: ExplorerBridgeInput) {
   if (recording) return `recording "${recording.name}" (recorded counts and whole-file rates; no live topology)`;
   if (!connected) return 'not connected to ROS';
   return snapshot.online
-    ? 'ROS host, measured by the Robo-Boy inspection companion'
+    ? 'ROS host, measured by the robo-boy inspection companion'
     : 'browser only: the inspection companion is unavailable, so endpoint counts, QoS and schemas are unknown and rates are browser preview rates (10 per second at most)';
 }
 
@@ -625,7 +625,7 @@ export const DATA_EXPLORER_CAPABILITY: AssistantCapability = {
     'When a Data Explorer panel is open you see what it inspects: every topic, service, action and node with publisher/subscriber or server/client counts, measured rates and bandwidth of watched topics, QoS incompatibilities, diagnostics, recent /rosout logs, events and health rules with their state. You can start or stop measuring topics, add, change or remove health rules, select a resource to read its endpoints, schema and latest message, and switch its view.',
   detail: [
     'Do it with "configurePanel" on the open "dataExplorer" panel (its settingsHelp lists the keys). With no Data Explorer open, add one ("panelType":"dataExplorer") and configure it in the same operations list.',
-    "Watching and health rules only observe, through the Robo-Boy inspection companion; they never publish to the robot's own topics. A rule topic is measured automatically.",
+    "Watching and health rules only observe, through the robo-boy inspection companion; they never publish to the robot's own topics. A rule topic is measured automatically.",
     'To read a resource\'s latest message, select it and put the question in "followUp": the message arrives in the panel\'s settings on the next turn.',
   ],
   invocations: [

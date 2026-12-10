@@ -170,7 +170,7 @@ export async function applyNodeParameters(
   const block = parameterWriteBlock(ros);
   if (block) throw new Error(block);
   if (node.startsWith('/roboboy/control/external/'))
-    throw new Error('Robot-side control policy is read-only in Robo-Boy.');
+    throw new Error('Robot-side control policy is read-only in robo-boy.');
   const fresh = await loadNodeParameters(ros, node, signal);
   if (fresh.atomic !== atomic)
     throw new Error('The node’s update service changed. Refresh and review the changes again.');

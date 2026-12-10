@@ -9,7 +9,7 @@ const MULTI_SELECT_MODIFIER = (process.platform === 'darwin' ? 'Meta' : 'Control
 async function connectWithMockRos(page: Page) {
   await installRosMock(page);
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await expect(page.locator('#ros2Value')).toBeVisible();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -172,6 +172,20 @@ async function seedRunningActionTree(page: Page) {
   });
 }
 
+/** Resolves once React Flow's viewport transform has stopped changing, e.g. after an animated fitView. */
+async function waitForSettledViewport(page: Page) {
+  const viewport = page.locator('.react-flow__viewport');
+  let previous: string | null = null;
+  await expect
+    .poll(async () => {
+      const current = await viewport.getAttribute('style');
+      const settled = current !== null && current === previous;
+      previous = current;
+      return settled;
+    }, { intervals: [150] })
+    .toBe(true);
+}
+
 async function seedOrderedSequenceTree(page: Page) {
   await page.evaluate(() => {
     const now = Date.now();
@@ -262,8 +276,8 @@ test.describe('Behavior Tree panel', () => {
 
     await openNodePalette(page);
     await expect(page.getByTestId('bt-node-palette')).toBeVisible();
-    await expect(page.getByText('Node Palette')).toBeVisible();
-    await expect(page.getByText('Control Flow')).toBeVisible();
+    await expect(page.getByText('Node palette')).toBeVisible();
+    await expect(page.getByText('Control flow')).toBeVisible();
 
     const resourceSearch = page.getByRole('searchbox', { name: 'Search available ROS resources' });
     await expect(resourceSearch).toBeVisible();
@@ -279,7 +293,7 @@ test.describe('Behavior Tree panel', () => {
 
     await page.getByTestId('bt-menu-button').click();
     await expect(page.getByTestId('bt-menu-panel')).toBeVisible();
-    await expect(page.getByTestId('bt-menu-panel').getByText('Saved Trees', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('bt-menu-panel').getByText('Saved trees', { exact: true })).toBeVisible();
   });
 
   test('renames and saves a tree into localStorage', async ({ page }) => {
@@ -526,8 +540,10 @@ test.describe('Behavior Tree panel', () => {
     const firstAction = page.locator('.react-flow__node').filter({ hasText: 'First Action' });
     const secondAction = page.locator('.react-flow__node').filter({ hasText: 'Second Action' });
     await page.getByTestId('bt-select-mode').click();
-    // Loading a tree animates fitView. Wait for stable nodes before taking drag coordinates.
-    await firstAction.click({ trial: true });
+    // Loading a tree animates fitView. Wait for the viewport to settle before taking drag coordinates.
+    // A trial click would not do: it scrolls the node into view, and mid-animation that scrolls
+    // React Flow's overflow-hidden wrapper, so every coordinate taken after it is off.
+    await waitForSettledViewport(page);
     const firstBox = await firstAction.boundingBox();
     const secondBox = await secondAction.boundingBox();
     const canvasBox = await page.getByTestId('bt-canvas').boundingBox();
@@ -808,7 +824,7 @@ test.describe('Behavior Tree panel', () => {
     );
 
     await expect(edge).toHaveClass(/selected/);
-    await expect(edge.locator('.react-flow__edge-path')).toHaveCSS('stroke', 'rgb(255, 179, 0)');
+    await expect(edge.locator('.react-flow__edge-path')).toHaveCSS('stroke', 'rgb(50, 205, 50)');
     await expect(edge.locator('.react-flow__edge-path')).toHaveCSS('stroke-width', '5px');
     await expect(child).not.toHaveClass(/selected/);
     await expect(parent).not.toHaveClass(/selected/);
@@ -914,6 +930,30 @@ test.describe('Behavior Tree panel', () => {
 
     await expect(orderPanel.getByTestId('bt-order-row').nth(0)).toContainText('Second Action');
     await expect(orderPanel.getByTestId('bt-order-row').nth(1)).toContainText('First Action');
+  });
+
+  test('keeps the canvas in place when the browser scrolls a node into view', async ({ page }) => {
+    await openBehaviorTree(page);
+    await seedOrderedSequenceTree(page);
+    await page.getByTestId('bt-menu-button').click();
+    await page.locator('.bt-menu-tree-row').filter({ hasText: 'Ordered Sequence' }).click();
+
+    const canvas = page.locator('.bt-canvas .react-flow');
+    const sequence = page.locator('.react-flow__node').filter({ hasText: 'Sequence' });
+    // Zoom in around the top-left corner until the Sequence node lies past the canvas's edge.
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 80);
+    await expect.poll(async () => {
+      await page.mouse.wheel(0, -400);
+      const node = (await sequence.boundingBox())!;
+      return node.y > box.y + box.height || node.x > box.x + box.width;
+    }).toBe(true);
+
+    // Keyboard focus and scrollIntoView both scroll the nearest scrollable box. The canvas's own box
+    // must not be one, or the whole graph shifts away from its pan and zoom.
+    await sequence.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center' }));
+    await page.keyboard.press('Tab');
+    expect(await canvas.evaluate(element => [element.scrollLeft, element.scrollTop])).toEqual([0, 0]);
   });
 
   test('arranges a messy tree on a mobile viewport', async ({ page }) => {

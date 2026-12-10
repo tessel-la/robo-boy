@@ -76,8 +76,9 @@ These are maintenance observations, not evidence of an authentication vulnerabil
 - Its README includes a preview paragraph saying restarts sign everyone out. Durable sessions are
   opt-in through a private session file/volume in core; the inspected demo does not configure that
   store. Keep the distinction between demo memory sessions and production persistent sessions clear
-- Company packages deliberately disable the stock robo-boy updater. Continue distributing a rebuilt
-  company package so an upstream installer cannot replace its compiled server URL and branding
+- Company packages never install stock robo-boy releases, so an upstream installer cannot replace
+  their compiled server URL and branding. They update from a signed company feed (see "Desktop
+  updates" in enterprise.md), or by distributing a rebuilt company package
 
 Update the pin first, then add the company copy, build the selected edition, and test its actual
 provider, TLS and desktop package. There is no need to move the starter into robo-boy or modify

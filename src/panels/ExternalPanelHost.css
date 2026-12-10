@@ -38,7 +38,7 @@
 
 .external-panel-error button {
   padding: 8px 16px;
-  color: var(--button-text, #ffffff);
+  color: var(--button-text-color);
   background: var(--primary-color, #4a90d9);
   border: 0;
   border-radius: 6px;
@@ -91,8 +91,6 @@
   color: var(--primary-color);
   font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .external-panel-topic-picker header > button {

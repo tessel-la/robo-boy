@@ -81,29 +81,29 @@
   width: clamp(10px, 26%, 20px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #9aa3ad;
-  box-shadow: 0 0 0 3px rgba(154, 163, 173, 0.16);
+  background: var(--text-secondary, #9aa3ad);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-secondary, #9aa3ad) 16%, transparent);
 }
 
 .heartbeat-healthy {
-  border-color: rgba(50, 205, 50, 0.7);
-  background: rgba(50, 205, 50, 0.1);
+  border-color: color-mix(in srgb, var(--success-color, #28a745) 70%, transparent);
+  background: color-mix(in srgb, var(--success-color, #28a745) 10%, transparent);
 }
 
 .heartbeat-healthy .heartbeat-dot {
-  background: var(--primary-color, #32cd32);
-  box-shadow: 0 0 0 3px rgba(50, 205, 50, 0.16), 0 0 10px rgba(50, 205, 50, 0.72);
+  background: var(--success-color, #28a745);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-color, #28a745) 16%, transparent);
   animation: heartbeat-pulse 1.2s ease-in-out infinite;
 }
 
 .heartbeat-unhealthy {
-  border-color: rgba(220, 53, 69, 0.72);
-  background: rgba(220, 53, 69, 0.1);
+  border-color: color-mix(in srgb, var(--error-color, #dc3545) 72%, transparent);
+  background: color-mix(in srgb, var(--error-color, #dc3545) 10%, transparent);
 }
 
 .heartbeat-unhealthy .heartbeat-dot {
-  background: #dc3545;
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.16);
+  background: var(--error-color, #dc3545);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--error-color, #dc3545) 16%, transparent);
 }
 
 @keyframes heartbeat-pulse {
@@ -252,9 +252,7 @@
   overflow: hidden;
   color: var(--value-muted);
   font-weight: 700;
-  letter-spacing: 0.04em;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -298,8 +296,6 @@
   color: var(--value-warning);
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .pad-value-notice {
@@ -535,6 +531,7 @@
 
 .pad-readout-value strong {
   overflow: hidden;
+  font-family: var(--font-family-readout, inherit);
   font-size: 22px;
   font-size: clamp(8px, min(46cqh, 18cqw), 72px);
   font-variant-numeric: tabular-nums;
@@ -574,7 +571,7 @@
 }
 
 .pad-state.tone-ok { --state-tone: var(--success-color, #28a745); }
-.pad-state.tone-info { --state-tone: #339af0; }
+.pad-state.tone-info { --state-tone: var(--secondary-color, #339af0); }
 .pad-state.tone-warning { --state-tone: var(--warning-color, #f59f00); }
 .pad-state.tone-error { --state-tone: var(--error-color, #dc3545); }
 

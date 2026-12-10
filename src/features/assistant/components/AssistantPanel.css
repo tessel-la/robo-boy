@@ -706,7 +706,7 @@
   background: color-mix(in srgb, var(--primary-color) 12%, var(--card-bg));
   color: var(--primary-color);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   pointer-events: none;
 }
 
@@ -977,7 +977,7 @@
 
 .assistant-context-summary > button > span {
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .assistant-context-count {
@@ -988,7 +988,7 @@
   color: var(--primary-color);
   font-size: 10px;
   font-style: normal;
-  font-weight: 750;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -1326,7 +1326,7 @@
   color: var(--button-text-color);
   font: inherit;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -1538,8 +1538,6 @@
 
 .assistant-context-section-heading strong {
   font-size: 11px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
 .assistant-context-sections section > button,
@@ -1651,7 +1649,7 @@
   display: block;
   color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   text-transform: none;
 }

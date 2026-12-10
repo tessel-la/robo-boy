@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { FiX } from 'react-icons/fi';
 import { MdSelectAll } from 'react-icons/md';
 import TreePanelMenu from '../../treePanel/components/TreePanelMenu';
+import TreePanelMenuHeader from '../../treePanel/components/TreePanelMenuHeader';
 import BlackboardEditor from './BlackboardEditor';
 import { BehaviorNodeType, BehaviorTree, BlackboardValueType } from '../types';
 import {
@@ -10,6 +12,7 @@ import {
   deleteBehaviorTree,
   importBehaviorTree,
 } from '../storage/treeStorage';
+import LinkMark from '../../../components/LinkMark';
 import './BehaviorTreeToolbar.css';
 
 export type BehaviorTreeInteractionMode = 'pan' | 'select';
@@ -210,12 +213,10 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
   const displayName = currentTree?.name ?? 'Untitled';
   const menuContent = (
     <>
+      <TreePanelMenuHeader title="Behavior tree" onClose={closeMenu} closeLabel="Close menu" />
       <div className="bt-menu-section">
         <div className="bt-menu-section-top">
           <label className="bt-menu-label">Name</label>
-          <button className="bt-popover-close" onClick={closeMenu} aria-label="Close menu">
-            ×
-          </button>
         </div>
         <input
           className="bt-menu-name-input"
@@ -275,7 +276,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
 
       <div className="bt-menu-tree-section">
         <label className="bt-menu-label">
-          Saved Trees
+          Saved trees
           {savedTrees.length > 0 && <span className="bt-menu-count">{savedTrees.length}</span>}
         </label>
         <div className="bt-menu-tree-list">
@@ -385,20 +386,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
               aria-label="Create tree with AI"
               data-testid="bt-open-agent"
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 3l1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2L12 3z" />
-                <path d="M18.5 13l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2zM5.5 14l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7z" />
-              </svg>
+              <LinkMark className="bt-agent-tree-icon" />
             </button>
             <button
               className={`bt-float-icon-btn bt-interaction-mode-btn${interactionMode === 'select' ? ' active' : ''}`}
@@ -516,7 +504,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
       <div className="bt-float-actions">
         <label
           className={`bt-persistent-toggle${persistentExecution ? ' active' : ''}`}
-          title="Keep this tree running in ROS if Robo-Boy is closed"
+          title="Keep this tree running in ROS if robo-boy is closed"
         >
           <input
             type="checkbox"
@@ -619,10 +607,10 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
               <p>"{pendingDelete.name}" will be removed from saved trees.</p>
             </div>
             <div className="bt-confirm-actions">
-              <button className="bt-confirm-cancel" onClick={cancelDelete}>
+              <button type="button" className="ui-action" onClick={cancelDelete}>
                 Cancel
               </button>
-              <button className="bt-confirm-danger" onClick={confirmDelete}>
+              <button type="button" className="ui-action is-danger" onClick={confirmDelete}>
                 Delete
               </button>
             </div>
@@ -650,10 +638,10 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
               <p>The current canvas will be replaced. You can undo this action afterward.</p>
             </div>
             <div className="bt-confirm-actions">
-              <button className="bt-confirm-cancel" onClick={cancelNew}>
+              <button type="button" className="ui-action" onClick={cancelNew}>
                 Cancel
               </button>
-              <button className="bt-confirm-primary" onClick={confirmNew} autoFocus>
+              <button type="button" className="ui-action is-primary" onClick={confirmNew} autoFocus>
                 Create new tree
               </button>
             </div>

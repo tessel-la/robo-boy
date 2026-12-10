@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "types": ["node"]
   },
-  "include": ["main.ts", "preload.ts", "embedProxy.ts"]
+  "include": ["main.ts", "preload.ts", "embedProxy.ts", "../src/types/semver.d.ts"]
 }

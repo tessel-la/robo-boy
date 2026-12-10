@@ -143,7 +143,7 @@ describe('TfTreePanel', () => {
     expect(screen.getByText('1.0000, 2.0000, 3.0000')).toBeInTheDocument();
     expect(screen.getByText('0.0000, 0.0000, 0.0000, 1.0000')).toBeInTheDocument();
     expect(screen.getByTestId('tf-edge-camera')).toHaveAttribute('data-selected', 'true');
-    expect(screen.getByTestId('tf-edge-camera')).toHaveAttribute('data-marker-color', '#ffb300');
+    expect(screen.getByTestId('tf-edge-camera')).toHaveAttribute('data-marker-color', 'var(--primary-color)');
     expect(screen.getByTestId('tf-edge-camera')).toHaveAttribute('data-marker-width', '12');
     fireEvent.click(screen.getByLabelText('Close TF details'));
     expect(screen.queryByLabelText('TF selection details')).not.toBeInTheDocument();

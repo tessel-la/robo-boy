@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { getDesktopUpdater, type DesktopUpdater } from '../../runtime/desktopUpdater';
+import { companyBranded, enterpriseEnabled } from '../enterprise/config';
 import { APP_VERSION, fetchLatestRelease, installerFor, isNewer, rosStackChangesBetween, type AppRelease, type ReleaseAsset, type UpdateTarget } from './releases';
 
 export type UpdatePhase = 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'installing' | 'failed';
@@ -41,6 +42,11 @@ interface Dependencies {
   fetch?: typeof fetch;
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   now?: () => number;
+  /**
+   * A company's build: a stock release would replace its sign-in, server and branding, so it updates
+   * only from a feed of its own, and not at all without one.
+   */
+  companyBuild?: boolean;
 }
 
 /**
@@ -75,6 +81,7 @@ export class AppUpdater {
     try {
       this.updater = await this.deps.getUpdater();
       this.target = (await this.updater?.target()) ?? null;
+      if (this.target?.source === 'feed' ? !this.updater?.latest : this.deps.companyBuild) this.target = null;
     } catch {
       this.target = null;
     }
@@ -91,14 +98,18 @@ export class AppUpdater {
     if (!this.target || ['checking', 'downloading', 'installing'].includes(this.snapshot.phase)) return;
     this.update({ phase: 'checking', error: undefined });
     try {
-      const release = await fetchLatestRelease(this.deps.fetch);
+      const feed = this.target.source === 'feed' ? this.updater?.latest : undefined;
+      const release = feed ? await feed() : await fetchLatestRelease(this.deps.fetch);
       if (!release || !isNewer(release.version)) {
         this.update({ phase: 'current', release: undefined, checkedAt: this.deps.now?.() ?? Date.now(), promptOpen: false });
         return;
       }
-      const rosStack = this.snapshot.release?.version === release.version && this.snapshot.rosStack !== undefined
-        ? this.snapshot.rosStack
-        : await rosStackChangesBetween(APP_VERSION, release.version, this.deps.fetch);
+      // A company's versions are not upstream's, so upstream's comparison says nothing about them.
+      const rosStack = feed
+        ? null
+        : this.snapshot.release?.version === release.version && this.snapshot.rosStack !== undefined
+          ? this.snapshot.rosStack
+          : await rosStackChangesBetween(APP_VERSION, release.version, this.deps.fetch);
       const quiet = this.read(SKIPPED_KEY) === release.version || this.snoozed.has(release.version);
       this.update({ phase: 'available', release, installer: installerFor(release, this.target), rosStack, downloaded: false, promptOpen: asked || !quiet });
     } catch (error) {
@@ -192,6 +203,6 @@ const messageOf = (error: unknown) =>
   (error instanceof Error ? error.message : typeof error === 'string' ? error : 'Something went wrong.').replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
 
 const storage = typeof window === 'undefined' ? undefined : (() => { try { return window.localStorage; } catch { return undefined; } })();
-export const appUpdater = new AppUpdater({ getUpdater: getDesktopUpdater, storage });
+export const appUpdater = new AppUpdater({ getUpdater: getDesktopUpdater, storage, companyBuild: enterpriseEnabled() || companyBranded });
 
 export const useAppUpdate = () => useSyncExternalStore(appUpdater.subscribe, appUpdater.getSnapshot);

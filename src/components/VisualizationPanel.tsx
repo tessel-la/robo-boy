@@ -658,12 +658,11 @@ const VisualizationPanel: React.FC<VisualizationPanelProps> = memo(({
         onOpen={() => setIsSettingsPopupOpen(true)}
         onClose={closeSettingsPopup}
         triggerBarClassName="visualization-float-bar"
-        triggerContent={<span className="visualization-menu-title">3D View</span>}
+        triggerContent={<span className="visualization-menu-title">3D view</span>}
         buttonLabel="Settings"
         buttonTitle="3D view settings"
         panelTestId="visualization-settings-panel"
         panelLabel="3D view settings"
-        classNames={{ panel: 'visualization-menu-panel' }}
         menuContent={
           <SettingsPopup
             onInspectCamera={id => { setCameraSelection(id); setIsSettingsPopupOpen(false); }}

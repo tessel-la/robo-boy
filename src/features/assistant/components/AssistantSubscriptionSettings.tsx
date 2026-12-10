@@ -45,7 +45,7 @@ const AssistantSubscriptionSettings: React.FC<Props> = ({
       next.models.some(item => !item || typeof item.id !== 'string' || typeof item.label !== 'string') ||
       (next.error !== undefined && typeof next.error !== 'string')
     ) {
-      throw new Error('The desktop runtime returned an invalid account state. Refresh or restart Robo-Boy.');
+      throw new Error('The desktop runtime returned an invalid account state. Refresh or restart robo-boy.');
     }
     setState(next);
     if (next.models.length && !next.models.some(item => item.id === modelRef.current)) onModelChange(next.models[0].id);
@@ -76,7 +76,7 @@ const AssistantSubscriptionSettings: React.FC<Props> = ({
   if (!bridge)
     return (
       <p className="assistant-subscription-note" role="status">
-        Subscription sign-in is available in the updated Robo-Boy Electron desktop app. On this device, choose API key.
+        Subscription sign-in is available in the updated robo-boy Electron desktop app. On this device, choose API key.
       </p>
     );
 

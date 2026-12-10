@@ -119,7 +119,7 @@
 .connection-switcher-label {
   flex: 1 1 auto;
   font-size: 0.74rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .connection-switcher-chevron {
@@ -167,9 +167,7 @@
   padding: 0 7px;
   color: var(--text-color-secondary);
   font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .connection-switcher-heading > :last-child {
@@ -227,7 +225,7 @@
 
 .connection-switcher-name {
   font-size: 0.82rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .connection-switcher-status {
@@ -254,8 +252,7 @@
   color: var(--primary-color, #4285f4);
   background: color-mix(in srgb, var(--primary-color) 12%, transparent);
   font-size: 0.62rem;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .connection-switcher-close {
@@ -275,7 +272,7 @@
   border-radius: 0 0 7px 7px;
   color: var(--primary-color, #4285f4);
   font-size: 0.78rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .connection-switcher-tool {
@@ -294,7 +291,7 @@
 .connection-switcher-tool > :first-child {
   min-width: 0;
   font-size: 0.78rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .connection-switcher-tool > :last-child {

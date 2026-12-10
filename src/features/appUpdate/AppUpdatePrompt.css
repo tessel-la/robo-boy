@@ -71,58 +71,40 @@
   height: 17px;
 }
 
-.app-update button {
-  min-height: 32px;
-  padding: 6px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  color: var(--text-color);
-  background: var(--background-color);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+.app-update .ui-action {
+  padding: 0 12px;
 }
 
-.app-update button:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--primary-color) 54%, var(--border-color));
-}
-
-.app-update button.is-primary {
-  border-color: var(--primary-color);
-  color: var(--button-text-color);
-  background: var(--primary-color);
-}
-
-.app-update button.is-primary:hover {
-  filter: brightness(1.06);
-}
-
-.app-update button.is-link {
+.app-update .ui-action.is-link {
   margin-left: auto;
-  padding: 6px 4px;
-  border: 0;
+  padding: 0 4px;
+  border-color: transparent;
   color: var(--text-color-secondary);
-  background: none;
   font-weight: 600;
 }
 
-.app-update button.is-link:hover {
+.app-update .ui-action.is-link:hover:not(:disabled) {
   color: var(--text-color);
 }
 
-.app-update .app-update-icon {
+.app-update-copy {
   flex: 0 0 auto;
-  width: 28px;
-  min-height: 28px;
-  height: 28px;
   display: grid;
   place-items: center;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border-color: transparent;
+  border: 0;
+  border-radius: var(--toolbar-control-radius);
   background: transparent;
+  color: var(--text-color-secondary);
 }
 
-.app-update-icon svg {
+.app-update-copy:hover {
+  color: var(--text-color);
+}
+
+.app-update-copy svg {
   width: 15px;
   height: 15px;
 }
@@ -156,8 +138,6 @@
   margin: 8px 0 4px;
   color: var(--text-color-secondary);
   font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .app-update-notes ul {

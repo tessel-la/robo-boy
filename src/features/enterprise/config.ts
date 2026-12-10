@@ -5,11 +5,11 @@ export const brand: Branding =
   typeof __ROBOBOY_BRANDING__ === 'undefined'
     ? {
         version: 1,
-        name: 'Robo-Boy',
+        name: 'robo-boy',
         logo: '',
         accent: '',
         loginEyebrow: 'Your robotics workspace',
-        loginTitle: 'Sign in to Robo-Boy',
+        loginTitle: 'Sign in to robo-boy',
         loginMessage: 'Use your company account to access your robot workspace.',
         loginSlides: [],
         supportUrl: '',
@@ -18,7 +18,7 @@ export const brand: Branding =
       }
     : __ROBOBOY_BRANDING__;
 
-export const companyBranded = brand.name !== 'Robo-Boy' || Boolean(brand.logo);
+export const companyBranded = brand.name !== 'robo-boy' || Boolean(brand.logo);
 
 export const enterpriseEnabled = () => import.meta.env.VITE_ENTERPRISE_LOGIN === 'true';
 export const managedGateway = () => enterpriseEnabled() || Boolean(import.meta.env.VITE_ENTERPRISE_SERVER_URL);

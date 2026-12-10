@@ -340,7 +340,7 @@ export const parseInstalledPanelRegistry = (
       issues.push({
         code: 'incompatible-panel-api',
         panelId: candidate.id,
-        message: `${candidate.name} requires panel API ${candidate.compatibility.panelApi}; Robo-Boy provides ${panelApiVersion}.`,
+        message: `${candidate.name} requires panel API ${candidate.compatibility.panelApi}; robo-boy provides ${panelApiVersion}.`,
       });
       knownIds.add(candidate.id);
       return;
@@ -350,7 +350,7 @@ export const parseInstalledPanelRegistry = (
       issues.push({
         code: 'incompatible-roboboy',
         panelId: candidate.id,
-        message: `${candidate.name} supports Robo-Boy ${candidate.compatibility.roboboy}; this build is ${hostVersion}.`,
+        message: `${candidate.name} supports robo-boy ${candidate.compatibility.roboboy}; this build is ${hostVersion}.`,
       });
       knownIds.add(candidate.id);
       return;

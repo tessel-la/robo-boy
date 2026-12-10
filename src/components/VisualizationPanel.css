@@ -61,11 +61,6 @@
   white-space: nowrap;
 }
 
-.visualization-menu-panel {
-  width: min(400px, calc(100% - 24px));
-  height: min(680px, calc(100% - 80px));
-}
-
 .settings-popup {
   min-width: 0;
   height: 100%;
@@ -75,65 +70,12 @@
   color: var(--text-color, #212529);
 }
 
-.settings-popup-header {
-  min-height: 66px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 15px;
-  border-bottom: 1px solid var(--border-color, #dee2e6);
-  flex: 0 0 auto;
-}
-
-.settings-popup-kicker,
 .settings-menu-label {
   display: block;
   color: var(--text-color-secondary, var(--text-secondary, #6c757d));
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.settings-popup-heading {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.settings-popup-header h3 {
-  margin: 3px 0 0;
-  overflow: hidden;
-  color: var(--text-color, #212529);
-  font-size: 16px;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.settings-popup .close-button {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-color-secondary, var(--text-secondary, #6c757d));
-  cursor: pointer;
-}
-
-.settings-popup .close-button:hover {
-  background: var(--background-color, #f8f9fa);
-  color: var(--text-color, #212529);
-}
-
-.settings-popup .close-button svg {
-  width: 18px;
-  height: 18px;
 }
 
 .settings-popup-content {
@@ -302,7 +244,7 @@ input[type='number'].scale-field-number {
   background: var(--card-bg, #ffffff);
   color: var(--primary-color, #32cd32);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: right;
 }
 
@@ -390,10 +332,8 @@ input[type='number'].scale-field-number:disabled {
   background: color-mix(in srgb, var(--primary-color, #32cd32) 14%, var(--card-bg, #ffffff));
   color: var(--primary-color, #32cd32);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
-
-
 
 .tf-section-content {
   display: flex;
@@ -499,7 +439,7 @@ input[type='number'].scale-field-number:disabled {
   background: var(--card-bg, #ffffff);
   color: var(--primary-color, #32cd32);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -615,7 +555,7 @@ input[type='number'].scale-field-number:disabled {
   background: color-mix(in srgb, var(--primary-color, #32cd32) 12%, var(--card-bg, #ffffff));
   color: var(--primary-color, #32cd32);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -698,13 +638,8 @@ input[type='number'].scale-field-number:disabled {
   }
 
   .visualization-float-bar .tree-panel-menu-button {
-    height: 34px;
-    min-height: 34px;
-  }
-
-  .settings-popup-header {
-    min-height: 58px;
-    padding: 9px 12px;
+    height: var(--panel-control-size);
+    min-height: var(--panel-control-size);
   }
 
   .fixed-frame-section {

@@ -17,7 +17,7 @@ for (const runtime of ['web', 'desktop'] as const) {
     await page.goto('/');
     if (runtime === 'web') await page.getByRole('button', { name: /Choose another robot/ }).click();
     // A different hostname exercises the web direct-host path as well as desktop.
-    await page.getByRole('textbox', { name: 'Host or IP:' }).fill('localhost');
+    await page.getByRole('textbox', { name: 'Host or IP' }).fill('localhost');
     await page.locator('.connection-ports summary').click();
     await page.getByRole('textbox', { name: 'ROS', exact: true }).fill(port!);
     await page.getByRole('button', { name: 'Connect', exact: true }).click();

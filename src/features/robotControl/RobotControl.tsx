@@ -127,7 +127,7 @@ export function RobotControl({ ros }: { ros: Ros | null }) {
           <span>Robot control</span>
           <button
             type="button"
-            className="robot-control-close"
+            className="ui-close robot-control-close"
             aria-label="Close robot control"
             onClick={() => {
               if (detailsRef.current) detailsRef.current.open = false;

@@ -204,14 +204,14 @@ describe('GlobalAssistant', () => {
   it('keeps the launcher visible and toggles closed with an exit phase', async () => {
     renderOpenAssistant();
     expect(screen.getByTestId('assistant-panel')).toBeInTheDocument();
-    const launcher = screen.getByRole('button', { name: 'Close Robo-Boy assistant' });
+    const launcher = screen.getByRole('button', { name: 'Close robo-boy assistant' });
     expect(launcher).toBeVisible();
     expect(launcher).toHaveAttribute('aria-expanded', 'true');
 
     fireEvent.click(launcher);
     expect(screen.getByTestId('assistant-panel')).toHaveClass('is-closing');
     await waitFor(() => expect(screen.queryByTestId('assistant-panel')).not.toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Open Robo-Boy assistant' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Open robo-boy assistant' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('moves the mobile launcher out of the composer and restores it when the sheet closes', async () => {
@@ -225,7 +225,7 @@ describe('GlobalAssistant', () => {
       const launcher = document.querySelector<HTMLButtonElement>('.assistant-launcher')!;
       expect(launcher).toHaveAttribute('aria-hidden', 'true');
       expect(launcher).toHaveAttribute('tabindex', '-1');
-      expect(screen.queryByRole('button', { name: 'Close Robo-Boy assistant' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Close robo-boy assistant' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Close assistant' })).toBeVisible();
 
       fireEvent.click(screen.getByRole('button', { name: 'Assistant settings' }));
@@ -252,7 +252,7 @@ describe('GlobalAssistant', () => {
   });
 
   it('sends a message, requires no ROS connection for a plain explanation, and renders the response', async () => {
-    sendAssistantChatMock.mockResolvedValue(JSON.stringify({ kind: 'explanation', message: 'Robo-Boy has no connected robot right now.' }));
+    sendAssistantChatMock.mockResolvedValue(JSON.stringify({ kind: 'explanation', message: 'robo-boy has no connected robot right now.' }));
 
     renderOpenAssistant();
 
@@ -261,7 +261,7 @@ describe('GlobalAssistant', () => {
     fireEvent.change(textarea, { target: { value: 'Why can I not see a camera feed?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    await waitFor(() => expect(screen.getByText('Robo-Boy has no connected robot right now.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('robo-boy has no connected robot right now.')).toBeInTheDocument());
     expect(sendAssistantChatMock).toHaveBeenCalledOnce();
     const request = sendAssistantChatMock.mock.calls[0][0];
     expect(request.messages[request.messages.length - 1]).toMatchObject({ role: 'user', content: 'Why can I not see a camera feed?' });
@@ -534,7 +534,7 @@ describe('GlobalAssistant', () => {
     await waitFor(() => expect(screen.queryByTestId('assistant-panel')).not.toBeInTheDocument());
     expect(signal.aborted).toBe(false);
     await act(async () => finish('Inspection completed while the panel was hidden.'));
-    fireEvent.click(screen.getByLabelText('Open Robo-Boy assistant'));
+    fireEvent.click(screen.getByLabelText('Open robo-boy assistant'));
     expect(await screen.findByText('Inspection completed while the panel was hidden.')).toBeVisible();
     expect(screen.getByText('Thinking')).toBeInTheDocument();
   });

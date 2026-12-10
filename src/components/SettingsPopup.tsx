@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import TreePanelMenuHeader from '../features/treePanel/components/TreePanelMenuHeader';
 import { FiArrowLeft, FiPlus, FiSettings, FiTrash2, FiX, FiInfo } from 'react-icons/fi';
 
 import { getTopicsForVisualizationType, isTopicVisualizationType } from '../utils/visualizationTopics';
@@ -104,23 +105,14 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({
     isTopicVisualizationType(vizType) ? getTopicsForVisualizationType(vizType, allTopics) : [];
 
   const detailHeader = (kicker: string, title: string) => (
-    <header className="settings-popup-header">
-      <button
-        type="button"
-        onClick={() => setView({ kind: 'main' })}
-        className="close-button"
-        aria-label="Back to 3D view settings"
-      >
-        <FiArrowLeft aria-hidden="true" />
-      </button>
-      <div className="settings-popup-heading">
-        <span className="settings-popup-kicker">{kicker}</span>
-        <h3 title={title}>{title}</h3>
-      </div>
-      <button type="button" onClick={onClose} className="close-button" aria-label="Close settings">
-        <FiX aria-hidden="true" />
-      </button>
-    </header>
+    <TreePanelMenuHeader
+      kicker={kicker}
+      title={title}
+      onBack={() => setView({ kind: 'main' })}
+      backLabel="Back to 3D view settings"
+      onClose={onClose}
+      closeLabel="Close settings"
+    />
   );
 
   const layer = view.kind === 'layer' ? activeVisualizations.find(viz => viz.id === view.id) : undefined;
@@ -240,20 +232,12 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({
 
   return (
     <div className="settings-popup panel-settings">
-      <header className="settings-popup-header">
-        <div className="settings-popup-heading">
-          <span className="settings-popup-kicker">Panel controls</span>
-          <h3>3D View</h3>
-        </div>
-        <button type="button" onClick={onClose} className="close-button" aria-label="Close settings">
-          <FiX aria-hidden="true" />
-        </button>
-      </header>
+      <TreePanelMenuHeader title="3D view" onClose={onClose} closeLabel="Close settings" />
 
       <div className="settings-popup-content">
         <section className="settings-menu-section fixed-frame-section">
           <label className="settings-menu-label" htmlFor="fixed-frame-select">
-            Fixed Frame:
+            Fixed frame
           </label>
           <div className="settings-select-wrap">
             <select

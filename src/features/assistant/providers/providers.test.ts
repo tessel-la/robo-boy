@@ -159,7 +159,7 @@ describe('sendAssistantChat', () => {
 
     const result = await sendAssistantChat({
       settings: settingsFor('anthropic'),
-      systemPrompt: 'Robo-Boy persona.',
+      systemPrompt: 'robo-boy persona.',
       messages: [{ role: 'user', content: 'hello' }],
     });
 
@@ -170,7 +170,7 @@ describe('sendAssistantChat', () => {
     expect(init.headers['anthropic-dangerous-direct-browser-access']).toBe('true');
     expect(init.headers['anthropic-version']).toBeTruthy();
     const body = JSON.parse(init.body);
-    expect(body.system).toBe('Robo-Boy persona.');
+    expect(body.system).toBe('robo-boy persona.');
     expect(body.messages).toEqual([{ role: 'user', content: 'hello' }]);
   });
 

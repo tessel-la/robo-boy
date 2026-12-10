@@ -54,7 +54,7 @@ const PhysicalGamepadSettings: React.FC<Props> = ({
 
   return (
     <div className="physical-gamepad-settings">
-      <h4>Physical Controller</h4>
+      <h4>Physical controller</h4>
       <div className="settings-row">
         <div className="setting-group">
           <label htmlFor="physical-gamepad-profile">Button labels and layout</label>

@@ -10,7 +10,7 @@ export function requireSecureStorage(): void {
     (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
   ) {
     throw new Error(
-      'Credential storage needs an OS credential store. Unlock or enable your system keyring and restart Robo-Boy.'
+      'Credential storage needs an OS credential store. Unlock or enable your system keyring and restart robo-boy.'
     );
   }
 }
@@ -27,7 +27,7 @@ export async function readEncryptedJson(directory: string, filename: string): Pr
   try {
     return JSON.parse(safeStorage.decryptString(encrypted));
   } catch {
-    throw new Error('Cannot unlock the saved assistant credentials. Unlock your system keyring and restart Robo-Boy.');
+    throw new Error('Cannot unlock the saved assistant credentials. Unlock your system keyring and restart robo-boy.');
   }
 }
 
