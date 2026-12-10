@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.22.0-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.21.1-alpha...robo-boy-v0.22.0-alpha) (2026-12-10)
+
+
+### Features
+
+* **electron:** let company packages update from their own signed feed ([#268](https://github.com/tessel-la/robo-boy/issues/268)) ([1b466b3](https://github.com/tessel-la/robo-boy/commit/1b466b3f1d8415a321672eb08aa0fbb1976aef41))
+* promote dev to main ([5d3a8d9](https://github.com/tessel-la/robo-boy/commit/5d3a8d9bbeb6d057f89d135972f02ba0d19378c9))
+
+
+### Bug Fixes
+
+* **deps:** patch npm and cargo security advisories ([#264](https://github.com/tessel-la/robo-boy/issues/264)) ([79a7d1a](https://github.com/tessel-la/robo-boy/commit/79a7d1ab49b48198f6a52756297f101e06f26052))
+* **electron:** offer updates in the official desktop packages ([#265](https://github.com/tessel-la/robo-boy/issues/265)) ([7f143e4](https://github.com/tessel-la/robo-boy/commit/7f143e40f1792cb97d275f0b59142fb6718e9bc1))
+* give dialogs and panel menus one set of controls and sentence-case their labels ([#267](https://github.com/tessel-la/robo-boy/issues/267)) ([c6d248f](https://github.com/tessel-la/robo-boy/commit/c6d248fb3fd6eec425f87cde3d7d54ba6d1ea66a))
+* keep node canvases from scrolling out from under their pan and zoom ([#269](https://github.com/tessel-la/robo-boy/issues/269)) ([335bb40](https://github.com/tessel-la/robo-boy/commit/335bb4053af4e471d982e4275eb4ee4099565bfb))
+* make the ui consistent and theme-driven, in the tessel·la language ([#266](https://github.com/tessel-la/robo-boy/issues/266)) ([a54453b](https://github.com/tessel-la/robo-boy/commit/a54453b0ba74deec081e85287550a1bceb8d3c6b))
+
 ## [0.21.1-alpha](https://github.com/tessel-la/robo-boy/compare/robo-boy-v0.21.0-alpha...robo-boy-v0.21.1-alpha) (2026-11-16)
 
 
