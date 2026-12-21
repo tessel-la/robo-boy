@@ -89,6 +89,21 @@ Request IDs, session IDs, monotonic sequences and host boot IDs keep state
 synchronized. The host serializes mutations and rejects replacement during a
 run, stale sessions and unsafe XML. See [the design](design.md) for the schema.
 
+Native runs reserve the gateway's robot control until both the tree and its
+ROS action goals finish. **Release control** and the robot-side control switch
+request a native halt and wait for terminal action results before another
+session can take control. Closing the browser preserves the run; another session
+can manage that run to stop it, but cannot send unrelated robot commands while
+it finishes. Lost action acknowledgements or an executor restart with unfinished
+work retain the recovery block.
+
+Upgrade the control gateway and native executor together. Native protocol-v2
+events include `activeWork`, the count of ROS goals without a confirmed terminal
+result. The gateway rejects native mutations until it receives compatible host
+status and reserves each accepted command before forwarding it. Custom native
+hosts must publish this field on every event. Older executors remain observable,
+but cannot accept new mutations through the updated gateway.
+
 ## XML semantics and nodes
 
 Native factories/parsers are authoritative for registered nodes, ports and

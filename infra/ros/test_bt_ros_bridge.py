@@ -48,6 +48,36 @@ class RosBridgeTests(unittest.TestCase):
         client = self.bridge.records[id]['client']
         self.bridge.poll()
         return client
+    def test_cancellation_reserves_work_until_terminal_result(self):
+        client = self.start()
+        handle = Handle()
+        client.acceptance.set_result(handle)
+        self.assertEqual(self.bridge.active_work, 1)
+        self.bridge.cancel_all()
+        self.bridge.poll()
+        self.assertEqual(self.bridge.active_work, 1)
+        handle.result.set_result(SimpleNamespace(status=5, result={}))
+        self.assertEqual(self.bridge.active_work, 0)
+        self.bridge.poll()
+        self.assertTrue(client.destroyed)
+
+    def test_transport_failure_cannot_claim_physical_completion(self):
+        client = self.start()
+        client.acceptance.set_exception(RuntimeError('Lost acceptance'))
+        self.assertEqual(self.bridge.active_work, 1)
+        self.assertFalse(self.bridge.poll()[0]['success'])
+        self.bridge.cancel_all()
+        self.assertEqual(self.bridge.active_work, 1)
+
+    def test_unknown_result_status_keeps_the_control_reservation(self):
+        client = self.start()
+        handle = Handle()
+        client.acceptance.set_result(handle)
+        handle.result.set_result(SimpleNamespace(status=0, result={}))
+        self.assertFalse(self.bridge.poll()[0]['success'])
+        self.bridge.cancel_all()
+        self.assertEqual(self.bridge.active_work, 1)
+
     def test_cancel_before_acceptance_cancels_late_goal(self):
         client = self.start()
         self.bridge.cancel('invocation')

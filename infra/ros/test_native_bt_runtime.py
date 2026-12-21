@@ -17,6 +17,7 @@ def xml(runtime, body, extra=''):
 
 
 class NullBridge:
+    active_work = 0
     def __init__(self):
         self.cancelled = 0
         self.actions = []

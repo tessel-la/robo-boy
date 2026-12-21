@@ -102,7 +102,7 @@ class RuntimeManager:
     def emit(self, type='snapshot', **fields):
         self.sequence += 1
         event = {'protocolVersion': 2, 'hostId': self.host_id, 'sequence': self.sequence,
-                 'type': type, **fields}
+                 'type': type, 'activeWork': self.bridge.active_work, **fields}
         if self.session and type != 'observation':
             event['session'] = copy.deepcopy(self.session)
             if type != 'response':

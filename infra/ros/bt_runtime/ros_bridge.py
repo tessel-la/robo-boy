@@ -20,6 +20,11 @@ class RosActionBridge:
         self.events = queue.SimpleQueue()
         self.feedback = {}
 
+    @property
+    def active_work(self):
+        with self.lock:
+            return sum(not record['terminal'] for record in self.records.values())
+
     def emit(self, event):
         with self.lock:
             if event['type'] == 'feedback':
@@ -61,15 +66,25 @@ class RosActionBridge:
                     handle.cancel_goal_async()
                 handle.get_result_async().add_done_callback(lambda f: self._result(record, f))
         except Exception as exc:
-            self._finish(record, False, message=str(exc))
+            self._uncertain(record, str(exc))
 
     def _result(self, record, future):
         try:
             result = future.result()
+            if result.status not in (4, 5, 6):
+                self._uncertain(record, f'Unconfirmed ROS action status {result.status}')
+                return
             self._finish(record, result.status == 4, result=message_to_ordereddict(result.result),
                          message=f'ROS action status {result.status}', rosStatus=result.status)
         except Exception as exc:
-            self._finish(record, False, message=str(exc))
+            self._uncertain(record, str(exc))
+
+    def _uncertain(self, record, message):
+        # A transport exception cannot prove that the robot finished. Report
+        # failure to the tree while retaining the goal's control reservation.
+        if not record['cancelled']:
+            self.emit({'type': 'result', 'id': record['id'], 'success': False,
+                       'error': message, 'message': message})
 
     def _finish(self, record, success, **fields):
         with self.lock:

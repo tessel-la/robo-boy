@@ -25,6 +25,7 @@ BT_COMMAND = '/robo_boy/behavior_tree/command'
 BT_STATUS = '/robo_boy/behavior_tree/status'
 # The native BehaviorTree.CPP and py_trees runtimes; observers may read their state and watched trees.
 NATIVE_BT_COMMAND = '/robo_boy/bt/command'
+NATIVE_BT_EVENTS = '/robo_boy/bt/events'
 LEASE_SECONDS = 10
 IDLE_SECONDS = 120
 REQUEST_SECONDS = 60
@@ -116,6 +117,14 @@ class Authority:
         self.runner_seen = 0
         self.runner_waiting = None
         self.runner_send = None
+        self.native_ready = False
+        self.native_seen = 0
+        self.native_host = None
+        self.native_sequence = -1
+        self.native_session = None
+        self.native_busy = False
+        self.native_pending = {}
+        self.native_used = set()
         self.external_lock = external_lock
         self.external_controller = None
         self.external_sequence = -1
@@ -123,6 +132,18 @@ class Authority:
         self.external_allowed = False
         self.external_reason = ''
         self.retired_external_controllers = set()
+
+    @property
+    def work_busy(self):
+        return self.runner_busy or self.native_busy
+
+    @property
+    def work_waiting(self):
+        return self.runner_waiting or bool(self.native_pending)
+
+    @property
+    def ready(self):
+        return self.runner_ready and (self.native_host is None or self.native_ready)
 
     def external_status(self):
         ready = self.external_seen is not None and self.clock() - self.external_seen < LEASE_SECONDS
@@ -174,7 +195,7 @@ class Authority:
         self.clear_requests(reason)
         if self.owner and not self.draining:
             self.release(reason, stop_persistent=True)
-        elif self.runner_busy or self.runner_waiting or (not self.locking_enabled and
+        elif self.work_busy or self.work_waiting or (not self.locking_enabled and
                 (self.pending or any(client['wrote_topics'] for client in self.clients.values()))):
             self.release(reason, stop_persistent=True)
 
@@ -198,7 +219,7 @@ class Authority:
             self.marked = True
 
     def clean_if_safe(self):
-        if not self.pending and not self.runner_busy and not self.runner_waiting and not self.fault:
+        if not self.pending and not self.work_busy and not self.work_waiting and not self.fault:
             if self.marker:
                 self.marker.unlink(missing_ok=True)
                 self.marked = False
@@ -248,13 +269,13 @@ class Authority:
         return client_id
 
     def snapshot(self, client_id, error=''):
-        busy = len(self.pending) + int(self.runner_busy or bool(self.runner_waiting))
+        busy = len(self.pending) + int(self.work_busy or bool(self.work_waiting))
         return dict(version=1, backend=self.backend, selfId=client_id, owner=self.owner,
                     enabled=self.locking_enabled, idleMs=self.idle_seconds * 1000,
                     ownerLabel=self.clients.get(self.owner, {}).get('label', self.owner_label) if self.owner else None,
                     token=self.token if self.owner == client_id and not self.draining and not self.fault else None,
                     state='blocked' if self.fault else 'draining' if self.draining or (self.locking_enabled and busy and not self.owner) else 'owned' if self.owner else 'available',
-                    ready=self.runner_ready, pending=busy, adoptable=self.adoptable(), managing=self.managing, leaseMs=LEASE_SECONDS * 1000,
+                    ready=self.ready, pending=busy, adoptable=self.adoptable(), managing=self.managing, leaseMs=LEASE_SECONDS * 1000,
                     reason=self.fault or self.reason or ('Persistent robot work reserves control.' if self.locking_enabled and busy and not self.owner else ''), error=error,
                     requests=[dict(id=key, clientId=value['client'], label=self.clients[value['client']]['label'])
                               for key, value in self.control_requests.items()] if client_id == self.owner and self.token and not self.fault else [],
@@ -323,10 +344,13 @@ class Authority:
         if self.stop_persistent and (self.runner_busy or self.runner_waiting) and self.runner_send:
             self.runner_send(dict(op='publish', topic=BT_COMMAND, msg=dict(data=json.dumps(dict(
                 protocolVersion=1, command='stop', sessionId=self.runner_waiting or self.runner_session)))))
+        if self.stop_persistent and self.native_busy and self.native_session and self.runner_send:
+            self.runner_send(dict(op='publish', topic=NATIVE_BT_COMMAND, msg=dict(data=json.dumps(dict(
+                protocolVersion=2, requestId=str(uuid.uuid4()), command='stop', sessionId=self.native_session)))))
 
     def adoptable(self):
-        return bool(self.locking_enabled and not self.fault and self.runner_ready and not self.pending and not self.runner_waiting
-                    and self.runner_busy and (self.draining or not self.owner))
+        return bool(self.locking_enabled and not self.fault and self.ready and not self.pending and not self.work_waiting
+                    and self.work_busy and (self.draining or not self.owner))
 
     def disconnect(self, client_id):
         client = self.clients.get(client_id)
@@ -358,7 +382,7 @@ class Authority:
             if self.owner == client_id:
                 self.owner_label = label.strip()
         elif action == 'request':
-            if self.fault or not self.runner_ready:
+            if self.fault or not self.ready:
                 raise ValueError(self.fault or 'Waiting for behavior-tree runner status.')
             if self.draining or not self.token or not self.owner or self.owner == client_id:
                 raise ValueError('Control is not held by another active session.')
@@ -373,11 +397,11 @@ class Authority:
                 raise ValueError('This request is no longer pending.')
             self.finish_request(previous['id'], 'cancelled', 'Control request cancelled.')
         elif action == 'acquire':
-            if self.fault or not self.runner_ready:
+            if self.fault or not self.ready:
                 raise ValueError(self.fault or 'Waiting for behavior-tree runner status.')
             if self.draining or (self.owner and self.owner != client_id):
                 raise ValueError('Control is held by another session or robot work is still finishing.')
-            if not self.owner and (self.pending or self.runner_busy or self.runner_waiting):
+            if not self.owner and (self.pending or self.work_busy or self.work_waiting):
                 raise ValueError('Robot work is still running.')
             if not self.owner:
                 self.grant(client_id)
@@ -411,11 +435,11 @@ class Authority:
                     target = request['client']
                 else:
                     target = message.get('target')
-                if self.fault or not self.runner_ready:
+                if self.fault or not self.ready:
                     raise ValueError(self.fault or 'Waiting for behavior-tree runner status.')
                 if not isinstance(target, str) or target == client_id or not self.clients.get(target, {}).get('connected'):
                     raise ValueError('Select another connected session.')
-                if self.pending or self.runner_busy or self.runner_waiting:
+                if self.pending or self.work_busy or self.work_waiting:
                     raise ValueError('Finish or stop running work before transferring control.')
                 if action == 'approve':
                     self.finish_request(request_id, 'accepted', 'Request accepted; waiting for safe handover.')
@@ -471,7 +495,7 @@ class Authority:
             if op in ('subscribe', 'unsubscribe', 'advertise', 'unadvertise', 'publish'):
                 if not canonical_name(message.get('topic')):
                     raise ValueError('Topics must use absolute canonical ROS names.')
-                if message['topic'] in (STATUS_TOPIC, BT_STATUS) and op not in ('subscribe', 'unsubscribe'):
+                if message['topic'] in (STATUS_TOPIC, BT_STATUS, NATIVE_BT_EVENTS) and op not in ('subscribe', 'unsubscribe'):
                     raise ValueError('This status topic is read-only.')
                 if message['topic'].startswith(EXTERNAL_PREFIX) and op not in ('subscribe', 'unsubscribe'):
                     raise ValueError('Robot-side control policy can only be changed through native ROS.')
@@ -497,14 +521,16 @@ class Authority:
             if message.get('latch'):
                 raise ValueError('Latched command publishers are disabled to prevent replay after handover.')
             if not read:
-                if self.fault or not self.runner_ready:
+                if self.fault or not self.ready:
                     raise ValueError(self.fault or 'Waiting for behavior-tree runner status.')
                 self.require_external_control()
                 if self.draining:
                     raise ValueError('Robot work is still finishing.')
                 if self.locking_enabled and (self.owner != client_id or not self.token or message.get('controlToken') != self.token):
                     raise ValueError('Read-only session: request control before sending robot commands.')
-                if self.managing and not (op == 'publish' and message.get('topic') == BT_COMMAND and command.get('command') in ('stop', 'pause', 'resume')):
+                if self.managing and not (op == 'publish' and (
+                        (message.get('topic') == BT_COMMAND and command.get('command') in ('stop', 'pause', 'resume')) or
+                        (message.get('topic') == NATIVE_BT_COMMAND and command.get('command') in ('stop', 'cancel')))):
                     raise ValueError('Managing a persistent tree: stop or finish it before sending other commands.')
                 mutating = True
                 if op == 'cancel_action_goal':
@@ -525,6 +551,19 @@ class Authority:
                     message.pop('fragment_size', None)
                     self.dirty()
                     self.pending[(client_id, request_id)] = message
+                if op == 'publish' and message.get('topic') == NATIVE_BT_COMMAND:
+                    request_id = command.get('requestId')
+                    if (command.get('protocolVersion') != 2 or command.get('command') not in
+                            ('validate', 'load', 'start', 'stop', 'cancel', 'reset', 'set_enabled')):
+                        raise ValueError('Invalid native behavior-tree command.')
+                    if not self.native_ready:
+                        raise ValueError('Waiting for native behavior-tree runner status.')
+                    if (not isinstance(request_id, str) or not 1 <= len(request_id) <= 128 or
+                            request_id in self.native_used or len(self.native_used) >= 100000 or len(self.native_pending) >= 128):
+                        raise ValueError('Native commands require a new request id and available capacity.')
+                    self.dirty()
+                    self.native_used.add(request_id)
+                    self.native_pending[request_id] = command
                 if op == 'publish' and message.get('topic') == BT_COMMAND:
                     if command.get('protocolVersion') != 1 or command.get('command') not in ('start', 'stop', 'pause', 'resume'):
                         raise ValueError('Invalid behavior-tree command.')
@@ -532,7 +571,7 @@ class Authority:
                         session = command.get('sessionId')
                         if not isinstance(session, str) or not 1 <= len(session) <= 128 or session in self.runner_sessions or session == self.runner_session or not isinstance(command.get('tree'), dict) or not isinstance(command['tree'].get('nodes'), list):
                             raise ValueError('A valid tree and session id are required.')
-                        if self.runner_busy or self.runner_waiting:
+                        if self.work_busy or self.work_waiting:
                             raise ValueError('A persistent behavior tree is already running.')
                         self.dirty()
                         self.runner_sessions.add(session)
@@ -565,10 +604,13 @@ class Authority:
         if self.runner_ready and now - self.runner_seen >= LEASE_SECONDS:
             self.runner_ready = False
             self.reason = 'Waiting for behavior-tree runner status.'
+        if self.native_ready and now - self.native_seen >= LEASE_SECONDS:
+            self.native_ready = False
+            self.reason = 'Waiting for native behavior-tree runner status.'
         if self.owner and not self.draining:
             if now >= self.expires:
                 self.release('Control heartbeat expired.')
-            elif self.idle_seconds > 0 and now - self.activity >= self.idle_seconds and not self.pending and not self.runner_busy and not self.runner_waiting:
+            elif self.idle_seconds > 0 and now - self.activity >= self.idle_seconds and not self.pending and not self.work_busy and not self.work_waiting:
                 self.release('Control released after inactivity.')
 
     def upstream(self, client_id, message):
@@ -607,11 +649,48 @@ class Authority:
         self.runner_busy = status['state'] != 'idle' or status['activeWork'] > 0
         if self.runner_busy:
             self.dirty()
-        elif not self.runner_waiting and self.managing:
+        elif not self.work_busy and not self.work_waiting and self.managing:
             self.managing = False
             self.reason = ''
         if self.runner_waiting == self.runner_session:
             self.runner_waiting = None
+        self.clean_if_safe()
+        self.broadcast()
+
+    def native_status(self, event):
+        if (not isinstance(event, dict) or event.get('protocolVersion') != 2 or
+                event.get('type') not in ('snapshot', 'response', 'log') or
+                not isinstance(event.get('hostId'), str) or not event['hostId'] or
+                type(event.get('sequence')) is not int or event['sequence'] < 0 or
+                type(event.get('activeWork')) is not int or event['activeWork'] < 0):
+            return
+        was_busy = self.native_busy
+        session = event.get('session')
+        if session is not None and (not isinstance(session, dict) or not isinstance(session.get('id'), str) or
+                session.get('state') not in ('loaded', 'running', 'completed', 'stopped', 'cancelled', 'error')):
+            return
+        if self.native_host == event['hostId'] and event['sequence'] <= self.native_sequence:
+            return
+        if self.native_host and self.native_host != event['hostId'] and (self.native_busy or self.native_pending):
+            self.fault = 'Native behavior-tree runner restarted with unconfirmed work; operator recovery required.'
+            self.dirty()
+        self.native_host, self.native_sequence = event['hostId'], event['sequence']
+        self.native_ready, self.native_seen = True, self.clock()
+        if event.get('type') == 'response':
+            self.native_pending.pop(event.get('requestId'), None)
+        # Only managed snapshots establish readiness or retire reservations;
+        # external observations omit the managed session and are ignored above.
+        self.native_session = session['id'] if session else None
+        self.native_busy = bool(session and session['state'] == 'running') or event['activeWork'] > 0
+        if self.native_busy or self.native_pending:
+            self.dirty()
+        if self.reason == 'Waiting for native behavior-tree runner status.':
+            self.reason = ''
+        if not self.work_busy and not self.work_waiting and self.managing:
+            self.managing = False
+            self.reason = ''
+        if self.draining and self.native_busy and not was_busy:
+            self.cancel_work()
         self.clean_if_safe()
         self.broadcast()
 
@@ -766,6 +845,10 @@ async def monitor_runner(authority, url):
             await socket.write_message(json.dumps(dict(op='subscribe', topic=BT_STATUS, type='std_msgs/msg/String')))
             await socket.write_message(json.dumps(dict(op='advertise', topic=BT_COMMAND, type='std_msgs/msg/String')))
             await socket.write_message(json.dumps(dict(op='publish', topic=BT_COMMAND, msg=dict(data=json.dumps(dict(protocolVersion=1, command='status'))))))
+            await socket.write_message(json.dumps(dict(op='subscribe', topic=NATIVE_BT_EVENTS, type='std_msgs/msg/String')))
+            await socket.write_message(json.dumps(dict(op='advertise', topic=NATIVE_BT_COMMAND, type='std_msgs/msg/String')))
+            await socket.write_message(json.dumps(dict(op='publish', topic=NATIVE_BT_COMMAND, msg=dict(data=json.dumps(dict(
+                protocolVersion=2, requestId=str(uuid.uuid4()), command='status'))))))
             if authority.external_lock:
                 await socket.write_message(json.dumps(dict(op='subscribe', topic=EXTERNAL_STATE, type='std_msgs/msg/String')))
             while True:
@@ -775,6 +858,8 @@ async def monitor_runner(authority, url):
                 message = json.loads(raw)
                 if message.get('op') == 'publish' and message.get('topic') == BT_STATUS:
                     authority.runner_status(topic_command(message))
+                elif message.get('op') == 'publish' and message.get('topic') == NATIVE_BT_EVENTS:
+                    authority.native_status(topic_command(message))
                 elif authority.external_lock and message.get('op') == 'publish':
                     if message.get('topic') == EXTERNAL_STATE:
                         authority.external_state(topic_command(message))
@@ -782,6 +867,7 @@ async def monitor_runner(authority, url):
             pass
         finally:
             authority.runner_ready = False
+            authority.native_ready = False
             authority.runner_send = None
             if authority.external_lock:
                 authority.external_lost()
