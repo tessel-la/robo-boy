@@ -127,20 +127,19 @@ int main() {
   auto snapshot = [&]() {
     Json nodes = Json::array();
     if (tree) {
+      // Children point to their parents; the visitor keeps native subtree instances and their IDs.
+      std::unordered_map<const BT::TreeNode*, std::string> parents;
+      BT::applyRecursiveVisitor(tree->rootNode(), [&](BT::TreeNode* parent) {
+        if (auto control = dynamic_cast<BT::ControlNode*>(parent)) for(auto child:control->children()) parents[child] = id(*parent);
+        else if(auto decorator = dynamic_cast<BT::DecoratorNode*>(parent)) parents[decorator->child()] = id(*parent);
+      });
       BT::applyRecursiveVisitor(tree->rootNode(), [&](BT::TreeNode* node) {
         Json ports = Json::object();
         for(const auto& port : static_cast<const BT::TreeNode*>(node)->config().input_ports) ports[port.first] = port.second;
         for(const auto& port : static_cast<const BT::TreeNode*>(node)->config().output_ports) ports[port.first] = port.second;
-        nodes.push_back({{"id",id(*node)}, {"parentId",nullptr}, {"label",node->name()},
+        const auto parent = parents.find(node);
+        nodes.push_back({{"id",id(*node)}, {"parentId",parent == parents.end() ? Json(nullptr) : Json(parent->second)}, {"label",node->name()},
           {"type",node->registrationName()}, {"status",normalized(node->status())}, {"nativeStatus",native(node->status())}, {"feedback",""}, {"ports",ports}});
-      });
-      // Visitor topology retains native subtree instances and their IDs.
-      BT::applyRecursiveVisitor(tree->rootNode(), [&](BT::TreeNode* parent) {
-        auto assign = [&](BT::TreeNode* child) {
-          for(auto& node : nodes) if(node["id"] == id(*child)) node["parentId"] = id(*parent);
-        };
-        if (auto control = dynamic_cast<BT::ControlNode*>(parent)) for(auto child:control->children()) assign(child);
-        else if(auto decorator = dynamic_cast<BT::DecoratorNode*>(parent)) assign(decorator->child());
       });
     }
     Json observed;
