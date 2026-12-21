@@ -1,0 +1,55 @@
+--- a/internal/services.py
++++ b/internal/services.py
+@@ -55,7 +55,11 @@
+     from rosbridge_library.internal.type_support import ROSMessage
+ 
+ 
+-class InvalidServiceException(Exception):
++class ServiceNotStarted(Exception):
++    """The request was never sent to a service."""
++
++
++class InvalidServiceException(ServiceNotStarted):
+     def __init__(self, service_name: str) -> None:
+         Exception.__init__(self, f"Service {service_name} does not exist")
+ 
+@@ -160,11 +164,14 @@
+         node_handle.get_logger().warning(f"More than one service type detected: {service_types}")
+     service_type = service_types[0]
+ 
+-    service_class = get_service_class(service_type)
+-    inst = get_service_request_instance(service_type)
+-
+-    # Populate the instance with the provided args
+-    args_to_service_request_instance(inst, args)
++    try:
++        service_class = get_service_class(service_type)
++        inst = get_service_request_instance(service_type)
++
++        # Populate the instance with the provided args
++        args_to_service_request_instance(inst, args)
++    except Exception as exc:
++        raise ServiceNotStarted(str(exc)) from exc
+ 
+     # Create the client on the executor thread; concurrent client creation /
+     # destruction from worker threads races with the executor's wait-set
+--- a/capabilities/call_service.py
++++ b/capabilities/call_service.py
+@@ -38,7 +38,7 @@
+ from typing import TYPE_CHECKING, Any
+ 
+ from rosbridge_library.capability import Capability
+-from rosbridge_library.internal.services import ServiceCaller
++from rosbridge_library.internal.services import ServiceCaller, ServiceNotStarted
+ 
+ if TYPE_CHECKING:
+     from rosbridge_library.protocol import Protocol
+@@ -158,6 +158,8 @@
+             "values": str(exc),
+             "result": False,
+         }
++        if isinstance(exc, ServiceNotStarted):
++            outgoing_message["roboboyWorkOutcome"] = "not_started"
+         if cid is not None:
+             outgoing_message["id"] = cid
+         self.protocol.send(outgoing_message)

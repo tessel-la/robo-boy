@@ -204,13 +204,16 @@ The configured inactivity timeout is **not a guaranteed minimum control duration
 | --- | --- |
 | Explicit release | Fence the old token immediately; cancel tracked actions and stop the persistent tree; drain outstanding work. |
 | Owner closes, crashes, or loses the network | Fence the lease on close or expiry. Retry cancellation of browser-owned actions. Preserve explicitly persistent trees. |
-| No outstanding work | Recover automatically. Topic publishers first pass a same-socket rosapi response barrier so buffered commands leave rosbridge before handover. |
+| No outstanding work | Recover automatically. Topic publishers first pass a same-socket rosapi response barrier so buffered commands leave rosbridge before handover. Any answer passes it, including a failure, because rosbridge handles one socket in order. A closed socket passes it too, because rosbridge discards that socket's queue. |
 | Service already running | Services cannot be cancelled generically. Keep the reservation until a successful transport response confirms completion. |
+| Service slower than 5 seconds | Tell the session that the call timed out, or wait for the call's own positive `timeout` (`0` waits without a limit). Keep listening for up to an hour and release when the real reply arrives. That late reply is not sent to the session. |
 | Action already running | Feedback and cancellation acknowledgements do not release it. Wait for terminal ROS goal status 4, 5, or 6. Retry cancellation because the goal may still be registering. |
-| Action never started | The private rosbridge confirms a pre-submission failure or explicit goal rejection. Clear that request and its recovery journal automatically once no other work remains. |
-| Action/service reports an uncertain transport failure | Keep its reservation. rosbridge's generic failure response, including its service timeout, does not establish that the robot stopped. |
+| Service or action never started | The private rosbridge confirms a pre-submission failure or explicit goal rejection. Clear that request and its recovery journal automatically once no other work remains. |
+| Action server restarts while its goal is tracked | The new server answers a cancellation with "unknown goal". It accepted that goal before, so the old process is gone: release the reservation. Any other cancellation answer keeps it. |
+| Action/service reports an uncertain transport failure | Keep its reservation. rosbridge's generic failure response does not establish that the robot stopped. |
 | Runner status missing or more than 10 seconds old | Block acquisition and new mutations; continue subscriptions and discovery. |
-| Upstream lost with pending work, runner restarts with work, or gateway restarts with an unconfirmed-work journal | Fail closed; require operator recovery after verifying the robot is stopped. |
+| Upstream lost with an accepted action goal, or gateway restarts with one in its journal | Block control and [ask the action server about the goal](#checking-goals-after-a-restart) every 2 seconds. Release when it confirms the end. |
+| Upstream lost or gateway restarts with any other unfinished work, or runner restarts with work | Fail closed until a person [clears the unfinished work](#operator-recovery-from-uncertainty). |
 
 Read-only forwarding failures retire the affected connection without fencing another session's control. Losing the owner's transport still releases its lease. A failed command write, lost transport with outstanding work, or a recovery-journal failure retains the robot-wide recovery fence because completion is uncertain. Action-cancellation write failures remain fenced and do not escape the recovery loop.
 
@@ -218,7 +221,18 @@ A disconnected session's upstream socket stays alive while a tracked request is 
 
 Release, disconnect, and heartbeat expiry clear the owner and token immediately. Outstanding work reserves the endpoint independently of session ownership. A disconnected session is no longer shown as the controller while that reservation drains; a persistent tree can still be adopted through **Manage running tree**.
 
-The ROS image patches rosbridge to add `roboboyWorkOutcome: "not_started"` to failed action results only when no goal was submitted or the server explicitly rejected it. Missing action packages, invalid goal fields, and unavailable action servers therefore do not leave permanent reservations. The gateway checks the original request, action name, failed result, and unknown status before accepting this private response. Generic failures after submission and service timeouts retain the safety fence. An older, unpatched rosbridge remains conservative and cannot clear these failed-action reservations automatically. Rebuild the ROS stack to install both changes; the image build fails if the patch no longer matches upstream.
+The ROS image patches rosbridge to add `roboboyWorkOutcome: "not_started"` to failed service responses and action results only when nothing was submitted or the action server explicitly rejected the goal. Missing packages, invalid fields, and unavailable servers therefore do not leave permanent reservations. The gateway checks the original request, its service or action name, the failed result, and (for actions) the unknown status before accepting this private response. Generic failures after submission retain the safety fence. The gateway refuses a goal without `action_type`, because rosbridge never answers one. The patch also bounds each cancellation attempt, so retries for a dead action server do not pile up threads. It also reports the ROS ID of each accepted goal to the gateway (`action_accepted`, never sent to sessions) and `roboboyWorkOutcome: "goal_unknown"` when a restarted action server no longer knows a goal. An older, unpatched rosbridge remains conservative and cannot release these reservations automatically. Rebuild the ROS stack to install the patches and the gateway together; the image build fails if a patch no longer matches upstream.
+
+### Checking goals after a restart
+
+The recovery journal lists each unfinished item: its kind, name, session, start time, and, for an accepted action goal, its ROS goal ID. After a restart or a lost ROS connection, the gateway asks each goal's action server to cancel it by that ID, over its private connection. The goal is over when the server:
+
+- reports it as succeeded, canceled, or aborted on the action's status topic; or
+- answers that it doesn't know the goal, because it finished earlier or the server restarted.
+
+"Accepted", "rejected", and "already terminated" don't end the wait. ROS 2 servers also answer "already terminated" while a goal is still canceling. No answer doesn't end it either: a server that is gone says nothing about the robot.
+
+Only accepted goals can be checked. Services have no ID to ask about, and neither does a goal whose acceptance never arrived. Those items stay in the list by name until a person clears them. A journal from an older version, or one that can't be read, counts as one unknown item.
 
 ### Persistent behavior trees
 
@@ -226,11 +240,28 @@ Persistent runs retain their existing promise to survive a browser disconnect, s
 
 When only the persistent tree remains, another session can explicitly select **Manage running tree**. This atomically adopts the reservation. That owner can pause, resume, or stop the existing tree, but cannot send new pad commands, services, action goals, or start another tree until it finishes. Competing adoption requests still produce exactly one owner. After completion, the adopting session has ordinary control. Explicit **Release control** stops the tree; connection loss preserves it.
 
-`behavior_tree_runner.py` reports `activeWork` and a process-specific `runnerId` in its existing version-1 status payload. `robot_work.py` retains ROS clients until real completion, cancels late-accepted goals after a local timeout, and fences uncertain futures. Timeout-node workers remain counted until they actually exit. Thus `state: idle` alone cannot release control, and a runner restart cannot erase a pending robot operation. The gateway also reserves a start before forwarding it, requires a fresh tree session ID, and waits for matching status; a stale idle snapshot cannot acknowledge a new start.
+`behavior_tree_runner.py` reports `activeWork` and a process-specific `runnerId` in its existing version-1 status payload. `robot_work.py` retains ROS clients until real completion, cancels late-accepted goals after a local timeout, and fences uncertain futures. It repeats each cancellation every 5 seconds until the goal ends or a restarted action server no longer knows it. Timeout-node workers remain counted until they actually exit. Thus `state: idle` alone cannot release control, and a runner restart cannot erase a pending robot operation. The gateway also reserves a start before forwarding it, requires a fresh tree session ID, and waits for matching status; a stale idle snapshot cannot acknowledge a new start.
 
 ### Operator recovery from uncertainty
 
-There is deliberately no web **force unlock** button. A timeout is not evidence that motors or an action have stopped. First use robot-native stop/recovery tools to cancel outstanding goals, stop persistent execution, and verify a safe state. Then stop the ROS stack, clear its recovery journal, and restart it. With the default Compose deployment:
+Some work can never be confirmed: a service or action server that crashed and stays down will not answer, and a service call from before a ROS stack restart can't be asked about. The robot stays reserved until a person says it is over.
+
+**Robot control → Unfinished work** lists what holds the robot, who started it, and for how long. Work that ends normally leaves the list by itself. When it can't, **Clear unfinished work** appears:
+
+- 10 seconds after control was released or lost, so ordinary cancellation finishes first; or
+- at once for work that can't be checked after a restart or a lost ROS connection. A goal that is still being checked can be cleared after 10 seconds.
+
+To recover:
+
+1. Check that the robot has stopped. Use its own stop or recovery tools if it hasn't. **Clearing does not stop the robot**, and a timeout is not evidence that motors or an action have stopped.
+2. Select **Clear unfinished work**, then **Robot has stopped, clear**.
+3. Select **Request control** as usual. Clearing never grants control.
+
+Any connected session can clear, also in shared mode and while the robot-side switch is closed. The confirmation covers exactly the work that was on screen: if the list changes, the gateway refuses it and asks for a new review. A persistent tree that nobody stopped is never cleared; take it over with **Manage running tree** and stop it first. Clearing a stopped tree makes the runner forget its unanswered requests, but a worker that is still running stays counted, and a goal accepted late is still cancelled.
+
+The gateway logs each block, each clear, the session that cleared, and the work involved. Read them with `docker compose logs ros-stack`.
+
+If no client can connect, clear the journal on the robot host instead. Verify a safe state first. With the default Compose deployment:
 
 ```bash
 docker compose stop ros-stack
@@ -239,7 +270,7 @@ docker compose run --rm --no-deps --entrypoint /bin/sh ros-stack \
 docker compose up -d ros-stack
 ```
 
-The `control-journal` named volume survives container replacement. A marker is flushed before forwarding tracked work and removed only when confirmed safe. Do not remove that volume or journal as routine crash recovery. Standalone deployments must similarly preserve the directory selected with `--journal`.
+The `control-journal` named volume survives container replacement. The list is replaced atomically and flushed before forwarding tracked work, and removed only when confirmed safe. Do not remove that volume or journal as routine crash recovery. Standalone deployments must similarly preserve the directory selected with `--journal`.
 
 ## Panel and integration contract
 
@@ -248,8 +279,8 @@ The `control-journal` named volume survives container replacement. A marker is f
 - Use ROS 2 `send_action_goal` / `cancel_action_goal` for actions. Direct calls to `/_action/` services are rejected because a send-goal service response does not establish action completion.
 - Observers can call the positive allowlist of rosapi discovery/read services, verified native parameter readers, and the deployment's [observer services](#observer-services). Native readers must use the standard node service suffix and matching `rcl_interfaces/srv` type: `list_parameters`, `get_parameters`, `describe_parameters`, or `get_parameter_types`. Because rosbridge ignores a caller's type hint, the gateway checks the actual type through private rosapi before forwarding each read (3-second verification timeout, at most 32 pending reads per connection). Type checks are not cached and fail closed. `set_param`, `delete_param`, native `set_parameters` / `set_parameters_atomically`, and arbitrary robot services require ownership when session locking is enabled. Native parameter writes cannot be made observer-safe by deployment patterns. The read-only inspection request topic and persistent-tree `status` requests remain available to observers. Recorder status and folder listings remain readable; start, stop, pause, resume, and split require ownership when session locking is enabled.
 - Publisher advertisement can occur while observing; actual publishes require ownership when session locking is enabled. Status-topic publishing, latched command publishers, service/action server advertisement, and unknown rosbridge operations are rejected. Cleanup, unsubscription, and unadvertisement remain allowed.
-- The reserved `/roboboy/control/status` topic is synthesized per connection by the gateway, including `enabled` (session locking, defaults to `true` when absent), `idleMs` (`0` means no idle expiry, defaults to `120000` when absent), `selfId`, owner label, state, readiness, pending count, adoption availability, and that connection's token when appropriate. It is never forwarded from ROS. `roboboy_control` supports `identify`, `status`, `acquire`, `heartbeat`, `release`, `transfer`, `adopt`, `request`, `cancel_request`, `approve`, and `deny`. Only the owner with a valid token can release, transfer, renew, approve, or deny. `cancel_request`, `approve`, and `deny` require the exact `requestId`. Version-1 status adds optional `requests` entries (`id`, `clientId`, `label`) for the owner and a connection-specific `request` result (`id`, `state`, `message`), with states `pending`, `accepted`, `granted`, `denied`, `expired`, or `cancelled`.
-- Topic publishing is fire-and-forget. A FIFO barrier proves admission to ROS, not physical stopping. Robot controllers **must provide their own command watchdog/deadman and emergency-stop behavior**; no generic UI can infer a safe neutral message for every topic. Integrations that start asynchronous work through opaque topic messages or services that return before physical completion need a tracked ROS action or the persistent runner. Do not use a quick service response as proof that a background actuator job finished.
+- The reserved `/roboboy/control/status` topic is synthesized per connection by the gateway, including `enabled` (session locking, defaults to `true` when absent), `idleMs` (`0` means no idle expiry, defaults to `120000` when absent), `selfId`, owner label, state, readiness, pending count, adoption availability, and that connection's token when appropriate. It is never forwarded from ROS. `roboboy_control` supports `identify`, `status`, `acquire`, `heartbeat`, `release`, `transfer`, `adopt`, `request`, `cancel_request`, `approve`, `deny`, and `clear_work`. Only the owner with a valid token can release, transfer, renew, approve, or deny. `cancel_request`, `approve`, and `deny` require the exact `requestId`. Version-1 status adds optional `requests` entries (`id`, `clientId`, `label`) for the owner and a connection-specific `request` result (`id`, `state`, `message`), with states `pending`, `accepted`, `granted`, `denied`, `expired`, or `cancelled`. It also adds optional `work` entries (`kind`, `name`, `session`, `seconds`, `late`, `clearable`, `checking` while the gateway asks an action server about a goal, and `waitingOn` for trees) and `clearId`, which is null while nothing can be cleared. `clear_work` requires the exact `clearId` that was reviewed.
+- Topic publishing is fire-and-forget. A FIFO barrier proves admission to ROS, not physical stopping. A restarted action server proves that its old process ended, not that the motors stopped. Robot controllers **must provide their own command watchdog/deadman and emergency-stop behavior**; no generic UI can infer a safe neutral message for every topic. Integrations that start asynchronous work through opaque topic messages or services that return before physical completion need a tracked ROS action or the persistent runner. Do not use a quick service response as proof that a background actuator job finished.
 
 New panels can therefore use existing ROS operations without implementing a second lock. An integration exposing a new asynchronous command transport must add its lifetime tracking at the gateway/robot boundary before relying on handover safety.
 
@@ -300,7 +331,7 @@ This is **browser-origin filtering, not user authentication**. Tornado permits c
 
 ## Verification
 
-`python -m unittest discover -s infra/ros -v` runs policy tests, RobotWork lifetime tests, and real Tornado WebSocket tests with a scripted rosbridge. Tests cover simultaneous contenders, observers, token fencing, transfers, topic barriers, disconnects, expired/idle leases, terminal action results, confirmed goals that never started, uncertain service responses, runner restarts, persistent adoption, and durable recovery. `test_rosbridge_action_outcomes.py` also exercises the patched handlers inside the ROS image; host-only runs skip those tests when ROS is unavailable.
+`python -m unittest discover -s infra/ros -v` runs policy tests, RobotWork lifetime tests, and real Tornado WebSocket tests with a scripted rosbridge. Tests cover simultaneous contenders, observers, token fencing, transfers, topic barriers, disconnects, expired/idle leases, terminal action results, confirmed goals that never started, slow and uncertain service responses, runner restarts, persistent adoption, durable recovery, checking goals by ID after a restart, and clearing unfinished work. `test_rosbridge_action_outcomes.py` and `test_rosbridge_service_outcomes.py` also exercise the patched handlers inside the ROS image; host-only runs skip those tests when ROS is unavailable.
 
 Frontend tests cover command envelopes, status updates, heartbeats, stale status, cleanup, and ownership UI. `e2e/robot-control.spec.ts` checks the observer/acquire/release workflow in the browser; existing feature tests use an established controller in the shared ROS mock. These tests do not certify a specific robot's stopping behavior; deployment acceptance should exercise that robot's real ROS actions and watchdog with two clients.
 
@@ -316,7 +347,8 @@ docker run --rm --network none --entrypoint /bin/bash \
 
 It checks two competing clients, observer rejection, topic forwarding and drain, actual action
 cancellation, service completion, missing action types, invalid goal fields, unavailable action servers,
-rejected goals, and a persistent run surviving disconnect, being adopted, and stopped.
+rejected goals, a slow service, a service that never answers being cleared, a tree that cannot run, a goal that lost its ROS connection being cancelled and
+confirmed by ID, and a persistent run surviving disconnect, being adopted, and stopped.
 
 Add `-e CONTROL_SMOKE_EXTERNAL_LOCK=true` to the same isolated smoke command to exercise the
 reference ROS policy node, its default-closed parameter, ordinary session acquisition, adoption,

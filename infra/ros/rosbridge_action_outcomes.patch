@@ -1,26 +1,69 @@
 --- a/internal/actions.py
 +++ b/internal/actions.py
-@@ -64,6 +64,10 @@
-         GetResultServiceResponse,
-         ROSMessage,
+@@ -32,9 +32,10 @@
+ from __future__ import annotations
+ 
+ import time
+-from threading import Thread
++from threading import Lock, Thread
+ from typing import TYPE_CHECKING, Any, Generic, cast
+ 
++from action_msgs.srv import CancelGoal
+ from rclpy.action import ActionClient
+ from rclpy.expand_topic_name import expand_topic_name
+ 
+@@ -66,6 +67,14 @@
      )
+ 
+ 
++class ActionGoalUnknown(Exception):
++    """The server that accepted this goal no longer knows it."""
 +
 +
 +class ActionNotStarted(Exception):
 +    """The goal was never submitted or the server explicitly rejected it."""
- 
- 
++
++
  class InvalidActionException(Exception):
-@@ -164,7 +168,7 @@
+     def __init__(self, action_name: str) -> None:
+         Exception.__init__(self, f"Action {action_name} does not exist")
+@@ -155,6 +164,8 @@
+         self.sleep_time = sleep_time
+         self.goal_handle: ClientGoalHandle | None = None
+         self.goal_canceled = False
++        self.cancel_lock = Lock()
++        self.accepted_cb: Callable[[str], None] | None = None
+ 
+     def get_result_cb(self, future: Future) -> None:
+         self.result = future.result()
+@@ -164,13 +175,24 @@
          assert self.goal_handle is not None
          if not self.goal_handle.accepted:
              msg = "Action goal was rejected"
 -            self.result = Exception(msg)
 +            self.result = ActionNotStarted(msg)
              return
++        if self.accepted_cb is not None:
++            self.accepted_cb(bytes(self.goal_handle.goal_id.uuid).hex())
          result_future: Future = self.goal_handle.get_result_async()
          result_future.add_done_callback(self.get_result_cb)
-@@ -180,19 +184,27 @@
+ 
+-    def goal_cancel_cb(self, _: Future) -> None:
++    def goal_cancel_cb(self, future: Future) -> None:
+         self.goal_canceled = True
++        # Only a restarted server does not know a goal that was accepted. Other codes, even
++        # "terminated", are also given while the goal is still canceling.
++        if (
++            self.result is None
++            and future.exception() is None
++            and future.result().return_code == CancelGoal.Response.ERROR_UNKNOWN_GOAL_ID
++        ):
++            msg = "The action server restarted and no longer knows this goal"
++            self.result = ActionGoalUnknown(msg)
+ 
+     def send_goal(
+         self,
+@@ -180,19 +202,27 @@
          args: list | dict[str, Any] | None = None,
          feedback_cb: Callable[[FeedbackMessage[ROSActionFeedbackT]], None] | None = None,
      ) -> dict[str, Any]:
@@ -60,6 +103,35 @@
          send_goal_future = client.send_goal_async(inst, feedback_callback=feedback_cb)  # type: ignore[arg-type]
          send_goal_future.add_done_callback(self.goal_response_cb)
  
+@@ -212,8 +242,20 @@
+ 
+         return json_response
+ 
+-    def cancel_goal(self) -> None:
++    def cancel_goal(self, timeout: float = 5.0) -> None:
++        # The gateway retries until the goal ends. One bounded attempt at a time keeps a dead
++        # action server from collecting a waiting thread per retry.
++        if not self.cancel_lock.acquire(blocking=False):
++            return
++        try:
++            self._cancel_goal(time.monotonic() + timeout)
++        finally:
++            self.cancel_lock.release()
++
++    def _cancel_goal(self, deadline: float) -> None:
+         while self.goal_handle is None and self.result is None:
++            if time.monotonic() >= deadline:
++                return
+             time.sleep(self.sleep_time)
+ 
+         if self.result is not None:
+@@ -224,5 +266,5 @@
+ 
+         cancel_goal_future = self.goal_handle.cancel_goal_async()
+         cancel_goal_future.add_done_callback(self.goal_cancel_cb)
+-        while not cancel_goal_future.done():
++        while not cancel_goal_future.done() and time.monotonic() < deadline:
+             time.sleep(self.sleep_time)
 --- a/capabilities/send_action_goal.py
 +++ b/capabilities/send_action_goal.py
 @@ -40,7 +40,7 @@
@@ -67,16 +139,39 @@
  
  from rosbridge_library.capability import Capability
 -from rosbridge_library.internal.actions import ActionClientHandler
-+from rosbridge_library.internal.actions import ActionClientHandler, ActionNotStarted
++from rosbridge_library.internal.actions import ActionClientHandler, ActionGoalUnknown, ActionNotStarted
  from rosbridge_library.internal.message_conversion import extract_values
  
  if TYPE_CHECKING:
-@@ -204,6 +204,8 @@
+@@ -146,6 +146,7 @@
+ 
+         if cid is not None:
+             self.client_handler_list[cid] = client_handler
++            client_handler.send_goal_helper.accepted_cb = partial(self._accepted, cid, action)
+ 
+         client_handler.run()
+ 
+@@ -170,6 +171,12 @@
+             if client_handler.send_goal_helper is not None:
+                 client_handler.send_goal_helper.cancel_goal()
+ 
++    def _accepted(self, cid: str, action: str, goal_id: str) -> None:
++        # Private to the control gateway, which can ask about the goal after losing this connection.
++        self.protocol.send(
++            {"op": "action_accepted", "id": cid, "action": action, "goalId": goal_id}
++        )
++
+     def _success(
+         self,
+         cid: str | None,
+@@ -204,6 +211,10 @@
              "status": GoalStatus.STATUS_UNKNOWN,
              "result": False,
          }
 +        if isinstance(exc, ActionNotStarted):
 +            outgoing_message["roboboyWorkOutcome"] = "not_started"
++        elif isinstance(exc, ActionGoalUnknown):
++            outgoing_message["roboboyWorkOutcome"] = "goal_unknown"
          if cid is not None:
              outgoing_message["id"] = cid
          self.protocol.send(outgoing_message)

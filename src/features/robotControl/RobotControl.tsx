@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { FiAlertCircle, FiBell, FiCheck, FiChevronDown, FiLock, FiUnlock, FiX } from 'react-icons/fi';
 import type { Ros } from 'roslib';
 import { controlSessionFor } from './ControlSession';
+import { UnfinishedWork } from './UnfinishedWork';
 import { appVersion, backendCompatibility } from './backendCompatibility';
 import './RobotControl.css';
 
@@ -152,6 +153,7 @@ export function RobotControl({ ros }: { ros: Ros | null }) {
           </p>
         )}
         {status?.reason && status.reason !== description && <p>{status.reason}</p>}
+        {status && <UnfinishedWork status={status} onClear={clearId => session?.command('clear_work', { clearId })} />}
         <section className="robot-control-backend" aria-label="Backend compatibility">
           <div className="robot-control-backend-heading">
             <strong>Backend</strong>

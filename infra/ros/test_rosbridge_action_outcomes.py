@@ -6,6 +6,8 @@ The ordinary host suite skips these tests when ROS is not installed.
 from concurrent.futures import Future
 from contextlib import ExitStack
 from importlib.util import find_spec
+from threading import Event, Thread
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -85,3 +87,47 @@ class RosbridgeActionOutcomeTests(unittest.TestCase):
         self.assertEqual(len(self.responses), 1)
         self.assertNotIn('roboboyWorkOutcome', self.responses[0])
         self.client.destroy.assert_called_once()
+
+    def test_cancel_retries_for_a_dead_server_never_pile_up_and_stay_bounded(self):
+        helper, release = actions.SendGoal(), Event()
+        cancelled = Mock(add_done_callback=Mock(), done=release.is_set)
+        helper.goal_handle = Mock(cancel_goal_async=Mock(return_value=cancelled))
+        first = Thread(target=helper.cancel_goal)
+        first.start()
+        while not helper.goal_handle.cancel_goal_async.called:
+            time.sleep(.001)
+        helper.cancel_goal()  # Returns at once instead of waiting beside the first attempt.
+        helper.goal_handle.cancel_goal_async.assert_called_once()
+        release.set()
+        first.join(5)
+        self.assertFalse(first.is_alive())
+        release.clear()
+        helper.cancel_goal(timeout=.01)  # A lost cancel reply ends too, so a later retry can run.
+        self.assertEqual(helper.goal_handle.cancel_goal_async.call_count, 2)
+        actions.SendGoal().cancel_goal(timeout=.01)  # So does a goal that was never acknowledged.
+
+    def test_accepted_goal_reports_its_ros_id(self):
+        accepted = Future()
+        accepted.set_result(SimpleNamespace(accepted=True, goal_id=SimpleNamespace(uuid=[0xab] * 16), get_result_async=Future))
+        helper = actions.SendGoal()
+        capability = SimpleNamespace(protocol=SimpleNamespace(send=self.responses.append))
+        helper.accepted_cb = lambda goal: SendActionGoal._accepted(capability, 'goal', '/move', goal)
+        helper.goal_response_cb(accepted)
+        self.assertEqual(self.responses, [dict(op='action_accepted', id='goal', action='/move', goalId='ab' * 16)])
+
+    def test_only_an_unknown_goal_ends_a_cancelled_goal(self):
+        for code in (0, 1, 2, 3):
+            with self.subTest(code=code):
+                self.responses.clear()
+                accepted, answer = Future(), Future()
+                accepted.set_result(SimpleNamespace(accepted=True, get_result_async=Future, cancel_goal_async=lambda: answer))
+                answer.set_result(SimpleNamespace(return_code=code))
+                self.client.send_goal_async.return_value = accepted
+                helper = self.handler.send_goal_helper
+                running = Thread(target=self.handler.run, daemon=True)
+                running.start()
+                helper.cancel_goal()
+                running.join(.1 if code != 2 else 5)
+                self.assertEqual([r['roboboyWorkOutcome'] for r in self.responses], ['goal_unknown'] if code == 2 else [])
+                helper.result = helper.result or RuntimeError('End the test thread')
+                running.join(5)

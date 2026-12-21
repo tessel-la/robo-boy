@@ -51,6 +51,26 @@ test('a new session starts as an observer and can explicitly acquire and release
   await expect(control.getByRole('button', { name: 'Request control' })).toBeEnabled();
 });
 
+for (const theme of ['dark', 'light']) {
+  test(`unfinished work can be reviewed and cleared before taking control (${theme})`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installRosMock(page, { controlMode: 'observer', stuckWork: true });
+    await page.addInitScript(name => localStorage.setItem('appTheme', name), theme);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Quick Connect 127.0.0.1', exact: true }).click();
+    const control = page.locator('.robot-control');
+    await control.locator('summary').click();
+    await expect(control.getByText('/arm/calibrate')).toBeVisible();
+    await expect(control.getByRole('button', { name: 'Request control' })).toBeDisabled();
+    await control.getByRole('button', { name: 'Clear unfinished work' }).click();
+    await page.screenshot({ path: testInfo.outputPath('unfinished-work.png') });
+    await control.getByRole('button', { name: 'Robot has stopped, clear' }).click();
+    await expect(control.getByText('Unfinished work')).toHaveCount(0);
+    await control.getByRole('button', { name: 'Request control' }).click();
+    await expect(control.locator('summary')).toHaveText('Control: you');
+  });
+}
+
 for (const viewport of [
   { width: 320, height: 740 },
   { width: 390, height: 844 },

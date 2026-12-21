@@ -188,6 +188,17 @@
   border-top: 1px solid var(--border-color);
   margin: 0;
 }
+.robot-control-work {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.robot-control-work li {
+  display: grid;
+  overflow-wrap: anywhere;
+}
 .robot-control-section label {
   font-size: 0.72rem;
   font-weight: 700;
