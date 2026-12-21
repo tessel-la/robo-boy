@@ -6,7 +6,7 @@
 .contained-select-popover button { width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: inherit; font-size: 12px; text-align: left; }
 .contained-select-popover button:hover:not(:disabled), .contained-select-popover button.selected { background: color-mix(in srgb, var(--primary-color) 12%, transparent); color: var(--primary-color); }
 .contained-select-popover button:disabled { opacity: .5; cursor: default; }
-.contained-select-group { padding: 8px 9px 4px; color: var(--text-color-secondary); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.contained-select-group { padding: 8px 9px 4px; color: var(--text-color-secondary); font-size: 9px; font-weight: 700;}
 .contained-select-popover::-webkit-scrollbar { width: 5px; }
 .contained-select-popover::-webkit-scrollbar-track { background: transparent; }
 .contained-select-popover::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }

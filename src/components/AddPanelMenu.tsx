@@ -256,7 +256,7 @@ const AddPanelMenu: React.FC<AddPanelMenuProps> = ({
 
         {customGamepads.length > 0 && (
           <div className="menu-section">
-            <h4>Custom Layouts</h4>
+            <h4>Custom layouts</h4>
             <ul>
               {customGamepads.map(gamepad => (
                 <li key={gamepad.id} className="custom-gamepad-item">

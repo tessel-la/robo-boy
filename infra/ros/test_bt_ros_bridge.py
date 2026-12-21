@@ -48,6 +48,18 @@ class RosBridgeTests(unittest.TestCase):
         client = self.bridge.records[id]['client']
         self.bridge.poll()
         return client
+    def test_abandon_drops_only_cancelled_goals_and_still_cancels_late_ones(self):
+        client = self.start()
+        self.bridge.abandon()
+        self.assertEqual(self.bridge.active_work, 1)
+        self.bridge.cancel_all()
+        self.bridge.abandon()
+        self.assertEqual(self.bridge.active_work, 0)
+        handle = Handle()
+        client.acceptance.set_result(handle)
+        self.assertEqual(handle.cancel_count, 1)
+        self.assertEqual(self.bridge.active_work, 0)
+
     def test_cancellation_reserves_work_until_terminal_result(self):
         client = self.start()
         handle = Handle()

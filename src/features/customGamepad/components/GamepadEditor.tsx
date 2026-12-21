@@ -532,7 +532,7 @@ const GamepadEditor: React.FC<GamepadEditorProps> = ({
         <div className="editor-header">
           <div className="editor-title">
             <span className="editor-kicker">Pad designer</span>
-            <h2>Gamepad Editor</h2>
+            <h2>Gamepad editor</h2>
           </div>
           <div className="editor-header-actions">
             <button
@@ -555,7 +555,7 @@ const GamepadEditor: React.FC<GamepadEditorProps> = ({
               <FiSliders aria-hidden="true" />
               <span>Layout</span>
             </button>
-            <button type="button" className="editor-close-button" onClick={onClose} aria-label="Close gamepad editor">
+            <button type="button" className="ui-close editor-close-button" onClick={onClose} aria-label="Close gamepad editor">
               <FiX aria-hidden="true" />
             </button>
           </div>
@@ -637,22 +637,22 @@ const GamepadEditor: React.FC<GamepadEditorProps> = ({
 
         <div className="editor-footer">
           <div className="pad-name-section">
-            <label htmlFor="pad-name-input">Gamepad Name:</label>
+            <label htmlFor="pad-name-input">Gamepad name</label>
             <input
               id="pad-name-input"
               type="text"
               className="pad-name-input"
               value={layout.name}
               onChange={(e) => handleLayoutNameChange(e.target.value)}
-              placeholder="Enter gamepad name..."
+              placeholder="Name this gamepad"
             />
           </div>
           <div className="footer-buttons">
-            <button className="cancel-button" onClick={onClose}>
+            <button type="button" className="ui-action" onClick={onClose}>
               Cancel
             </button>
-            <button className="save-button" onClick={handleSave}>
-              Save Gamepad
+            <button type="button" className="ui-action is-primary" onClick={handleSave}>
+              Save gamepad
             </button>
           </div>
         </div>

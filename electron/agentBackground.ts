@@ -42,7 +42,7 @@ export function registerAgentBackground(origin: string): void {
             pixels[index + 3] = 255;
           }
         tray = new Tray(nativeImage.createFromBitmap(pixels, { width: 24, height: 24 }));
-        tray.setToolTip('Robo-Boy — agent monitoring');
+        tray.setToolTip('robo-boy — agent monitoring');
         const show = () => {
           for (const candidate of BrowserWindow.getAllWindows()) {
             candidate.show();
@@ -52,7 +52,7 @@ export function registerAgentBackground(origin: string): void {
         tray.on('click', show);
         tray.setContextMenu(
           Menu.buildFromTemplate([
-            { label: 'Open Robo-Boy', click: show },
+            { label: 'Open robo-boy', click: show },
             {
               label: 'Stop monitors',
               click: () => {

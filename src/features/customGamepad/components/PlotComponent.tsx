@@ -110,9 +110,9 @@ const PlotComponent: React.FC<PlotComponentProps> = ({ config, ros, isEditing = 
     : topicStatus === 'unconfigured'
       ? 'No plot topic selected'
       : topicStatus === 'disconnected'
-        ? 'Connecting...'
+        ? 'Connecting…'
         : topicStatus === 'waiting'
-          ? 'Waiting for data...'
+          ? 'Waiting for data…'
           : fieldError;
 
   const plot = useMemo(() => {
@@ -201,7 +201,7 @@ const PlotComponent: React.FC<PlotComponentProps> = ({ config, ros, isEditing = 
       )}
       {(status || !plot.hasSamples) && (
         <div className="data-display-status" style={{ fontSize: Math.max(9, fontSize - 2) }}>
-          {status || 'Waiting for data...'}
+          {status || 'Waiting for data…'}
         </div>
       )}
     </div>

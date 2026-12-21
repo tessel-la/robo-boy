@@ -5,6 +5,7 @@ import './AddVisualizationModal.css';
 import { FaCloud, FaCamera, FaCube, FaDotCircle, FaArrowRight, FaRoute, FaMap, FaSlidersH } from 'react-icons/fa';
 import { getPreferredUrdfTopic, getUrdfTopics } from '../utils/urdfTopics';
 import { getTopicsForVisualizationType, TOPIC_VISUALIZATION_TYPES } from '../utils/visualizationTopics';
+import { FiX } from 'react-icons/fi';
 
 // Define structure for storing fetched topics (duplicated from Panel for now)
 interface TopicInfo {
@@ -156,9 +157,9 @@ const AddVisualizationModal: React.FC<AddVisualizationModalProps> = ({
     <div className="modal-overlay" onClick={onClose}>
       <div className="add-viz-modal" onClick={e => e.stopPropagation()}>
         <div className="add-viz-modal-header">
-          <h2>Add Visualization</h2>
-          <button className="add-viz-close-button" onClick={onClose} aria-label="Close add visualization menu">
-            &times;
+          <h2>Add visualization</h2>
+          <button className="ui-close add-viz-close-button" onClick={onClose} aria-label="Close add visualization menu">
+            <FiX aria-hidden="true" />
           </button>
         </div>
 
@@ -209,7 +210,7 @@ const AddVisualizationModal: React.FC<AddVisualizationModalProps> = ({
               <summary className="advanced-toggle">Advanced (customize options)</summary>
               <div className="advanced-content">
                 <div className="form-group">
-                  <label htmlFor="advanced-viz-type">Visualization Type:</label>
+                  <label htmlFor="advanced-viz-type">Visualization type</label>
                   <select
                     id="advanced-viz-type"
                     value={selectedType}
@@ -233,7 +234,7 @@ const AddVisualizationModal: React.FC<AddVisualizationModalProps> = ({
 
                 {selectedType && selectedType !== 'urdf' && (
                   <div className="form-group">
-                    <label htmlFor="viz-topic-select">Topic:</label>
+                    <label htmlFor="viz-topic-select">Topic</label>
                     {!useManualInput ? (
                       <div>
                         <select id="viz-topic-select" value={selectedTopic} onChange={handleTopicChange}>
@@ -289,7 +290,7 @@ const AddVisualizationModal: React.FC<AddVisualizationModalProps> = ({
                 {selectedType === 'urdf' && (
                   <div className="form-group">
                     <label htmlFor={useManualInput ? 'manual-urdf-topic-input' : 'urdf-robot-description-topic'}>
-                      Robot Description Topic:
+                      Robot description topic
                     </label>
                     {!useManualInput ? (
                       <div>
@@ -351,7 +352,8 @@ const AddVisualizationModal: React.FC<AddVisualizationModalProps> = ({
                 )}
 
                 <button
-                  className="manual-add-button"
+                  type="button"
+                  className="ui-action is-primary manual-add-button"
                   onClick={handleManualAddClick}
                   disabled={
                     !selectedType ||
@@ -361,7 +363,7 @@ const AddVisualizationModal: React.FC<AddVisualizationModalProps> = ({
                     (selectedType !== 'urdf' && useManualInput && !manualTopicInput)
                   }
                 >
-                  Add Visualization
+                  Add visualization
                 </button>
               </div>
             </details>
@@ -369,7 +371,7 @@ const AddVisualizationModal: React.FC<AddVisualizationModalProps> = ({
         </div>
 
         <div className="modal-actions">
-          <button className="cancel-button" onClick={onClose}>
+          <button type="button" className="ui-action" onClick={onClose}>
             Close
           </button>
         </div>

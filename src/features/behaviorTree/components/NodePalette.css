@@ -217,14 +217,12 @@
   font-size: 10px;
   font-weight: 700;
   color: var(--text-color-secondary, #888888);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
 }
 
 .palette-section-count {
   font-size: 10px;
   font-weight: 700;
-  color: #fff;
+  color: var(--button-text-color);
   background: var(--primary-color, #4285f4);
   padding: 1px 6px;
   border-radius: 8px;

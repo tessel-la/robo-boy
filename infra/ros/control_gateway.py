@@ -6,7 +6,9 @@ No await is allowed between authorization, recording work and forwarding it.
 """
 import argparse
 import asyncio
+import base64
 import json
+import logging
 import math
 import os
 from pathlib import Path
@@ -29,6 +31,16 @@ NATIVE_BT_EVENTS = '/robo_boy/bt/events'
 LEASE_SECONDS = 10
 IDLE_SECONDS = 120
 REQUEST_SECONDS = 60
+# What a session is told about a slow service, as rosbridge itself would tell it.
+SERVICE_REPLY_SECONDS = 5
+# How long rosbridge keeps listening for the real reply, so a slow service still ends its reservation.
+SERVICE_WAIT_SECONDS = 3600
+# Ordinary cancellation gets this long before a person may clear what is left.
+CLEAR_SECONDS = 10
+GOAL_CHECK_SECONDS = 2
+GOAL_UNKNOWN = 2  # action_msgs/srv/CancelGoal ERROR_UNKNOWN_GOAL_ID
+UNCERTAIN = 'ROS could not confirm whether a command finished.'
+logger = logging.getLogger('control_gateway')
 READ_SERVICES = frozenset('/rosapi/' + name for name in (
     'topics', 'topics_for_type', 'topic_type', 'services', 'service_type',
     'service_request_details', 'service_response_details', 'message_details',
@@ -84,6 +96,14 @@ def topic_command(message):
         return {}
 
 
+def action_topic(action, suffix):
+    return '/' + action.partition('#')[0].strip('/') + '/_action/' + suffix
+
+
+def is_barrier(request_id):
+    return request_id.startswith('control-barrier-')
+
+
 class Authority:
     def __init__(self, marker=None, clock=time.monotonic, external_lock=False, locking_enabled=True, idle_seconds=IDLE_SECONDS, observer_services=''):
         if not math.isfinite(idle_seconds * 1000) or idle_seconds < 0:
@@ -94,8 +114,9 @@ class Authority:
         self.idle_seconds = idle_seconds
         self.clock = clock
         self.marker = Path(marker) if marker else None
-        self.fault = 'Gateway restarted with unconfirmed robot work; operator recovery required.' if self.marker and self.marker.exists() else ''
-        self.marked = bool(self.marker and self.marker.exists())
+        self.fault = ''  # Set exactly while `lost` holds something
+        self.lost = {}  # id -> work whose own connection to ROS is gone
+        self.recorded = None  # What the recovery journal holds
         self.clients = {}
         self.owner = None
         self.owner_label = None
@@ -108,6 +129,9 @@ class Authority:
         self.managing = False
         self.reason = ''
         self.pending = {}  # (connection id, request id) -> original command
+        self.held = {}  # Same keys -> id, admission time, session label and reply deadline
+        self.held_since = 0  # When the current drain began
+        self.clearance = str(uuid.uuid4())  # Changes on every clear, so an old confirmation never applies
         self.control_requests = {}  # request id -> requester and decision deadline
         self.runner_incarnation = None
         self.runner_sessions = set()
@@ -116,6 +140,10 @@ class Authority:
         self.runner_session = None
         self.runner_seen = 0
         self.runner_waiting = None
+        self.runner_since = 0
+        self.runner_started = 0
+        self.runner_name = ''
+        self.runner_waiting_on = []
         self.runner_send = None
         self.native_ready = False
         self.native_seen = 0
@@ -125,6 +153,7 @@ class Authority:
         self.native_busy = False
         self.native_pending = {}
         self.native_used = set()
+        self.native_since = self.native_started = 0
         self.external_lock = external_lock
         self.external_controller = None
         self.external_sequence = -1
@@ -132,6 +161,15 @@ class Authority:
         self.external_allowed = False
         self.external_reason = ''
         self.retired_external_controllers = set()
+        if self.marker and self.marker.exists():
+            self.recorded = self.read_journal()
+            # An unnamed check was a topic barrier, which ended with its connection.
+            items = [dict(item, since=self.clock() - max(0, time.time() - item['started'])) for item in self.recorded
+                     if item['kind'] != 'check' or item['name']]
+            if items:
+                self.lose(items, 'The ROS stack restarted before robot work was confirmed finished.')
+            else:
+                self.clean_if_safe()
 
     @property
     def work_busy(self):
@@ -203,27 +241,212 @@ class Authority:
         if self.external_lock and not self.external_status()['allowControl']:
             raise ValueError(self.external_status()['reason'])
 
+    def lose(self, items, reason):
+        """Fence work that can no longer report its own end.
+
+        An accepted action goal is checked with its action server; anything else needs a person.
+        """
+        for item in items:
+            self.lost[str(uuid.uuid4())] = dict(item, at=self.clock(), asked=None, watching=False)
+        self.fault = reason
+        logger.warning('Control blocked: %s Unfinished: %s', reason, self.describe_work())
+        self.record_quietly()
+
+    def found(self, lost_id):
+        """Drop lost work that is proven, or was confirmed by a person, to be over."""
+        item = self.lost.pop(lost_id)
+        if item['watching'] and self.runner_send:
+            self.runner_send(dict(op='unsubscribe', id='control-goal-' + lost_id, topic=action_topic(item['name'], 'status')))
+        if not self.lost:
+            self.fault = ''
+
+    def check_lost_goals(self):
+        """Ask action servers to cancel goals whose connection is gone, until one proves the goal ended."""
+        for lost_id, item in self.lost.items():
+            if item['goal'] and self.runner_send and (item['asked'] is None or self.clock() - item['asked'] >= GOAL_CHECK_SECONDS):
+                item['asked'] = self.clock()
+                self.runner_send(dict(op='call_service', id='control-goal-' + lost_id, service=action_topic(item['name'], 'cancel_goal'),
+                                      type='action_msgs/srv/CancelGoal', timeout=GOAL_CHECK_SECONDS,
+                                      args=dict(goal_info=dict(goal_id=dict(uuid=list(bytes.fromhex(item['goal'])))))))
+
+    def goal_answer(self, message):
+        """Apply an action server's answer about a lost goal, received on the private connection."""
+        ended = []
+        if message.get('op') == 'service_response' and str(message.get('id')).startswith('control-goal-'):
+            lost_id = message['id'].removeprefix('control-goal-')
+            item, values = self.lost.get(lost_id), message.get('values')
+            if not item or message.get('result') is not True or not isinstance(values, dict):
+                return
+            if values.get('return_code') == GOAL_UNKNOWN:
+                ended = [lost_id]  # It accepted this goal before, so it has since finished or restarted.
+            elif not item['watching']:
+                # Every other answer, "already terminated" included, is also given while a goal is
+                # still cancelling. Only the status topic tells those apart.
+                item['watching'] = True
+                self.runner_send(dict(op='subscribe', id=message['id'], topic=action_topic(item['name'], 'status'),
+                                      type='action_msgs/msg/GoalStatusArray'))
+        elif message.get('op') == 'publish':
+            for status in message['msg'].get('status_list', []):
+                if status['status'] in (4, 5, 6):
+                    goal = status['goal_info']['goal_id']['uuid']
+                    goal = (base64.b64decode(goal) if isinstance(goal, str) else bytes(goal)).hex()
+                    ended += [lost_id for lost_id, item in self.lost.items() if item['goal'] == goal
+                              and message.get('topic') == action_topic(item['name'], 'status')]
+        for lost_id in ended:
+            logger.info('Action server for %s confirmed that its goal ended', self.lost[lost_id]['name'])
+            self.found(lost_id)
+        if ended:
+            self.clean_if_safe()
+            self.broadcast()
+
+    def track(self, client_id, request_id, message, reply_seconds=None):
+        key = (client_id, request_id)
+        self.pending[key] = message
+        self.held[key] = dict(id=str(uuid.uuid4()), since=self.clock(), started=time.time(), session=self.clients[client_id]['label'],
+                              reply_by=None if reply_seconds is None else self.clock() + reply_seconds, answered=False, goal=None)
+        try:
+            self.dirty()
+        except Exception:
+            self.untrack(key)  # Not recorded, so never forwarded.
+            raise
+
+    def tracked(self, key):
+        """A pending request as the journal and the recovery list describe it."""
+        message, held = self.pending[key], self.held[key]
+        barrier = is_barrier(key[1])
+        return dict(kind='check' if barrier else 'service' if message['op'] == 'call_service' else 'action',
+                    name='' if barrier else message.get('service') or message.get('action'),
+                    session=held['session'], started=held['started'], goal=held['goal'])
+
+    def tree(self):
+        return dict(kind='tree', name=self.runner_name, session='', started=self.runner_started, goal=None)
+
+    def native_tree(self):
+        return dict(kind='tree', name='Native tree', session='', started=self.native_started, goal=None)
+
+    def untrack(self, key):
+        del self.pending[key]
+        del self.held[key]
+
+    def tree_clearable(self):
+        # A persistent tree survives disconnects by design: only one that was asked to stop,
+        # or a start the runner never acknowledged, counts as stuck.
+        return bool(self.runner_waiting or (self.runner_busy and self.stop_persistent))
+
+    def work(self):
+        """Everything that reserves the robot, for people deciding what to check."""
+        now = self.clock()
+        items = []
+        for key, held in self.held.items():
+            item = self.tracked(key)
+            items.append(dict(id=held['id'], kind=item['kind'], name=item['name'], session=item['session'],
+                              seconds=int(now - held['since']), late=held['answered'], clearable=True))
+        for lost_id, item in self.lost.items():
+            # The action server gets a moment to answer before a person has to.
+            items.append(dict(id=lost_id, kind=item['kind'], name=item['name'], session=item['session'],
+                              seconds=int(now - item['since']), late=False, checking=bool(item['goal']), waitingOn=item.get('waitingOn', []),
+                              clearable=not item['goal'] or now - item['at'] >= CLEAR_SECONDS))
+        if self.runner_busy or self.runner_waiting:
+            items.append(dict(id=str(self.runner_waiting or self.runner_session), kind='tree', name=self.runner_name, session='',
+                              seconds=int(now - self.runner_since), late=bool(self.runner_waiting),
+                              waitingOn=self.runner_waiting_on, clearable=self.tree_clearable()))
+        if self.native_busy or self.native_pending:
+            names = sorted({command['command'] for command in self.native_pending.values()})
+            items.append(dict(id=json.dumps([self.native_session, sorted(self.native_pending)]), kind='tree', name='Native tree', session='',
+                              seconds=int(now - self.native_since), late=bool(self.native_pending), waitingOn=names,
+                              clearable=bool(self.native_pending or self.stop_persistent)))
+        return items
+
+    def describe_work(self):
+        return ', '.join(' '.join(filter(None, (item['kind'], item['name'], f"({item['seconds']} s)"))) for item in self.work())
+
+    def clear_id(self, items):
+        """Names exactly the work a person may clear now; None while nothing is stuck."""
+        if not self.fault and not (self.draining and self.clock() - self.held_since >= CLEAR_SECONDS):
+            return None
+        ids = sorted(item['id'] for item in items if item['clearable'])
+        if not ids:
+            return None
+        return str(uuid.uuid5(uuid.UUID(self.clearance), json.dumps([self.fault, ids])))
+
+    def clear_work(self, client_id, clear_id):
+        current = self.clear_id(self.work())
+        if not current or clear_id != current:
+            raise ValueError('The unfinished work changed. Review the list and confirm again.')
+        label = self.clients[client_id]['label']
+        logger.warning('Unfinished work cleared by %s: %s', label, self.describe_work())
+        self.clearance = str(uuid.uuid4())
+        self.transfer_target = None
+        for item in self.work():
+            if item['clearable'] and item['id'] in self.lost:
+                self.found(item['id'])
+        for key in list(self.pending):
+            self.untrack(key)
+        if self.tree_clearable():
+            if self.runner_send:
+                self.runner_send(dict(op='publish', topic=BT_COMMAND, msg=dict(data=json.dumps(dict(
+                    protocolVersion=1, command='abandon', sessionId=self.runner_waiting or self.runner_session)))))
+            self.runner_waiting = None
+        self.native_pending.clear()
+        if self.native_busy and self.stop_persistent and self.runner_send:
+            self.runner_send(dict(op='publish', topic=NATIVE_BT_COMMAND, msg=dict(data=json.dumps(dict(
+                protocolVersion=2, requestId=str(uuid.uuid4()), command='abandon')))))
+        self.reason = f'Unfinished work cleared by {label}.'
+        self.clean_if_safe()
+
+    def read_journal(self):
+        try:
+            items = json.loads(self.marker.read_text())['work']
+            if items and all(item['kind'] in ('service', 'action', 'tree', 'check', 'unknown') and isinstance(item['name'], str)
+                             and isinstance(item['session'], str) and type(item['started']) in (int, float) and math.isfinite(item['started'])
+                             and (item['goal'] is None or len(bytes.fromhex(item['goal'])) == 16) for item in items):
+                return items
+        except (OSError, ValueError, TypeError, KeyError):
+            pass
+        # Written by an older gateway, or damaged: something ran, but nothing says what.
+        return [dict(kind='unknown', name='', session='', started=time.time(), goal=None)]
+
     def dirty(self):
-        if self.marker and not self.marked:
-            self.marker.parent.mkdir(parents=True, exist_ok=True)
-            # Durably fence a restart before forwarding the first mutation.
-            with self.marker.open('w') as file:
-                file.write('Unconfirmed robot work\n')
-                file.flush()
-                os.fsync(file.fileno())
-            descriptor = os.open(self.marker.parent, os.O_RDONLY)
-            try:
-                os.fsync(descriptor)
-            finally:
-                os.close(descriptor)
-            self.marked = True
+        """Durably record all unfinished work, before a new command is forwarded."""
+        items = [self.tracked(key) for key in self.pending]
+        items += [{key: item[key] for key in ('kind', 'name', 'session', 'started', 'goal')} for item in self.lost.values()]
+        if self.runner_busy or self.runner_waiting:
+            items.append(self.tree())
+        if self.native_busy or self.native_pending:
+            items.append(self.native_tree())
+        if not self.marker or items == self.recorded:
+            return
+        self.marker.parent.mkdir(parents=True, exist_ok=True)
+        # Replace the file whole, so a crash leaves the old list or the new one.
+        partial = self.marker.with_name(self.marker.name + '.new')
+        with partial.open('w') as file:
+            json.dump(dict(version=1, work=items), file)
+            file.flush()
+            os.fsync(file.fileno())
+        partial.replace(self.marker)
+        descriptor = os.open(self.marker.parent, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+        self.recorded = items
+
+    def record_quietly(self):
+        # For changes that forward nothing: the previous record still fences a restart.
+        try:
+            self.dirty()
+        except Exception as error:
+            logger.error('Could not update the recovery journal: %s', error)
 
     def clean_if_safe(self):
-        if not self.pending and not self.work_busy and not self.work_waiting and not self.fault:
+        if self.pending or self.work_busy or self.work_waiting or self.fault:
+            self.record_quietly()
+        else:
             if self.marker:
                 self.marker.unlink(missing_ok=True)
-                self.marked = False
+                self.recorded = None
             if self.draining:
+                logger.info('Robot work finished; control is available')
                 self.owner = self.token = None
                 self.draining = False
                 target = self.transfer_target
@@ -239,6 +462,7 @@ class Authority:
         self.clear_requests('Control changed; request control again if needed.')
         self.owner, self.token = client_id, str(uuid.uuid4())
         self.owner_label = self.clients[client_id]['label']
+        logger.info('Control granted to %s', self.owner_label)
         self.clients[client_id]['error'] = ''
         self.expires = self.clock() + LEASE_SECONDS
         self.activity = self.clock()
@@ -270,6 +494,7 @@ class Authority:
 
     def snapshot(self, client_id, error=''):
         busy = len(self.pending) + int(self.work_busy or bool(self.work_waiting))
+        work = self.work()
         return dict(version=1, backend=self.backend, selfId=client_id, owner=self.owner,
                     enabled=self.locking_enabled, idleMs=self.idle_seconds * 1000,
                     ownerLabel=self.clients.get(self.owner, {}).get('label', self.owner_label) if self.owner else None,
@@ -281,6 +506,8 @@ class Authority:
                               for key, value in self.control_requests.items()] if client_id == self.owner and self.token and not self.fault else [],
                     request=self.clients[client_id]['request'],
                     external=self.external_status(),
+                    work=[{key: value for key, value in item.items() if key != 'id'} for item in work[:20]],
+                    clearId=self.clear_id(work),
                     clients=[dict(id=key, label=value['label']) for key, value in self.clients.items() if value['connected']])
 
     def status(self, client_id, error=''):
@@ -300,16 +527,32 @@ class Authority:
             # A failed read affects its connection, not another session's lease.
             # Admitted writes and previously pending work can have an uncertain
             # outcome, so retain the recovery fence when retiring that connection.
-            if mutating:
-                self.fault = 'Upstream command write failed; operator recovery required.'
+            if mutating and message['op'] == 'publish':
+                self.lose([dict(kind='check', name=message['topic'], session=self.clients[client_id]['label'],
+                                started=time.time(), since=self.clock(), goal=None)],
+                          'A command could not be handed to ROS, so its outcome is unknown.')
             self.upstream_lost(client_id)
 
     def tick(self):
         self.tick_expiry()
+        self.report_late_services()
+        self.check_lost_goals()
         # Retry cancellation: a goal may not have been registered by rosbridge yet.
         if self.draining:
             self.cancel_work()
         self.broadcast()
+
+    def report_late_services(self):
+        # Tell the session its call timed out while still waiting for the reply that ends the reservation.
+        for key, held in self.held.items():
+            if held['answered'] or held['reply_by'] is None or self.clock() < held['reply_by']:
+                continue
+            held['answered'] = True
+            message, client = self.pending[key], self.clients[key[0]]
+            logger.warning('Service %s has not replied to %s; still waiting', message['service'], held['session'])
+            if client['connected']:
+                client['send'](dict(op='service_response', id=key[1], service=message['service'], result=False,
+                                    values='Timeout exceeded while waiting for service response'))
 
     def release(self, reason, target=None, stop_persistent=False):
         self.clear_requests(reason)
@@ -317,6 +560,9 @@ class Authority:
         self.managing = False
         self.transfer_target = target
         was_draining = self.draining
+        if not was_draining:
+            self.held_since = self.clock()
+            logger.info('%s Unfinished: %s', reason, self.describe_work() or 'none')
         self.draining = True
         self.token = None
         self.reason = reason
@@ -330,8 +576,7 @@ class Authority:
             # A response on the same upstream socket is a FIFO barrier: earlier
             # topic publishes must leave rosbridge before another owner writes.
             request = dict(op='call_service', service='/rosapi/get_time', id='control-barrier-' + str(uuid.uuid4()), args={})
-            self.dirty()
-            self.pending[(writer, request['id'])] = request
+            self.track(writer, request['id'], request)
             self.clients[writer]['wrote_topics'] = False
             self.forward(writer, request)
         self.cancel_work()
@@ -367,7 +612,7 @@ class Authority:
 
     def control(self, client_id, message):
         action = message.get('action')
-        if not self.locking_enabled and action not in ('identify', 'status'):
+        if not self.locking_enabled and action not in ('identify', 'status', 'clear_work'):
             raise ValueError('Session control locking is disabled for this deployment.')
         if action != 'heartbeat':
             self.clients[client_id]['error'] = ''
@@ -407,6 +652,8 @@ class Authority:
                 self.grant(client_id)
                 self.reason = ''
             self.expires = now + LEASE_SECONDS
+        elif action == 'clear_work':
+            self.clear_work(client_id, message.get('clearId'))
         elif action == 'adopt':
             if not self.adoptable():
                 raise ValueError('The persistent run cannot be adopted until other work finishes.')
@@ -486,7 +733,7 @@ class Authority:
             if message.get('id') is not None and (not isinstance(message['id'], str) or len(message['id']) > 256):
                 raise ValueError('Request IDs must be strings of at most 256 characters.')
             if op == 'roboboy_control':
-                mutating = message.get('action') in ('release', 'transfer', 'approve', 'adopt')
+                mutating = message.get('action') in ('release', 'transfer', 'approve', 'adopt', 'clear_work')
                 self.control(client_id, message)
                 return
             if op in ('subscribe', 'unsubscribe') and message.get('topic') == STATUS_TOPIC:
@@ -539,6 +786,9 @@ class Authority:
                         raise ValueError('Only this session’s tracked action goals can be cancelled.')
                 if op == 'call_service' and '/_action/' in message['service']:
                     raise ValueError('Use send_action_goal for actions so their full lifetime can be tracked.')
+                if op == 'send_action_goal' and not (isinstance(message.get('action_type'), str) and message['action_type']):
+                    # rosbridge drops such a goal without any reply, so it must never be reserved.
+                    raise ValueError('Action goals require an action_type.')
                 if op in ('call_service', 'send_action_goal'):
                     request_id = message.get('id')
                     if not isinstance(request_id, str) or not 1 <= len(request_id) <= 256 or request_id in self.clients[client_id]['used']:
@@ -549,8 +799,15 @@ class Authority:
                     # Never allow compression/fragmentation to hide a terminal response.
                     message = {**message, 'compression': 'none'}
                     message.pop('fragment_size', None)
-                    self.dirty()
-                    self.pending[(client_id, request_id)] = message
+                    reply_seconds = None
+                    if op == 'call_service':
+                        reply_seconds = message.get('timeout')
+                        if type(reply_seconds) not in (int, float) or not math.isfinite(reply_seconds):
+                            reply_seconds = SERVICE_REPLY_SECONDS
+                        elif reply_seconds <= 0:
+                            reply_seconds = None  # The session asked to wait for as long as it takes.
+                        message['timeout'] = SERVICE_WAIT_SECONDS
+                    self.track(client_id, request_id, message, reply_seconds)
                 if op == 'publish' and message.get('topic') == NATIVE_BT_COMMAND:
                     request_id = command.get('requestId')
                     if (command.get('protocolVersion') != 2 or command.get('command') not in
@@ -561,9 +818,15 @@ class Authority:
                     if (not isinstance(request_id, str) or not 1 <= len(request_id) <= 128 or
                             request_id in self.native_used or len(self.native_used) >= 100000 or len(self.native_pending) >= 128):
                         raise ValueError('Native commands require a new request id and available capacity.')
-                    self.dirty()
+                    if not self.native_busy and not self.native_pending:
+                        self.native_since, self.native_started = self.clock(), time.time()
                     self.native_used.add(request_id)
                     self.native_pending[request_id] = command
+                    try:
+                        self.dirty()
+                    except Exception:
+                        del self.native_pending[request_id]  # Not recorded, so never forwarded.
+                        raise
                 if op == 'publish' and message.get('topic') == BT_COMMAND:
                     if command.get('protocolVersion') != 1 or command.get('command') not in ('start', 'stop', 'pause', 'resume'):
                         raise ValueError('Invalid behavior-tree command.')
@@ -573,9 +836,16 @@ class Authority:
                             raise ValueError('A valid tree and session id are required.')
                         if self.work_busy or self.work_waiting:
                             raise ValueError('A persistent behavior tree is already running.')
-                        self.dirty()
                         self.runner_sessions.add(session)
                         self.runner_waiting = session
+                        self.runner_since, self.runner_started = self.clock(), time.time()
+                        self.runner_name = str(command['tree'].get('name') or '')[:128]
+                        self.runner_waiting_on = []
+                        try:
+                            self.dirty()
+                        except Exception:
+                            self.runner_waiting = None  # Not recorded, so never forwarded.
+                            raise
                 if op == 'publish':
                     self.clients[client_id]['wrote_topics'] = True
                 self.clients[client_id]['error'] = ''
@@ -586,7 +856,8 @@ class Authority:
             self.reject(client_id, message if isinstance(message, dict) else {}, str(error))
         except Exception:
             if mutating:
-                self.fault = 'Upstream write or recovery journal failed; operator recovery required.'
+                self.lose([dict(kind='unknown', name='', session=self.clients[client_id]['label'], started=time.time(), since=self.clock(), goal=None)],
+                          'The recovery record could not be written, so the command was not sent.')
                 self.release(self.fault)
                 self.broadcast()
             else:
@@ -614,41 +885,70 @@ class Authority:
                 self.release('Control released after inactivity.')
 
     def upstream(self, client_id, message):
+        """Apply a rosbridge message; returns False when the session must not see it."""
         key = (client_id, message.get('id'))
         pending = self.pending.get(key)
+        if message.get('op') == 'action_accepted':
+            # Private to the patched rosbridge: the goal's ROS id lets a later process ask about it.
+            goal = message.get('goalId')
+            if pending and pending['op'] == 'send_action_goal' and isinstance(goal, str) and re.fullmatch('[0-9a-f]{32}', goal):
+                self.held[key]['goal'] = goal
+                self.record_quietly()
+            return False
         if pending:
-            terminal = (pending['op'] == 'call_service' and message.get('op') == 'service_response' and message.get('result') is True)
-            terminal = terminal or (pending['op'] == 'send_action_goal' and message.get('op') == 'action_result' and message.get('status') in (4, 5, 6))
-            # Only the private, patched rosbridge can attest that a goal never started.
-            # Generic status=0 failures may occur after submission and must stay fenced.
-            terminal = terminal or (pending['op'] == 'send_action_goal' and message.get('op') == 'action_result'
-                                    and message.get('action') == pending['action'] and message.get('result') is False
-                                    and type(message.get('status')) is int and message['status'] == 0
-                                    and message.get('roboboyWorkOutcome') == 'not_started')
+            service = pending['op'] == 'call_service' and message.get('op') == 'service_response'
+            action = pending['op'] == 'send_action_goal' and message.get('op') == 'action_result'
+            terminal = service and message.get('result') is True
+            # Any answer to our own barrier proves the queued topic writes left rosbridge;
+            # whether rosapi was up or quick enough to serve it is irrelevant.
+            terminal = terminal or (service and is_barrier(key[1]))
+            terminal = terminal or (action and message.get('status') in (4, 5, 6))
+            # Only the private, patched rosbridge can attest that work never started.
+            # Generic failures may occur after submission and must stay fenced.
+            not_started = message.get('result') is False and message.get('roboboyWorkOutcome') == 'not_started'
+            terminal = terminal or (service and not_started and message.get('service') == pending['service'])
+            terminal = terminal or (action and not_started and message.get('action') == pending['action']
+                                    and type(message.get('status')) is int and message['status'] == 0)
+            terminal = terminal or (action and message.get('result') is False and message.get('action') == pending['action']
+                                    and message.get('roboboyWorkOutcome') == 'goal_unknown')
+            answered = service and self.held[key]['answered']
             if terminal:
-                del self.pending[key]
+                self.untrack(key)
+                if not self.pending and self.reason == UNCERTAIN:
+                    self.reason = ''
                 self.clean_if_safe()
                 self.broadcast()
-            elif message.get('op') in ('service_response', 'action_result'):
-                self.reason = 'ROS returned an uncertain outcome; waiting for confirmed completion or operator recovery.'
+            elif service or action:
+                logger.warning('Uncertain outcome for %s: %s', pending.get('service') or pending.get('action'), str(message.get('values'))[:200])
+                self.held[key]['answered'] = True
+                self.reason = UNCERTAIN
                 self.broadcast()
+            return not answered
+        return True
 
     def runner_status(self, status):
         if not isinstance(status, dict) or status.get('protocolVersion') != 1 or status.get('state') not in ('idle', 'running', 'paused') or type(status.get('activeWork')) is not int or status['activeWork'] < 0 or not isinstance(status.get('runnerId'), str):
             return
         incarnation = status['runnerId']
         if self.runner_incarnation and self.runner_incarnation != incarnation and (self.runner_busy or self.runner_waiting):
-            self.fault = 'Behavior-tree runner restarted with unconfirmed work; operator recovery required.'
-            self.dirty()
+            tree, waiting_on = dict(self.tree(), since=self.runner_since), self.runner_waiting_on
+            self.runner_waiting = None
+            self.runner_busy = False
+            self.lose([dict(tree, waitingOn=waiting_on)], 'The behavior-tree runner restarted while a tree was running.')
         self.runner_incarnation = incarnation
         if self.reason == 'Waiting for behavior-tree runner status.':
             self.reason = ''
         self.runner_ready = True
         self.runner_seen = self.clock()
         self.runner_session = status.get('sessionId')
+        was_busy = self.runner_busy
         self.runner_busy = status['state'] != 'idle' or status['activeWork'] > 0
         if self.runner_busy:
-            self.dirty()
+            if not was_busy and not self.runner_waiting:
+                self.runner_since, self.runner_started = self.clock(), time.time()
+            self.runner_name = str(status.get('treeName') or '')[:128]
+            waiting_on = status.get('waitingOn')
+            self.runner_waiting_on = [str(name)[:512] for name in waiting_on[:8]] if isinstance(waiting_on, list) else []
         elif not self.work_busy and not self.work_waiting and self.managing:
             self.managing = False
             self.reason = ''
@@ -672,8 +972,10 @@ class Authority:
         if self.native_host == event['hostId'] and event['sequence'] <= self.native_sequence:
             return
         if self.native_host and self.native_host != event['hostId'] and (self.native_busy or self.native_pending):
-            self.fault = 'Native behavior-tree runner restarted with unconfirmed work; operator recovery required.'
-            self.dirty()
+            tree = dict(self.native_tree(), since=self.native_since)
+            self.native_pending.clear()
+            self.native_busy = False
+            self.lose([tree], 'The native behavior-tree runner restarted while a tree was running.')
         self.native_host, self.native_sequence = event['hostId'], event['sequence']
         self.native_ready, self.native_seen = True, self.clock()
         if event.get('type') == 'response':
@@ -682,8 +984,8 @@ class Authority:
         # external observations omit the managed session and are ignored above.
         self.native_session = session['id'] if session else None
         self.native_busy = bool(session and session['state'] == 'running') or event['activeWork'] > 0
-        if self.native_busy or self.native_pending:
-            self.dirty()
+        if self.native_busy and not was_busy and not self.native_pending:
+            self.native_since, self.native_started = self.clock(), time.time()
         if self.reason == 'Waiting for native behavior-tree runner status.':
             self.reason = ''
         if not self.work_busy and not self.work_waiting and self.managing:
@@ -695,9 +997,15 @@ class Authority:
         self.broadcast()
 
     def upstream_lost(self, client_id):
-        if any(key[0] == client_id for key in self.pending):
-            self.fault = 'Lost rosbridge with unconfirmed work; operator recovery required.'
-            self.dirty()
+        keys = [key for key in self.pending if key[0] == client_id]
+        # rosbridge discards a closed connection's queue, so a barrier for topic writes has served its purpose.
+        items = [dict(self.tracked(key), since=self.held[key]['since']) for key in keys if not is_barrier(key[1])]
+        for key in keys:
+            self.untrack(key)
+        if items:
+            self.lose(items, 'The connection to ROS was lost while work was running.')
+        elif keys:
+            self.clean_if_safe()
         self.disconnect(client_id)
 
 
@@ -806,7 +1114,8 @@ class GatewaySocket(tornado.websocket.WebSocketHandler):
                         if future and not future.done():
                             future.set_result(message)
                         continue
-                    self.authority.upstream(self.client_id, message)
+                    if not self.authority.upstream(self.client_id, message):
+                        continue
                     # An observer may subscribe to authority status only locally.
                     if message.get('op') == 'publish' and message.get('topic') == STATUS_TOPIC:
                         continue
@@ -860,6 +1169,8 @@ async def monitor_runner(authority, url):
                     authority.runner_status(topic_command(message))
                 elif message.get('op') == 'publish' and message.get('topic') == NATIVE_BT_EVENTS:
                     authority.native_status(topic_command(message))
+                elif message.get('op') == 'service_response' or str(message.get('topic')).endswith('/_action/status'):
+                    authority.goal_answer(message)
                 elif authority.external_lock and message.get('op') == 'publish':
                     if message.get('topic') == EXTERNAL_STATE:
                         authority.external_state(topic_command(message))
@@ -869,6 +1180,8 @@ async def monitor_runner(authority, url):
             authority.runner_ready = False
             authority.native_ready = False
             authority.runner_send = None
+            for item in authority.lost.values():
+                item['watching'] = False
             if authority.external_lock:
                 authority.external_lost()
             authority.broadcast()
@@ -933,6 +1246,7 @@ def parse_args(argv=None):
 
 def main():
     args = parse_args()
+    logging.basicConfig(level=logging.INFO, format='[control_gateway] %(levelname)s %(message)s')
     authority = Authority(args.journal, external_lock=args.external_lock == 'true',
                           locking_enabled=args.control_locking == 'true', idle_seconds=args.idle_seconds,
                           observer_services=args.observer_services)

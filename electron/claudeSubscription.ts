@@ -91,7 +91,7 @@ export function claudeResult(output: string, allowedTools?: ReadonlySet<string>)
     if (!line.trim()) continue;
     const event = JSON.parse(line);
     if (event.type === 'assistant' && event.message?.content?.some((item: any) => item.type === 'tool_use' && !allowedTools?.has(item.name))) {
-      throw new Error('Claude attempted a tool call. Robo-Boy subscription chat does not allow runtime tools.');
+      throw new Error('Claude attempted a tool call. robo-boy subscription chat does not allow runtime tools.');
     }
     if (event.type === 'result') {
       if (result) throw new Error('Claude returned more than one completed result.');

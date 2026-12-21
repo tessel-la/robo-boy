@@ -20,9 +20,10 @@ interface PanelFetchReply {
 /** Matches `UpdateTarget` in src/features/appUpdate/releases.ts. */
 interface UpdateTarget {
   shell: 'electron';
-  os: 'linux';
+  os: 'linux' | 'macos';
   arch: 'x64' | 'arm64';
-  package: 'deb';
+  package: 'deb' | 'dmg';
+  source?: 'feed';
 }
 
 /** Matches `ResizeDirection` in src/runtime/desktopWindow.ts, which names the edges as Tauri does. */
@@ -149,6 +150,8 @@ const desktopBridge = {
    */
   updater: {
     target: () => ipcRenderer.invoke('roboboy:update-target') as Promise<UpdateTarget | null>,
+    // The page types the release it gets: AppRelease in src/features/appUpdate/releases.ts.
+    latest: () => ipcRenderer.invoke('roboboy:update-latest') as Promise<unknown>,
     download: async (
       asset: { tag: string; name: string },
       onProgress: (received: number, total: number) => void

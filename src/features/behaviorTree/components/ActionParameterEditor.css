@@ -157,30 +157,6 @@
   color: var(--text-color, #333333);
 }
 
-/* Close button */
-.ape-close-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  background: none;
-  border: none;
-  color: var(--text-color-secondary, #666666);
-  cursor: pointer;
-  border-radius: 6px;
-  transition:
-    background 0.15s,
-    color 0.15s;
-  flex-shrink: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ape-close-btn:hover {
-  background: var(--background-color, #f5f5f5);
-  color: var(--text-color, #333333);
-}
-
 /* ─── Subtitle (action/service type) ─────────────────────────────────────────── */
 
 .ape-subtitle {
@@ -263,7 +239,7 @@
   background: color-mix(in srgb, var(--primary-color, #4285f4) 14%, var(--card-bg, #fff));
   color: var(--primary-color, #4285f4);
   font-size: 9px;
-  font-weight: 750;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -634,42 +610,8 @@
   z-index: 1;
 }
 
-.ape-btn {
+.ape-footer .ui-action {
   flex: 1;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    filter 0.15s,
-    background 0.15s;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ape-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.ape-btn-cancel {
-  background: var(--background-color, #f5f5f5);
-  color: var(--text-color, #333333);
-  border: 1px solid var(--border-color, #e0e0e0);
-}
-
-.ape-btn-cancel:hover:not(:disabled) {
-  background: var(--border-color, #e8e8e8);
-}
-
-.ape-btn-save {
-  background: var(--primary-color, #4285f4);
-  color: #fff;
-}
-
-.ape-btn-save:hover:not(:disabled) {
-  filter: brightness(1.1);
 }
 
 @media (max-height: 520px), (max-width: 480px) {

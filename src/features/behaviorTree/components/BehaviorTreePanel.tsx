@@ -7,6 +7,7 @@ import { TreeRuntimeId, RuntimeObservation } from '../runtime/types';
 import RuntimeEngineSettings from '../runtime/RuntimeEngineSettings';
 import { blankXml, nativeTreeFromXml, newXmlTemplate, resolveTreeRuntime, treeFormats } from '../runtime/xml';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { FiX } from 'react-icons/fi';
 import ReactFlow, {
   Background,
   Controls,
@@ -205,9 +206,9 @@ interface SelectionActionAnchor {
 const MOBILE_BREAKPOINT = '(max-width: 768px)';
 const MAX_UNDO_HISTORY = 80;
 const SELECTION_ACTIONS_MAX_WIDTH = 360;
-const SELECTION_ACTIONS_MOBILE_MARGIN = 10;
-const SELECTION_ACTIONS_MOBILE_GAP = 14;
-const SELECTION_ACTIONS_MOBILE_ESTIMATED_HEIGHT = 110;
+const SELECTION_ACTIONS_MARGIN = 10;
+const SELECTION_ACTIONS_GAP = 14;
+const SELECTION_ACTIONS_ESTIMATED_HEIGHT = 110;
 const BOX_SELECTION_CLEAR_SUPPRESSION_MS = 120;
 const BOX_SELECTION_DRAG_THRESHOLD = 4;
 const TOUCH_DOUBLE_TAP_TIMEOUT_MS = 420;
@@ -422,12 +423,12 @@ const ChildOrderPanel: React.FC<ChildOrderPanelProps> = ({
         <span className="bt-order-panel-count">{childLinks.length}</span>
         <button
           type="button"
-          className="bt-order-close"
+          className="ui-close bt-order-close"
           onClick={onClose}
           aria-label="Close child order"
           title="Close"
         >
-          ×
+          <FiX aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -507,11 +508,11 @@ const IterationLimitEditor: React.FC<IterationLimitEditorProps> = ({ node, onSav
           </div>
           <button
             type="button"
-            className="bt-node-name-close"
+            className="ui-close bt-node-name-close"
             onClick={onClose}
             aria-label="Close count editor"
           >
-            ×
+            <FiX aria-hidden="true" />
           </button>
         </div>
 
@@ -531,10 +532,10 @@ const IterationLimitEditor: React.FC<IterationLimitEditorProps> = ({ node, onSav
         <div className="bt-iteration-help">Use -1 for infinite.</div>
 
         <div className="bt-node-name-actions">
-          <button type="button" className="bt-node-name-cancel" onClick={onClose}>
+          <button type="button" className="ui-action" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="bt-node-name-save" disabled={!isValid}>
+          <button type="submit" className="ui-action is-primary" disabled={!isValid}>
             Save
           </button>
         </div>
@@ -1017,7 +1018,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
     if (!rootTree) {
       const newTree: BehaviorTree = {
         id: uuidv4(),
-        name: 'Untitled Behavior Tree',
+        name: 'Untitled behavior tree',
         nodes: [],
         edges: [],
         createdAt: Date.now(),
@@ -1727,7 +1728,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
 
     const newTree: BehaviorTree = {
       id: uuidv4(),
-      name: 'Untitled Behavior Tree',
+      name: 'Untitled behavior tree',
       nodes: [],
       edges: [],
       createdAt: Date.now(),
@@ -2585,13 +2586,13 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
         animated: isRunning,
         style: {
           stroke: isSelected
-            ? '#ffb300'
+            ? 'var(--primary-color)'
             : isRunning
-            ? '#ffc107'
+            ? 'var(--warning-color, #f59f00)'
             : isSuccess
-              ? '#4caf50'
+              ? 'var(--success-color, #28a745)'
               : isFailure
-                ? '#f44336'
+                ? 'var(--error-color, #dc3545)'
                 : 'var(--primary-color, #4285f4)',
           strokeWidth: isSelected ? 5 : isRunning ? 4 : isSuccess || isFailure ? 3 : 2,
           opacity: isSelected || isRunning || isSuccess || isFailure ? 1 : 0.9,
@@ -2615,7 +2616,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
             ...edge,
             animated: false,
             className: `${edge.className ?? ''} bt-agent-canvas-edge-removed`.trim(),
-            style: { ...edge.style, stroke: '#db4b58', strokeDasharray: '7 5', opacity: .75 },
+            style: { ...edge.style, stroke: 'var(--error-color, #dc3545)', strokeDasharray: '7 5', opacity: .75 },
           }
         : edge
     );
@@ -2635,8 +2636,8 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
         animated: true,
         className: 'bt-agent-canvas-edge-added',
         label: '+',
-        labelStyle: { fill: '#2eaa54', fontWeight: 800 },
-        style: { stroke: '#2eaa54', strokeWidth: 3, opacity: .9 },
+        labelStyle: { fill: 'var(--success-color, #28a745)', fontWeight: 700 },
+        style: { stroke: 'var(--success-color, #28a745)', strokeWidth: 3, opacity: .9 },
         };
       })
       .filter(edge => canvasNodeIds.has(edge.source) && canvasNodeIds.has(edge.target));
@@ -2978,48 +2979,51 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
       },
       { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
     );
-    if (window.matchMedia(MOBILE_BREAKPOINT).matches) {
-      const menuWidth = Math.min(
-        SELECTION_ACTIONS_MAX_WIDTH,
-        Math.max(canvasRect.width - SELECTION_ACTIONS_MOBILE_MARGIN * 2, 0)
-      );
-      const minCenterX = SELECTION_ACTIONS_MOBILE_MARGIN + menuWidth / 2;
-      const maxCenterX = Math.max(
-        canvasRect.width - SELECTION_ACTIONS_MOBILE_MARGIN - menuWidth / 2,
-        minCenterX
-      );
-      const belowSpace = canvasRect.bottom - selectionRect.bottom - SELECTION_ACTIONS_MOBILE_GAP;
-      const aboveSpace = selectionRect.top - canvasRect.top - SELECTION_ACTIONS_MOBILE_GAP;
-      const placement =
-        belowSpace >= SELECTION_ACTIONS_MOBILE_ESTIMATED_HEIGHT || belowSpace >= aboveSpace
-          ? 'below'
-          : 'above';
-
+    // Beside the selection when there is room on its right; otherwise above or below it, so the
+    // bar never sits on the nodes it acts on.
+    const inlineLeft = selectionRect.right - canvasRect.left + 10;
+    if (
+      !window.matchMedia(MOBILE_BREAKPOINT).matches &&
+      inlineLeft + SELECTION_ACTIONS_MAX_WIDTH <= canvasRect.width
+    ) {
       setSelectionActionAnchor({
-        x: clamp(
-          (selectionRect.left + selectionRect.right) / 2 - canvasRect.left,
-          minCenterX,
-          maxCenterX
+        x: Math.max(inlineLeft, 8),
+        y: Math.min(
+          Math.max(selectionRect.top - canvasRect.top, 8),
+          Math.max(canvasRect.height - 48, 8)
         ),
-        y:
-          placement === 'below'
-            ? selectionRect.bottom - canvasRect.top + SELECTION_ACTIONS_MOBILE_GAP
-            : selectionRect.top - canvasRect.top - SELECTION_ACTIONS_MOBILE_GAP,
-        placement,
+        placement: 'inline',
       });
       return;
     }
 
+    const menuWidth = Math.min(
+      SELECTION_ACTIONS_MAX_WIDTH,
+      Math.max(canvasRect.width - SELECTION_ACTIONS_MARGIN * 2, 0)
+    );
+    const minCenterX = SELECTION_ACTIONS_MARGIN + menuWidth / 2;
+    const maxCenterX = Math.max(
+      canvasRect.width - SELECTION_ACTIONS_MARGIN - menuWidth / 2,
+      minCenterX
+    );
+    const belowSpace = canvasRect.bottom - selectionRect.bottom - SELECTION_ACTIONS_GAP;
+    const aboveSpace = selectionRect.top - canvasRect.top - SELECTION_ACTIONS_GAP;
+    const placement =
+      belowSpace >= SELECTION_ACTIONS_ESTIMATED_HEIGHT || belowSpace >= aboveSpace
+        ? 'below'
+        : 'above';
+
     setSelectionActionAnchor({
-      x: Math.min(
-        Math.max(selectionRect.right - canvasRect.left + 10, 8),
-        Math.max(canvasRect.width - SELECTION_ACTIONS_MAX_WIDTH, 8)
+      x: clamp(
+        (selectionRect.left + selectionRect.right) / 2 - canvasRect.left,
+        minCenterX,
+        maxCenterX
       ),
-      y: Math.min(
-        Math.max(selectionRect.top - canvasRect.top, 8),
-        Math.max(canvasRect.height - 48, 8)
-      ),
-      placement: 'inline',
+      y:
+        placement === 'below'
+          ? selectionRect.bottom - canvasRect.top + SELECTION_ACTIONS_GAP
+          : selectionRect.top - canvasRect.top - SELECTION_ACTIONS_GAP,
+      placement,
     });
   }, [edges, nodes, selectedEdges, selectedNodes]);
 

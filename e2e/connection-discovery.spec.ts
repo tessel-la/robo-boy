@@ -35,7 +35,7 @@ for (const width of [1280, 540, 390, 320]) {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Connect your robots' })).toBeVisible();
     await expect(page.getByText('Each connection has its own workspace. Add more as you go.')).toBeVisible();
-    const disclosure = page.getByTitle('Advanced Options');
+    const disclosure = page.getByTitle('Advanced options');
     const form = page.locator('.advanced-form');
     await expect(disclosure).toHaveAccessibleName(/Choose another robot/);
     expect(await form.evaluate(element => (element as HTMLElement).inert)).toBe(true);
@@ -51,7 +51,7 @@ for (const width of [1280, 540, 390, 320]) {
     expect(await form.evaluate(element => (element as HTMLElement).inert)).toBe(false);
     await expect(form.getByRole('radio')).toHaveCount(0);
     await expect(form.getByText('Domain ID')).toHaveCount(0);
-    const host = page.getByRole('textbox', { name: 'Host or IP:' });
+    const host = page.getByRole('textbox', { name: 'Host or IP' });
     const ports = page.locator('.connection-ports');
     const portToggle = ports.locator('summary');
     const rosPort = page.getByRole('textbox', { name: 'ROS', exact: true });
@@ -81,7 +81,7 @@ for (const width of [1280, 540, 390, 320]) {
     await page.getByRole('button', { name: /Switch connections, current/ }).click();
     await page.getByRole('button', { name: 'Open another connection', exact: true }).click();
     await disclosure.click();
-    await page.getByRole('textbox', { name: 'Host or IP:' }).fill('beta.local');
+    await page.getByRole('textbox', { name: 'Host or IP' }).fill('beta.local');
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
     await expect(page.getByLabel('Status: Connected')).toBeVisible();
     await expect(page.locator('.workspace-opening')).toHaveCount(0);
@@ -108,7 +108,7 @@ test('reduced motion keeps quick connect and the labelled disclosure usable', as
   await expect(page.locator('.entry-section')).toHaveCSS('opacity', '1');
   await expect(page.locator('.logo-container')).toHaveCSS('transform', 'none');
   await page.getByRole('button', { name: /Choose another robot/ }).click();
-  await expect(page.getByRole('textbox', { name: 'Host or IP:' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Host or IP' })).toBeVisible();
   await expect(page.locator('.connection-disclosure-icon')).toHaveCSS('transition-duration', '0s');
   await page.getByRole('button', { name: /Quick Connect/ }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();

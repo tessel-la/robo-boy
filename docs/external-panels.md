@@ -256,7 +256,7 @@ preferred styling interface:
 }
 ```
 
-Use theme variables for every palette value and `--font-family-ui` for typography. Native buttons, inputs, selects,
+Use theme variables for every palette value and `--font-family-ui` for typography. The default themes name Courier Prime first; the host does not load that font inside the sandbox, so a panel falls back to Courier New unless it bundles the face itself. Native buttons, inputs, selects,
 and textareas receive baseline robo-boy styling, but panels remain responsible for their layout, spacing, focus
 order, labels, disabled states, overflow behavior, and responsive UI. Avoid copying a built-in theme's resolved
 colors into panel source because custom and future themes update the variables at runtime.

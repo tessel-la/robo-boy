@@ -27,7 +27,7 @@ const NodeSearch: React.FC<NodeSearchProps> = ({ nodes, onSelectNode }) => {
         value: result.node,
       }))}
       onSelect={onSelectNode}
-      placeholder={nodes.length > 0 ? 'Search tree nodes...' : 'No nodes to search'}
+      placeholder={nodes.length > 0 ? 'Search tree nodes…' : 'No nodes to search'}
       ariaLabel="Search tree nodes"
       emptyText="No matching nodes"
       disabled={nodes.length === 0}

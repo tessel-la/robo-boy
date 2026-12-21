@@ -227,7 +227,7 @@ describe('PanelManagerDialog', () => {
       />
     );
 
-    await screen.findByText('Plotting is built into Robo-Boy. Add it from the panel menu.');
+    await screen.findByText('Plotting is built into robo-boy. Add it from the panel menu.');
     expect(api.preview).not.toHaveBeenCalled();
     expect(api.apply).not.toHaveBeenCalled();
   });

@@ -15,7 +15,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   backdrop-filter: blur(10px);
   transition:
     background 0.16s ease,
@@ -32,7 +32,7 @@
 .bt-subtree-parent-action:hover,
 .bt-subtree-parent-action:focus-visible {
   background: var(--primary-color, #4285f4);
-  color: #ffffff;
+  color: var(--button-text-color);
   outline: none;
   transform: translateY(-1px);
 }

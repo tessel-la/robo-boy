@@ -52,7 +52,7 @@
 
 .theme-selector-copy > :first-child {
   font-size: 0.78rem;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .theme-selector-copy > :last-child {
@@ -128,7 +128,7 @@
 .theme-select-button.active {
   color: var(--button-text-color);
   background: var(--primary-color);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .theme-select-button.active svg {

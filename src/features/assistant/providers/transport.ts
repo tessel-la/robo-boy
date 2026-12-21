@@ -84,7 +84,7 @@ const describeNetworkFailure = (url: string, cause: unknown): Error => {
   const detail = cause instanceof Error ? cause.message : String(cause);
   const isRelative = !/^https?:\/\//i.test(url);
   const hint = isRelative
-    ? 'That is a relative URL, which only resolves when Robo-Boy is served behind its own proxy. In the packaged app, set the provider base URL to the full address of the machine running it, such as http://192.168.1.10:11434.'
+    ? 'That is a relative URL, which only resolves when robo-boy is served behind its own proxy. In the packaged app, set the provider base URL to the full address of the machine running it, such as http://192.168.1.10:11434.'
     : /localhost|127\.0\.0\.1/i.test(url)
       ? 'On a phone, localhost is the phone itself. Use the address of the machine running the provider on your network.'
       : 'Check the base URL and that this device can reach it; a browser also needs the provider to allow cross-origin requests.';

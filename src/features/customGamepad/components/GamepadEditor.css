@@ -55,9 +55,8 @@
   display: block;
   color: var(--text-color-secondary, #666666);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .editor-title h2,
@@ -83,7 +82,6 @@
 }
 
 .editor-header-action,
-.editor-close-button,
 .editor-tools-header button {
   min-height: 36px;
   display: inline-flex;
@@ -108,8 +106,6 @@
   background: color-mix(in srgb, var(--primary-color, #32cd32) 10%, var(--card-bg, #ffffff));
   color: var(--primary-color, #32cd32);
 }
-
-.editor-close-button,
 .editor-tools-header button {
   width: 36px;
   min-width: 36px;
@@ -117,19 +113,14 @@
   border-color: transparent;
   background: transparent;
 }
-
-.editor-close-button:hover,
 .editor-tools-header button:hover {
   background: var(--background-secondary, #f8f9fa);
   color: var(--text-color, #333333);
 }
 
 .editor-header-action:focus-visible,
-.editor-close-button:focus-visible,
 .editor-tools-header button:focus-visible,
-.pad-name-input:focus-visible,
-.cancel-button:focus-visible,
-.save-button:focus-visible {
+.pad-name-input:focus-visible {
   outline: none;
   border-color: var(--primary-color, #32cd32);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #32cd32) 14%, transparent);
@@ -261,8 +252,7 @@
 .pad-name-section label {
   color: var(--text-color-secondary, #666666);
   font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .pad-name-input {
@@ -281,37 +271,6 @@
   flex: 0 0 auto;
   display: flex;
   gap: 8px;
-}
-
-.cancel-button,
-.save-button {
-  min-height: 38px;
-  padding: 0 16px;
-  border: 1px solid var(--border-color, #dddddd);
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.cancel-button {
-  background: var(--card-bg, #ffffff);
-  color: var(--text-color-secondary, #666666);
-}
-
-.cancel-button:hover { color: var(--text-color, #333333); }
-
-.save-button {
-  border-color: var(--primary-color, #32cd32);
-  background: var(--primary-color, #32cd32);
-  color: #ffffff;
-}
-
-.save-button:hover { filter: brightness(0.94); }
-
-.save-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 @media (max-width: 700px) {
@@ -334,8 +293,7 @@
   .editor-title h2 { font-size: 15px; }
   .editor-header-actions { gap: 4px; }
 
-  .editor-header-action,
-  .editor-close-button {
+  .editor-header-action{
     width: 36px;
     min-width: 36px;
     padding: 0;
@@ -406,11 +364,7 @@
 
   .footer-buttons { align-items: end; }
 
-  .cancel-button,
-  .save-button {
-    min-height: 40px;
-    padding: 0 12px;
-  }
+  .footer-buttons .ui-action { padding: 0 12px; }
 }
 
 @media (max-width: 430px) {
@@ -425,8 +379,7 @@
 
   .footer-buttons { gap: 5px; }
 
-  .cancel-button,
-  .save-button { padding: 0 10px; }
+  .footer-buttons .ui-action { padding: 0 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

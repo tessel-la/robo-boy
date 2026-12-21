@@ -73,7 +73,7 @@ describe('loopback callback', () => {
         404
       );
       const confirmation = await fetch(callback.redirectUri + '?state=expected&code=code&client_id=issued');
-      expect(await confirmation.text()).toBe('You can return to Robo-Boy.');
+      expect(await confirmation.text()).toBe('You can return to robo-boy.');
       expect(confirmation.headers.get('cache-control')).toBe('no-store');
       expect((await callback.result).get('code')).toBe('code');
     } finally {

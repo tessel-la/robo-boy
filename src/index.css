@@ -15,7 +15,7 @@
   --border-color-light: #adb5bd; /* More visible light border for grids */
   --card-bg: #ffffff;
   --card-border: #dee2e6;
-  --button-text-color: #ffffff; /* Text on primary button */
+  --button-text-color: #121212; /* Dark ink on lime: white on #32CD32 is under 2:1 */
   --navbar-bg: #333333;
   --navbar-text: #ffffff;
   --toolbar-control-height: 32px;
@@ -23,13 +23,16 @@
   --toolbar-control-bg: color-mix(in srgb, var(--navbar-text) 12%, transparent);
   --toolbar-control-hover-bg: color-mix(in srgb, var(--navbar-text) 18%, transparent);
   --success-color: #28a745; /* Green: healthy, regardless of the theme's accent */
+  --warning-color: #f59f00; /* Amber: needs attention, not failed */
   --error-color: #dc3545; /* Red */
   --error-hover-color: #c82333; /* Darker Red */
   --error-rgb: 220, 53, 69; /* For RGBA shadows */
   --background-secondary-transparent: rgba(248, 249, 250, 0.3); /* Semi-transparent secondary background */
   --background-dark-transparent: rgba(0, 0, 0, 0.15); /* Semi-transparent dark overlay */
   --primary-color-glow: rgba(50, 205, 50, 0.5); /* Primary color glow effect */
-  --font-family-ui: 'Courier New', Courier, monospace;
+  --font-family-ui: 'Courier Prime', 'Courier New', Courier, monospace;
+  /* Numeric readouts: counters, rates, timecode. A theme with its own font sets this to that font. */
+  --font-family-readout: 'Doto', var(--font-family-ui);
 }
 
 [data-theme='dark'] {
@@ -50,6 +53,7 @@
   --card-border: #333333;
   --button-text-color: #121212; /* Dark text on lime button */
   --success-color: #2ecc71; /* Green */
+  --warning-color: #f5b041; /* Amber */
   --error-color: #e74c3c; /* Brighter Red for dark */
   --error-hover-color: #c0392b; /* Darker Red */
   --error-rgb: 231, 76, 60; /* For RGBA shadows */
@@ -77,6 +81,7 @@
   --card-border: #93a1a1; /* Base0 */
   --button-text-color: #fdf6e3; /* Base3 - Sand text on orange button */
   --success-color: #859900; /* Solarized green: the orange accent must not read as a health colour */
+  --warning-color: #b58900; /* Solarized yellow */
   --error-color: #dc322f; /* Red */
   --error-hover-color: #b5262a; /* Darker Red */
   --error-rgb: 220, 50, 47; /* For RGBA shadows */
@@ -181,6 +186,114 @@ button:hover {
   opacity: 0.9;
 }
 
+/* React Flow sets an inline overflow: hidden on its wrapper, which still lets scrollIntoView and
+   keyboard focus scroll it. That scroll shifts every canvas (behavior tree, TF tree, resource
+   graph) off its viewport transform until the panel remounts. clip makes the wrapper unscrollable;
+   panning stays React Flow's job. */
+.react-flow {
+  overflow: clip !important;
+}
+
+/* Actions that close a dialog or commit a form: Cancel, Save, Delete, Install. They share one
+   shape everywhere, and the variant says what the action does: the primary fills with the
+   accent, a destructive one with the error colour, and the rest are outlined. */
+.ui-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--action-height);
+  padding: 0 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--toolbar-control-radius);
+  background: transparent;
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease,
+    transform var(--motion-press) var(--motion-spring);
+}
+
+.ui-action:hover:not(:disabled) {
+  opacity: 1;
+  border-color: var(--primary-color);
+}
+
+.ui-action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ui-action:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.ui-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-action.is-primary {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: var(--button-text-color);
+}
+
+.ui-action.is-danger {
+  border-color: var(--error-color);
+  background: var(--error-color);
+  color: var(--error-text-color);
+}
+
+.ui-action.is-primary:hover:not(:disabled),
+.ui-action.is-danger:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.ui-action svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+}
+
+/* The close button in the corner of a dialog, sheet or popover. */
+.ui-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--toolbar-control-radius);
+  background: transparent;
+  color: var(--text-secondary);
+  transition: background-color 0.2s ease, color 0.2s ease, transform var(--motion-press) var(--motion-spring);
+}
+
+.ui-close:hover:not(:disabled) {
+  opacity: 1;
+  background: color-mix(in srgb, var(--text-color) 8%, transparent);
+  color: var(--text-color);
+}
+
+.ui-close:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.ui-close:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.ui-close svg {
+  width: 18px;
+  height: 18px;
+}
+
 /* General Card Style */
 .card {
     background-color: var(--card-bg);
@@ -232,11 +345,36 @@ textarea {
     --safe-height: calc(100dvh - var(--safe-area-top) - var(--safe-area-bottom));
     /* The assistant launcher floats over the bottom-right corner of the app. Keep its size, icon
        size, and edge inset together so the responsive breakpoints stay aligned. */
+    /* One size for every panel toolbar control: round icon buttons, menu pills, segmented tabs.
+       A segmented control's outer edge matches it; its tabs sit inside the 3 px padding. */
+    --panel-control-size: 36px;
+    /* Dialog and form actions (.ui-action), a step taller than toolbar controls. */
+    --action-height: 38px;
+    /* Text on a status fill: white reads on every theme's red, dark ink on every theme's amber. */
+    --error-text-color: #ffffff;
+    --warning-text-color: #121212;
+    /* tessel·la motion: a short spring on press, plain easing for colour. */
+    --motion-press: 180ms;
+    --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --floating-action-size: 50px;
     --floating-action-icon: 32px;
     --floating-action-inset: 20px;
     /* Keep the launcher clear of the system's bottom bar on a phone. */
     --floating-action-bottom: max(var(--floating-action-inset), var(--safe-area-bottom));
+}
+
+/* Narrow windows get a little more room; fingers get a full 44 px touch target. */
+@media (max-width: 768px), (pointer: coarse) {
+    :root {
+        --panel-control-size: 40px;
+        --action-height: 44px;
+    }
+}
+
+@media (pointer: coarse) {
+    :root {
+        --panel-control-size: 44px;
+    }
 }
 
 @media (max-width: 768px) {
@@ -292,4 +430,40 @@ label {
     display: block;
     margin-bottom: 5px;
     font-weight: 500;
-} 
+}
+
+/* Panel toolbar controls share one press: a small spring, colour changes eased. */
+.tree-panel-menu-button,
+.tf-tree-icon-button,
+.bt-float-icon-btn,
+.timeseries-panel .timeseries-icon-button,
+.data-explorer-panel .de-round,
+.camera-refresh {
+    transition:
+        background-color var(--motion-press) ease,
+        border-color var(--motion-press) ease,
+        color var(--motion-press) ease,
+        box-shadow var(--motion-press) ease,
+        transform var(--motion-press) var(--motion-spring);
+}
+
+.tree-panel-menu-button:active:not(:disabled),
+.tf-tree-icon-button:active:not(:disabled),
+.bt-float-icon-btn:active:not(:disabled),
+.timeseries-panel .timeseries-icon-button:active:not(:disabled),
+.data-explorer-panel .de-round:active:not(:disabled),
+.camera-refresh:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+/* Motion is never the only cue, so it can go entirely. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

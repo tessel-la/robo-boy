@@ -8,7 +8,7 @@ describe('ValueControl', () => {
     const onChange = vi.fn();
     render(
       <ValueControl
-        label="Slider Min"
+        label="Slider min"
         value={-1}
         step={0.002}
         onChange={onChange}

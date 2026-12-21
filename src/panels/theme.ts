@@ -33,11 +33,11 @@ const FALLBACK_TOKENS: Record<RoboBoyPanelThemeToken, string> = {
   '--border-color-light': '#adb5bd',
   '--card-bg': '#ffffff',
   '--card-border': '#dee2e6',
-  '--button-text-color': '#ffffff',
+  '--button-text-color': '#121212',
   '--error-color': '#dc3545',
   '--success-color': '#2e7d32',
   '--warning-color': '#f59f00',
-  '--font-family-ui': "'Courier New', Courier, monospace",
+  '--font-family-ui': "'Courier Prime', 'Courier New', Courier, monospace",
 };
 
 const isDarkColor = (value: string): boolean => {

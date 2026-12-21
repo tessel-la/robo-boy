@@ -53,7 +53,7 @@ describe('EntrySection connection target', () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(form).toHaveAttribute('aria-hidden', 'false');
-    expect(screen.getByRole('textbox', { name: 'Host or IP:' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Host or IP' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Hide connection details/ }));
     expect(form).toHaveAttribute('aria-hidden', 'true');
   });
@@ -87,7 +87,7 @@ describe('EntrySection connection target', () => {
     const onConnect = vi.fn();
     render(<EntrySection onConnect={onConnect} />);
     expect(screen.queryByRole('combobox', { name: 'Robot' })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Host or IP:'), { target: { value: '192.168.1.42' } });
+    fireEvent.change(screen.getByLabelText('Host or IP'), { target: { value: '192.168.1.42' } });
     fireEvent.click(screen.getByText('Connection ports'));
     fireEvent.change(screen.getByLabelText('ROS'), { target: { value: '19090' } });
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
@@ -104,8 +104,8 @@ describe('EntrySection connection target', () => {
     expect(screen.queryByText('Quick Connect')).not.toBeInTheDocument();
     expect(screen.getByText(/Enter the address of the computer running the ROS stack/)).toBeInTheDocument();
     // The form that asks for one is the screen, so there is no advanced pane to open first.
-    expect(screen.getByLabelText('Host or IP:')).toBeVisible();
-    expect(screen.queryByTitle('Advanced Options')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Host or IP')).toBeVisible();
+    expect(screen.queryByTitle('Advanced options')).not.toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(screen.queryByText(/Domain ID/)).not.toBeInTheDocument();
     expect(screen.getByText('Connection ports').closest('details')).not.toHaveAttribute('open');
@@ -116,7 +116,7 @@ describe('EntrySection connection target', () => {
     const onConnect = vi.fn();
 
     render(<EntrySection onConnect={onConnect} />);
-    fireEvent.change(screen.getByLabelText('Host or IP:'), { target: { value: '192.168.1.42' } });
+    fireEvent.change(screen.getByLabelText('Host or IP'), { target: { value: '192.168.1.42' } });
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
 
     expect(onConnect).toHaveBeenCalledWith({
@@ -283,7 +283,7 @@ describe('EntrySection recent connections', () => {
 
     render(<EntrySection onConnect={onConnect} />);
     fireEvent.click(screen.getByRole('button', { name: /Choose another robot/ }));
-    fireEvent.change(screen.getByLabelText('Host or IP:'), { target: { value: 'robot.tailnet.ts.net' } });
+    fireEvent.change(screen.getByLabelText('Host or IP'), { target: { value: 'robot.tailnet.ts.net' } });
     fireEvent.click(screen.getByText('Connection ports'));
     expect(screen.getByText('Connection ports').closest('details')).toHaveAttribute('open');
     fireEvent.change(screen.getByLabelText('ROS'), { target: { value: '19,090' } });

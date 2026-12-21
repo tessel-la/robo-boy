@@ -229,7 +229,7 @@
 
 .workspace-opening-step.is-failed .workspace-opening-mark {
   border: 0;
-  color: #fff;
+  color: var(--error-text-color);
   background: var(--error-color);
 }
 

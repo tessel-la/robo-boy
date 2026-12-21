@@ -58,7 +58,7 @@ const list = <T>(value: unknown, parse: (item: unknown) => T | undefined) =>
 export function parseListing(value: unknown): RemoteListing {
   const data = value as Record<string, unknown> | null;
   if (!data || data.version !== 1)
-    throw new Error('The ROS host answered with an unknown recordings format. Update its Robo-Boy recorder.');
+    throw new Error('The ROS host answered with an unknown recordings format. Update its robo-boy recorder.');
   return {
     directory: text(data.directory) === '.' ? '' : text(data.directory),
     folders: list(data.folders, item => text(item) || undefined),
@@ -105,7 +105,7 @@ export async function fetchListing(
       'The recorder on the ROS host did not answer. Check that it is running and up to date: docker compose up -d --build ros-stack caddy.'
     );
   if (response.status === 404 || response.status >= 500)
-    throw new Error('The ROS host does not serve its recordings. Update and restart its Robo-Boy recorder.');
+    throw new Error('The ROS host does not serve its recordings. Update and restart its robo-boy recorder.');
   let body: unknown;
   try {
     body = await response.json();

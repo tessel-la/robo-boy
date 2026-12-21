@@ -10,7 +10,7 @@ async function connectWithMockRos(page: Page) {
     ],
   });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -29,7 +29,7 @@ const mockOpenAiCompatibleChat = (page: Page, message: Record<string, unknown>) 
 
 test('uses a bottom-right launcher and opens a floating panel docked on the same side', async ({ page }) => {
   await connectWithMockRos(page);
-  const launcher = page.getByLabel('Open Robo-Boy assistant');
+  const launcher = page.getByLabel('Open robo-boy assistant');
   await expect(launcher).toBeVisible();
   const launcherBox = await launcher.boundingBox();
   expect(launcherBox!.x + launcherBox!.width).toBeGreaterThan(
@@ -120,7 +120,7 @@ for (const theme of ['light', 'dark', 'solarized', 'custom-cobalt']) {
       }, theme);
       await connectWithMockRos(page);
       await mockOpenAiCompatibleChat(page, { kind: 'explanation', message: 'Robot data is available. Tags are optional references.\n\n## Observations\n\n**Verified** `linear.x`\n\n- One\n- Two\n\n| Frame | Status | Measurement |\n| --- | --- | --- |\n| world | Present | 0.05 metres |\n| robot_tool_tip | Connected | 0.20 radians |\n\n```json\n{ "very_long_robot_frame_identifier": "world/arm_1/panda_link_8/tool0/diagnostic_observation" }\n```' });
-      await page.getByLabel('Open Robo-Boy assistant').click();
+      await page.getByLabel('Open robo-boy assistant').click();
       const panel = page.getByTestId('assistant-panel');
       await expect(panel).toHaveClass(/is-open/);
       await page.getByRole('textbox', { name: 'Ask the assistant' }).fill('Inspect the workspace');
@@ -178,7 +178,7 @@ test('expanded activity and queued messages do not displace the mobile composer'
       : { kind: 'contextRequest', summary: 'Inspecting diagnostics.', reads: [{ kind: 'topic', name: '/diagnostics' }] }) });
   });
   try {
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   const prompt = panel.locator('#assistant-prompt');
   await prompt.fill('Read current diagnostics');
@@ -214,7 +214,7 @@ test('keeps the launcher anchored beneath the panel and reverses the animation w
   await launcher.click();
 
   const panel = page.getByTestId('assistant-panel');
-  const closeLauncher = page.getByLabel('Close Robo-Boy assistant', { exact: true });
+  const closeLauncher = page.getByLabel('Close robo-boy assistant', { exact: true });
   await expect(panel).toBeVisible();
   await expect(closeLauncher).toBeVisible();
   await expect(closeLauncher).toHaveAttribute('aria-expanded', 'true');
@@ -249,14 +249,14 @@ test('keeps the launcher anchored beneath the panel and reverses the animation w
   expect(exit.name).toBe('assistant-panel-exit');
   expect(exit.duration).toBe('0.21s');
   await expect(panel).toHaveCount(0);
-  await expect(page.getByLabel('Open Robo-Boy assistant')).toBeVisible();
+  await expect(page.getByLabel('Open robo-boy assistant')).toBeVisible();
 });
 
 for (const viewport of [{ width: 900, height: 700 }, { width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`settings keep the full header reachable at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await connectWithMockRos(page);
-    await page.getByLabel('Open Robo-Boy assistant').click();
+    await page.getByLabel('Open robo-boy assistant').click();
     const panel = page.getByTestId('assistant-panel');
     await expect(panel).toHaveClass(/is-open/);
 
@@ -308,7 +308,7 @@ test('adds a Behavior Tree panel to the workspace when asked to edit the layout'
   });
   await expect(page.getByRole('region', { name: 'Behavior tree' })).toHaveCount(0);
 
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant' }).fill('edit the layout and add the bt panel');
   await page.keyboard.press('Enter');
 
@@ -325,7 +325,7 @@ test('adds a visible Behavior Tree panel from the assistant on mobile', async ({
     operations: [{ op: 'addPanel', panelType: 'behaviorTree' }],
   });
 
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   await page.getByRole('textbox', { name: 'Ask the assistant' }).fill('add the BT panel');
   await page.keyboard.press('Enter');
 
@@ -337,7 +337,7 @@ test('adds a visible Behavior Tree panel from the assistant on mobile', async ({
 test('Enter sends, Shift+Enter keeps editing, and parsing status clears after a reply', async ({ page }) => {
   await connectWithMockRos(page);
   await mockOpenAiCompatibleChat(page, { kind: 'explanation', message: 'Keyboard response.' });
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const prompt = page.getByRole('textbox', { name: 'Ask the assistant' });
   await prompt.fill('first line');
   await page.keyboard.press('Shift+Enter');
@@ -351,7 +351,7 @@ test('Enter sends, Shift+Enter keeps editing, and parsing status clears after a 
 test('desktop has four visible resize corners and no whole-chat green focus frame', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await connectWithMockRos(page);
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   await expect(panel).toHaveClass(/is-open/);
   const corners = panel.locator('.tree-panel-menu-resize-handle');
@@ -375,7 +375,7 @@ test('desktop has four visible resize corners and no whole-chat green focus fram
 for (const width of [390, 1280]) test(`sketch attaches a PNG without hiding chat controls at ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 900 });
   await connectWithMockRos(page);
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   await expect(panel).toHaveClass(/is-open/);
   await panel.getByRole('button', { name: 'Create sketch attachment' }).click();
@@ -402,7 +402,7 @@ for (const width of [390, 1280]) test(`sketch attaches a PNG without hiding chat
 test('selecting an inactive chat stays in Chats and archives only that selection', async ({ page }) => {
   await connectWithMockRos(page);
   await mockOpenAiCompatibleChat(page, { kind: 'explanation', message: 'Chat reply.' });
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   await panel.locator('#assistant-prompt').fill('First chat');
   await panel.getByRole('button', { name: 'Send', exact: true }).click();
@@ -426,7 +426,7 @@ for (const width of [320, 390, 1280]) test(`inline mode/model/reasoning controls
   await page.setViewportSize({ width, height: 844 });
   await page.addInitScript(() => localStorage.setItem('robo-boy-assistant-settings', JSON.stringify({ provider: 'openai', model: 'gpt-6.1-sol', thinkingEffort: 'high', mode: 'edit' })));
   await connectWithMockRos(page);
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   await expect(panel).toHaveClass(/is-open/);
   await expect(panel.getByLabel('Agent mode')).toHaveValue('edit');
@@ -453,7 +453,7 @@ test('keeps questions and stable checklist outcomes in the transcript, then supp
     : round === 2 ? { kind: 'tool', name: 'ask_user', input: { question: 'Which Home target should be prepared?' } }
     : round === 3 ? { kind: 'tool', name: 'update_plan', input: { tasks: [{ id: 'inspect', label: 'Inspect workspace', status: 'done' }, { id: 'choice', label: 'Confirm Home target', status: 'done', evidence: 'Operator chose the current measured pose.' }] } }
     : { kind: 'explanation', message: 'Target confirmed. No robot execution.' }) }));
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   await panel.getByRole('textbox', { name: 'Ask the assistant' }).fill('Prepare Home');
   await panel.getByRole('button', { name: 'Send', exact: true }).click();
@@ -501,7 +501,7 @@ test('computes a human-spaced TF distance through the native read tool', async (
     }
     return route.fulfill({ status: 200, contentType: 'text/event-stream', body: assistantStream(reply) });
   });
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const prompt = page.getByRole('textbox', { name: 'Ask the assistant' });
   await prompt.fill('compute distance btw panda link 0 and panda hand');
   await page.keyboard.press('Enter');
@@ -548,14 +548,14 @@ test('hiding the assistant does not abort inference and reopening shows its comp
     await route.fulfill({ status: 200, contentType: 'text/event-stream', body: assistantStream({ kind: 'explanation', message: '**Completed** while hidden.' }) });
   });
   try {
-    await page.getByLabel('Open Robo-Boy assistant').click();
+    await page.getByLabel('Open robo-boy assistant').click();
     await page.getByRole('textbox', { name: 'Ask the assistant' }).fill('Inspect in the background');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect.poll(() => received).toBe(true);
     await page.getByRole('button', { name: 'Close assistant', exact: true }).click();
     await expect(page.getByTestId('assistant-panel')).toHaveCount(0);
     release();
-    await page.getByLabel('Open Robo-Boy assistant').click();
+    await page.getByLabel('Open robo-boy assistant').click();
     await expect(page.getByText('Completed', { exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.locator('.assistant-message.user')).toHaveCount(1);
@@ -565,7 +565,7 @@ test('hiding the assistant does not abort inference and reopening shows its comp
 test('320px portrait keeps header, transcript, context, and composer reachable above the keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await connectWithMockRos(page);
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   const header = panel.locator('.assistant-header');
   const composer = panel.locator('.assistant-composer');
@@ -653,7 +653,7 @@ test('mobile assistant docks into the workspace, restores its launcher, and land
   await page.goBack();
   await expect(mobilePanel).toHaveCount(0);
   await expect(launcher).toBeVisible();
-  await expect(launcher).toHaveAttribute('aria-label', 'Open Robo-Boy assistant');
+  await expect(launcher).toHaveAttribute('aria-label', 'Open robo-boy assistant');
   await expect(async () => expect((await workspace.boundingBox())!.height).toBeGreaterThan(workspaceBefore.height - 6)).toPass();
 
   await page.setViewportSize({ width: 844, height: 390 });
@@ -669,7 +669,7 @@ test('mobile assistant docks into the workspace, restores its launcher, and land
 test('honors reduced motion in the assistant surface', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await connectWithMockRos(page);
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const duration = await page.getByTestId('assistant-panel').evaluate(element =>
     getComputedStyle(element.querySelector('.spinning') ?? element).animationDuration
   );
@@ -680,7 +680,7 @@ test('honors reduced motion in the assistant surface', async ({ page }) => {
 
 test('the launcher uses the former theme corner and theme selection stays in the session menu', async ({ page }) => {
   await connectWithMockRos(page);
-  const launcher = page.getByLabel('Open Robo-Boy assistant');
+  const launcher = page.getByLabel('Open robo-boy assistant');
 
   for (const size of [{ width: 1440, height: 900 }, { width: 700, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(size);
@@ -712,7 +712,7 @@ test('the launcher uses the former theme corner and theme selection stays in the
 test('a tagged resource stays in the prompt and reads as a coloured tag in the transcript', async ({ page }) => {
   await connectWithMockRos(page);
   await mockOpenAiCompatibleChat(page, { kind: 'explanation', message: 'Tag noted.' });
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const prompt = page.getByRole('textbox', { name: 'Ask the assistant' });
   await prompt.fill('describe @cmd_v');
   await page.getByRole('option', { name: /\/cmd_vel/ }).click();

@@ -79,17 +79,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #7c4dff;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #7c4dff 20%, transparent);
-}
-.bbeditor-pin.boolean {
-  background: #e91e63;
-}
-.bbeditor-pin.number {
-  background: #4caf50;
-}
-.bbeditor-pin.string {
-  background: #ff9800;
+  /* The type is in the field beside it; the pin only marks the row. */
+  background: var(--secondary-color);
 }
 .bbeditor-bool {
   width: 100%;
@@ -101,13 +92,13 @@
   color: var(--text-color-secondary);
   padding: 6px;
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .bbeditor-bool.on {
-  color: #fff;
-  background: #4caf50;
-  border-color: #4caf50;
+  color: var(--button-text-color);
+  background: var(--primary-color);
+  border-color: var(--primary-color);
 }
 .bbeditor-remove {
   width: 22px;
@@ -136,7 +127,7 @@
   border-radius: 6px;
   padding: 6px 9px;
   background: var(--primary-color);
-  color: white;
+  color: var(--button-text-color);
   font-size: 10px;
   font-weight: 700;
   cursor: pointer;

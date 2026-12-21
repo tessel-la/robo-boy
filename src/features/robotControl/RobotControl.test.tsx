@@ -207,6 +207,43 @@ describe('RobotControl', () => {
     session.dispose();
   });
 
+  it('lists unfinished work and clears only the list that was reviewed', () => {
+    const { ros, send, status } = fakeControlRos();
+    const session = new ControlSession(ros);
+    const view = render(<RobotControl ros={ros} />);
+    const work = [
+      { kind: 'service' as const, name: '/calibrate', session: 'Bob', seconds: 75, late: true, clearable: true },
+      { kind: 'unknown' as const, name: '', session: '', seconds: 0, late: false, clearable: true },
+    ];
+    act(() => status({ state: 'draining', reason: 'Control released by its owner.', pending: 1, work, clearId: null }));
+    expect(screen.getByText('/calibrate')).toBeInTheDocument();
+    expect(screen.getByText('Service · from Bob · 1 min · no reply yet')).toBeInTheDocument();
+    expect(screen.getByText('Unknown work')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear unfinished work' })).not.toBeInTheDocument();
+    act(() => status({ state: 'draining', work, clearId: 'first' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear unfinished work' }));
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ action: 'clear_work' }));
+    act(() =>
+      status({
+        state: 'blocked',
+        work: [{ ...work[0], kind: 'action', name: '/move', late: false, checking: true }],
+        clearId: null,
+      })
+    );
+    expect(screen.getByText('Action · from Bob · 1 min · asking the robot whether it ended')).toBeInTheDocument();
+    act(() => status({ state: 'draining', work: work.slice(0, 1), clearId: 'second' }));
+    expect(screen.queryByRole('button', { name: 'Robot has stopped, clear' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear unfinished work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep waiting' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear unfinished work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Robot has stopped, clear' }));
+    expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'clear_work', clearId: 'second' }));
+    act(() => status());
+    expect(screen.queryByText('Unfinished work')).not.toBeInTheDocument();
+    view.unmount();
+    session.dispose();
+  });
+
   it('shows ownership, blocked command reasons, request and transfer controls', () => {
     const { ros, send, status } = fakeControlRos();
     const session = new ControlSession(ros);

@@ -158,4 +158,37 @@ describe('AppUpdater', () => {
     await make(null, githubWith([])).start();
     expect(storage.has('roboboy-ros-stack-update')).toBe(false);
   });
+  it('keeps a company build off stock releases unless it has a feed of its own', async () => {
+    const fetcher = githubWith([release()]);
+    const company = new AppUpdater({ getUpdater: async () => fakeShell(), fetch: fetcher, storage: store, companyBuild: true });
+    await company.start();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(company.snapshot).toMatchObject({ supported: false, phase: 'idle' });
+    expect(fetcher).not.toHaveBeenCalled();
+
+    // A shell that claims a feed but cannot read one is no better.
+    const unreadable = new AppUpdater({ getUpdater: async () => fakeShell({ target: vi.fn(async () => ({ ...TARGET, source: 'feed' as const })) }), fetch: fetcher, storage: store, companyBuild: true });
+    await unreadable.start();
+    expect(unreadable.snapshot.supported).toBe(false);
+  });
+
+  it('offers what the company feed offers, through the shell, without asking GitHub', async () => {
+    const fetcher = githubWith([release()]);
+    const latest = vi.fn(async () => ({
+      version: NEXT, tag: NEXT, name: 'Acme Robots 99', notes: '* Faster maps', publishedAt: '', pageUrl: '',
+      assets: [{ name: 'acme-robots-99-amd64.deb', url: 'https://updates.example.internal/acme-robots-99-amd64.deb', size: 1000, sha256: DIGEST }],
+    }));
+    const shell = fakeShell({ target: vi.fn(async () => ({ ...TARGET, source: 'feed' as const })), latest });
+    const updater = new AppUpdater({ getUpdater: async () => shell, fetch: fetcher, storage: store, companyBuild: true });
+    await updater.start();
+    await vi.advanceTimersByTimeAsync(4000);
+    await settle();
+    expect(updater.snapshot).toMatchObject({ phase: 'available', release: { name: 'Acme Robots 99' }, installer: { name: 'acme-robots-99-amd64.deb' }, rosStack: null });
+    expect(fetcher).not.toHaveBeenCalled();
+
+    void updater.install();
+    await settle();
+    expect(shell.download).toHaveBeenCalledWith({ tag: NEXT, name: 'acme-robots-99-amd64.deb' }, expect.any(Function));
+    updater.dispose();
+  });
 });

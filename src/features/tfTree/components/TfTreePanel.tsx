@@ -244,7 +244,7 @@ const TfTreePanelInner: React.FC<TfTreePanelProps> = ({ ros, isActive, panelId, 
         const stale = isTransformStale(transform, nowMs, STALE_AFTER_MS);
         const selected = selection?.type === 'edge' && selection.childFrame === transform.childFrame;
         const edgeColor = selected
-          ? '#ffb300'
+          ? 'var(--primary-color)'
           : stale && highlightStale
             ? 'var(--tf-stale)'
             : transform.source === 'static'
@@ -357,7 +357,7 @@ const TfTreePanelInner: React.FC<TfTreePanelProps> = ({ ros, isActive, panelId, 
         {nodes.length === 0 && (
           <div className="tf-tree-empty">
             {state.transformsByChild.size === 0
-              ? 'Waiting for /tf and /tf_static...'
+              ? 'Waiting for /tf and /tf_static…'
               : 'No transforms match this filter'}
           </div>
         )}

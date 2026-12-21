@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { FiX } from 'react-icons/fi';
 import type { Ros } from 'roslib';
 import { BlackboardInputBinding, BlackboardOutputBinding, BlackboardValueType, ROSActionNodeData } from '../types';
 import { fetchActionGoalDetails, ActionFieldSchema } from '../services/rosDiscovery';
@@ -465,22 +466,10 @@ const ActionParameterEditor: React.FC<ActionParameterEditorProps> = ({
           </div>
           <div className="ape-header-right">
             <button className="ape-view-toggle" onClick={toggleView} type="button">
-              {viewMode === 'form' ? 'JSON' : 'FORM'}
+              {viewMode === 'form' ? 'JSON' : 'Form'}
             </button>
-            <button className="ape-close-btn" onClick={onClose} type="button" aria-label="Close">
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <line x1="2" y1="2" x2="10" y2="10" />
-                <line x1="10" y1="2" x2="2" y2="10" />
-              </svg>
+            <button className="ui-close ape-close-btn" onClick={onClose} type="button" aria-label="Close">
+              <FiX aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -561,10 +550,10 @@ const ActionParameterEditor: React.FC<ActionParameterEditorProps> = ({
 
         {/* Footer */}
         <div className="ape-footer">
-          <button className="ape-btn ape-btn-cancel" onClick={onClose} type="button">
+          <button className="ui-action" onClick={onClose} type="button">
             Cancel
           </button>
-          <button className="ape-btn ape-btn-save" onClick={handleSave} disabled={isLoading} type="button">
+          <button className="ui-action is-primary" onClick={handleSave} disabled={isLoading} type="button">
             Save
           </button>
         </div>

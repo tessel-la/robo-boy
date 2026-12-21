@@ -245,7 +245,7 @@ const BehaviorTreeAgentPreview: React.FC<BehaviorTreeAgentPreviewProps> = ({ tre
 
     {payloadNodes.length > 0 && <div className="bt-agent-preview-inputs"><strong>All proposed inputs</strong>{payloadNodes.map(({ node, payload }) => <details key={node.id}><summary><span>{node.data.label}</span><code>{payload?.resource}</code></summary><pre>{JSON.stringify(payload?.payload, null, 2)}</pre></details>)}</div>}
 
-    {showActions && <div className="bt-agent-review-actions"><button type="button" className="reject" onClick={onReject}>Reject changes</button><button type="button" className="secondary" onClick={() => onAccept('subtree')}>Accept as subtree</button><button type="button" onClick={() => onAccept('replace')}>Accept replacement</button></div>}
+    {showActions && <div className="bt-agent-review-actions"><button type="button" className="ui-action reject" onClick={onReject}>Reject changes</button><button type="button" className="ui-action" onClick={() => onAccept('subtree')}>Accept as subtree</button><button type="button" className="ui-action is-primary" onClick={() => onAccept('replace')}>Accept replacement</button></div>}
   </section>;
 };
 

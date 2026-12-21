@@ -50,7 +50,7 @@
     border-radius: 6px;
     border: 1px solid var(--card-bg, #ffffff);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .add-panel-menu::-webkit-scrollbar-thumb:hover {
@@ -91,7 +91,7 @@
     text-align: left;
     cursor: pointer;
     border-radius: 6px;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
     font-size: 0.9rem;
 }
 
@@ -116,8 +116,6 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-color-secondary, #666);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     border-bottom: 1px solid var(--border-color-light, #e9ecef);
     background-color: var(--background-secondary, #f8f9fa);
     border-radius: 4px 4px 0 0;

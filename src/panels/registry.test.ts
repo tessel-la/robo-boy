@@ -127,7 +127,7 @@ describe('installed panel registry', () => {
     expect(result.issues.map(issue => issue.code)).toEqual(['invalid-manifest', 'invalid-manifest']);
   });
 
-  it('rejects incompatible Robo-Boy and panel API versions before loading code', () => {
+  it('rejects incompatible robo-boy and panel API versions before loading code', () => {
     const result = parseInstalledPanelRegistry(
       {
         schemaVersion: 1,

@@ -51,7 +51,7 @@ const ControlPanelTabs: React.FC<ControlPanelTabsProps> = ({
               onClick={(e) => handleRemoveClick(e, panel.id)}
               className="tab-remove-button"
               aria-label={`Remove ${panel.name}`}
-              title="Remove Panel"
+              title="Remove panel"
             >
               <IconClose />
             </button>
@@ -62,8 +62,8 @@ const ControlPanelTabs: React.FC<ControlPanelTabsProps> = ({
             ref={addButtonRef} // Attach the ref
             className="tab-add-button"
             onClick={onAddPanelToggle} // Call the toggle
-            aria-label="Add Panel"
-            title="Add Panel"
+            aria-label="Add panel"
+            title="Add panel"
           >
             <IconAdd />
           </button>

@@ -7,7 +7,7 @@ for (const mode of ['desktop', 'mobile', 'missing-follow-up'] as const) {
     if (mode === 'mobile') await page.setViewportSize({ width: 390, height: 844 });
     await installRosMock(page, { topics: [{ name: '/robot/joint_states', type: 'sensor_msgs/msg/JointState' }] });
     await page.goto('/');
-    await page.getByTitle('Advanced Options').click();
+    await page.getByTitle('Advanced options').click();
     await page.locator('#ros2Value').fill('127.0.0.1');
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
     await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -72,7 +72,7 @@ for (const mode of ['desktop', 'mobile', 'missing-follow-up'] as const) {
         100
       )
     );
-    await page.getByLabel('Open Robo-Boy assistant').click();
+    await page.getByLabel('Open robo-boy assistant').click();
     await page
       .getByRole('textbox', { name: 'Ask the assistant', exact: true })
       .fill('add a timeserie panel with the joints states showing in the ui');
@@ -98,7 +98,7 @@ for (const mode of ['desktop', 'mobile', 'missing-follow-up'] as const) {
     await expect(plot.getByRole('button', { name: 'elbow', exact: true })).toContainText('-0.6 rad');
     if (mode === 'desktop') await page.screenshot({ path: 'test-results/assistant-joint-timeseries.png' });
 
-    await page.getByLabel('Open Robo-Boy assistant').click();
+    await page.getByLabel('Open robo-boy assistant').click();
     const requestsBeforeFollowUp = prompts.length;
     await page
       .getByRole('textbox', { name: /Ask the assistant|Continue the conversation/ })

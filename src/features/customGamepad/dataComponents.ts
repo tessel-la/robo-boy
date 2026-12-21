@@ -95,7 +95,7 @@ export function validateDataComponent(
     } else if (!field && fields.some(item => item.path.startsWith(`${path}.`) || item.path.startsWith(`${path}[`))) {
       error(`“${path}” holds several values; choose one of them, such as “${fields.find(item => item.path.startsWith(path))?.path}”.`);
     } else if (!field && !matchesIndexedField(path, fields)) {
-      warning(`${messageType} has no field “${path}” that Robo-Boy knows of. It will show a value only if the messages have one there.`);
+      warning(`${messageType} has no field “${path}” that robo-boy knows of. It will show a value only if the messages have one there.`);
     }
   }
 

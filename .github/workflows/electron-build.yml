@@ -93,6 +93,15 @@ jobs:
       - name: Package the Linux targets
         run: npx electron-builder --config config/electron-builder.yml --linux deb --${{ matrix.arch }} --publish never
 
+      # The runner is x64, so only that package can be installed and started here.
+      - name: Check the installed package keeps old data and offers updates
+        if: matrix.arch == 'x64'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ./release/*.deb
+          xvfb-run --auto-servernum npm run test:electron-packaged-updater -- /opt/Robo-Boy/robo-boy
+
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
@@ -164,6 +173,9 @@ jobs:
           archs=$(lipo -archs "${app}/Contents/MacOS/Robo-Boy")
           echo "Executable architectures: ${archs}"
           [ "${archs}" = "${{ matrix.arch }}" ]
+
+      - name: Check the packaged app keeps old data and offers updates
+        run: npm run test:electron-packaged-updater -- release/mac-${{ matrix.arch }}/Robo-Boy.app/Contents/MacOS/Robo-Boy
 
       - name: Upload the disk image
         uses: actions/upload-artifact@v4

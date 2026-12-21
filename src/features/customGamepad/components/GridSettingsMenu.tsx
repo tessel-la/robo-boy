@@ -117,7 +117,7 @@ const GridSettingsMenu: React.FC<GridSettingsMenuProps> = ({
           <div className="settings-content">
             {/* Grid Size Controls - Now the primary setting */}
             <div className="settings-section">
-              <h4>Grid Layout</h4>
+              <h4>Grid layout</h4>
 
               {/* Row and Column controls on same row with 50/50 split */}
               <div className="grid-controls-row">
@@ -181,7 +181,7 @@ const GridSettingsMenu: React.FC<GridSettingsMenuProps> = ({
                   value={layoutDescription}
                   onChange={(e) => onDescriptionChange(e.target.value)}
                   rows={2}
-                  placeholder="Optional description..."
+                  placeholder="Optional description…"
                 />
               </div>
             </div>

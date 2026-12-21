@@ -89,13 +89,13 @@
 .de-tabs button {
   border-color: transparent;
   border-radius: 18px;
-  min-height: 30px;
+  min-height: calc(var(--panel-control-size) - 8px);
 }
 .data-explorer-panel .de-round {
   border-radius: 50%;
   padding: 8px;
-  width: 34px;
-  height: 34px;
+  width: var(--panel-control-size);
+  height: var(--panel-control-size);
   flex-shrink: 0;
 }
 .de-toolbar {

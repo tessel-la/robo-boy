@@ -22,7 +22,7 @@ test('discovers and lazily loads the standalone Hello Panel artifact', async ({ 
   });
   await installRosMock(page);
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -108,7 +108,7 @@ test('negotiates and controls the standalone WebRTC camera panel', async ({ page
   await installWebRtcMock(page);
   await installRosMock(page);
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();

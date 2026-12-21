@@ -14,12 +14,15 @@ import { loadEnv } from 'vite';
 import { enabled } from '../infra/enterprise/config.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createThirdPartyNotices } from './third-party-notices.mjs';
+import { updateFeedSettings } from './update-feed.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(projectRoot, 'dist-electron', 'shell');
 const environment = { ...loadEnv('electron', projectRoot, ''), ...process.env };
+// A company's own update feed and the key its manifests are signed with; empty for the stock app.
+const feed = updateFeedSettings(environment);
 
 // Electron ships its own Node; bundling either would produce a second copy that cannot talk to
 // the running process.
@@ -45,6 +48,8 @@ const main = await build({
     __ROBOBOY_ENTERPRISE_ORIGIN__: JSON.stringify(
       environment.VITE_ENTERPRISE_SERVER_URL ? new URL(environment.VITE_ENTERPRISE_SERVER_URL).origin : ''
     ),
+    __ROBOBOY_UPDATE_FEED__: JSON.stringify(feed.url),
+    __ROBOBOY_UPDATE_KEY__: JSON.stringify(feed.key),
   },
   sourcemap: true,
 });

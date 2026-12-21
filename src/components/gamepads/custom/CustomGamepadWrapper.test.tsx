@@ -37,7 +37,7 @@ describe('CustomGamepadWrapper', () => {
 
     render(<CustomGamepadWrapper ros={{} as any} layoutId="missing-layout" />);
 
-    expect(screen.getByText('Layout Not Found')).toBeInTheDocument();
+    expect(screen.getByText('Layout not found')).toBeInTheDocument();
     expect(screen.getByText('The gamepad layout "missing-layout" could not be loaded.')).toBeInTheDocument();
   });
 

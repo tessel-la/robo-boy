@@ -4,7 +4,7 @@ import { installRosMock } from './helpers/rosMock';
 async function connect(page: Page) {
   await installRosMock(page);
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -22,7 +22,7 @@ async function openPadEditor(page: Page) {
   await addPadPanel(page);
   await page.getByRole('button', { name: 'Pad settings' }).click();
   await page.getByRole('button', { name: /^Customize / }).click();
-  await expect(page.getByRole('heading', { name: 'Gamepad Editor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gamepad editor' })).toBeVisible();
   // The gallery would cover part of the grid on a narrow window; these tests work the grid itself.
   return page.locator('.design-area .gamepad-grid');
 }
@@ -51,7 +51,7 @@ test('a selected component shows its frame, corner and edge handles and a toolba
   await openPadEditor(page);
   await leftStick(page).click();
 
-  const toolbar = page.getByRole('toolbar', { name: 'Left Stick tools' });
+  const toolbar = page.getByRole('toolbar', { name: 'Left stick tools' });
   await expect(toolbar).toBeVisible();
   await expect(toolbar).toContainText('3×3');
   await expect(toolbar.getByRole('button', { name: 'Settings' }).locator('svg')).toBeVisible();
@@ -86,7 +86,7 @@ test('resizing follows the pointer by whole cells and stops at the neighbouring 
   await expect(leftStick(page).locator('.component-size-badge')).toHaveText('5 × 3');
   await page.mouse.up();
 
-  await expect(page.getByRole('toolbar', { name: 'Left Stick tools' })).toContainText('5×3');
+  await expect(page.getByRole('toolbar', { name: 'Left stick tools' })).toContainText('5×3');
 });
 
 test('a component too large for the room left is placed at the largest size that fits there', async ({ page }) => {

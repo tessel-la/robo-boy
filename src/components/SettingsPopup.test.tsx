@@ -125,7 +125,7 @@ describe('SettingsPopup', () => {
     it('shows the frame in use, selected automatically, and lets the user pick another', () => {
       render(<SettingsPopup {...defaultProps} fixedFrame="map" />);
 
-      const select = screen.getByLabelText('Fixed Frame:');
+      const select = screen.getByLabelText('Fixed frame');
       expect(select).toHaveValue('map');
       expect(select).not.toHaveTextContent(/auto/i);
 
@@ -136,7 +136,7 @@ describe('SettingsPopup', () => {
     it('is disabled with an explanatory option before any TF frame exists', () => {
       render(<SettingsPopup {...defaultProps} fixedFrame="map" availableFrames={[]} />);
 
-      const select = screen.getByLabelText('Fixed Frame:');
+      const select = screen.getByLabelText('Fixed frame');
       expect(select).toBeDisabled();
       expect(select).toHaveTextContent('No frames available');
     });
@@ -188,7 +188,7 @@ describe('SettingsPopup', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Frame display settings' }));
 
       expect(screen.getByRole('heading', { name: 'Frame display' })).toBeInTheDocument();
-      expect(screen.queryByLabelText('Fixed Frame:')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Fixed frame')).not.toBeInTheDocument();
       expect(screen.getByLabelText('Axes length in metres')).toHaveValue(0.5);
       expect(screen.getByLabelText('Axes width in metres')).toHaveValue(0.003);
       expect(screen.getByLabelText('Label size in metres')).toHaveValue(0.12);
@@ -222,7 +222,7 @@ describe('SettingsPopup', () => {
       ]);
 
       fireEvent.click(screen.getByRole('button', { name: 'Back to 3D view settings' }));
-      expect(screen.getByLabelText('Fixed Frame:')).toBeInTheDocument();
+      expect(screen.getByLabelText('Fixed frame')).toBeInTheDocument();
     });
 
     it('gives the size sliders a logarithmic travel so centimetre values are reachable', () => {
@@ -354,7 +354,7 @@ describe('SettingsPopup', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Waiting for point cloud messages.');
 
       fireEvent.click(screen.getByLabelText('Edit Point Cloud visualization for topic /points'));
-      expect(screen.getByText('Point Cloud', { selector: '.settings-popup-kicker' })).toBeInTheDocument();
+      expect(screen.getByText('Point Cloud', { selector: '.tree-panel-menu-kicker' })).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('Waiting for point cloud messages.');
       fireEvent.change(screen.getByLabelText('Color for Point cloud on /points'), { target: { value: '#112233' } });
       expect(update).toHaveBeenLastCalledWith('cloud', { color: '#112233', colorEnabled: true });

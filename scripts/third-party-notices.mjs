@@ -37,6 +37,8 @@ export async function createThirdPartyNotices(moduleIds) {
     await readFile(path.join(root, 'LICENSE'), 'utf8'),
     await readFile(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8'),
     await readFile(path.join(root, 'src/utils/cloudini/vendor/codec.LICENSE'), 'utf8'),
+    `Courier Prime\n${await readFile(path.join(root, 'src/assets/fonts/OFL-CourierPrime.txt'), 'utf8')}`,
+    `Doto\n${await readFile(path.join(root, 'src/assets/fonts/OFL-Doto.txt'), 'utf8')}`,
   ];
   for (const [name, { directory, manifest }] of [...packages].sort(([a], [b]) => a.localeCompare(b))) {
     const entries = await readdir(directory, { withFileTypes: true });

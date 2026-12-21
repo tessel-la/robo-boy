@@ -178,7 +178,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ config, ros, isEditin
     }
 
     if (!ros?.isConnected) {
-      setStatusIfChanged('Connecting...');
+      setStatusIfChanged('Connecting…');
       return;
     }
 
@@ -190,7 +190,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ config, ros, isEditin
 
     topic.subscribe((message: any) => {
       if (!message?.data) {
-        setStatusIfChanged('Waiting for image data...');
+        setStatusIfChanged('Waiting for image data…');
         return;
       }
 
@@ -219,7 +219,7 @@ const CameraComponent: React.FC<CameraComponentProps> = ({ config, ros, isEditin
     });
 
     topicRef.current = topic;
-    setStatusIfChanged('Waiting for image data...');
+    setStatusIfChanged('Waiting for image data…');
 
     return () => {
       topic.unsubscribe();

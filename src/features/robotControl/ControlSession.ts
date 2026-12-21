@@ -4,6 +4,18 @@ import { enterpriseSocketToken } from '../enterprise/session';
 import { parseBackendInfo, type BackendInfo } from './backendCompatibility';
 
 export const CONTROL_STATUS_TOPIC = '/roboboy/control/status';
+/** Something that still reserves the robot, as the gateway reports it. */
+export interface ControlWork {
+  kind: 'service' | 'action' | 'tree' | 'check' | 'unknown';
+  name: string;
+  session: string;
+  seconds: number;
+  late: boolean;
+  clearable: boolean;
+  waitingOn?: string[];
+  /** The gateway is asking the action server, so this may still leave by itself. */
+  checking?: boolean;
+}
 export interface ControlStatus {
   version: 1;
   backend?: BackendInfo;
@@ -23,6 +35,9 @@ export interface ControlStatus {
   error: string;
   clients: { id: string; label: string }[];
   requests?: { id: string; clientId: string; label: string }[];
+  work?: ControlWork[];
+  /** Names the exact work that can be cleared now; absent while nothing is stuck. */
+  clearId?: string | null;
   external?: { enabled: boolean; ready: boolean; allowControl: boolean; reason: string };
   request?: {
     id: string;
@@ -30,6 +45,21 @@ export interface ControlStatus {
     message: string;
   } | null;
 }
+
+const isWork = (item: unknown): item is ControlWork => {
+  const work = item as Partial<ControlWork> | null;
+  return (
+    typeof work?.kind === 'string' &&
+    typeof work.name === 'string' &&
+    typeof work.session === 'string' &&
+    Number.isFinite(work.seconds) &&
+    typeof work.late === 'boolean' &&
+    typeof work.clearable === 'boolean' &&
+    (work.checking === undefined || typeof work.checking === 'boolean') &&
+    (work.waitingOn === undefined ||
+      (Array.isArray(work.waitingOn) && work.waitingOn.every(name => typeof name === 'string')))
+  );
+};
 
 type WireMessage = Record<string, unknown>;
 type ControlRos = Ros & { callOnConnection?: (message: WireMessage) => void };
@@ -120,6 +150,8 @@ export class ControlSession {
             typeof status.external?.ready !== 'boolean' ||
             typeof status.external?.allowControl !== 'boolean' ||
             typeof status.external?.reason !== 'string')) ||
+        (status.work !== undefined && (!Array.isArray(status.work) || !status.work.every(isWork))) ||
+        (status.clearId != null && typeof status.clearId !== 'string') ||
         (status.requests !== undefined &&
           (!Array.isArray(status.requests) ||
             !status.requests.every(
@@ -175,8 +207,9 @@ export class ControlSession {
       | 'request'
       | 'cancel_request'
       | 'approve'
-      | 'deny',
-    extra: { label?: string; target?: string; requestId?: string } = {}
+      | 'deny'
+      | 'clear_work',
+    extra: { label?: string; target?: string; requestId?: string; clearId?: string } = {}
   ) {
     if (action === 'identify') {
       ++this.nameRevision;

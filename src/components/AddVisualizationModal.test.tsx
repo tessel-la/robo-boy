@@ -83,9 +83,9 @@ describe('AddVisualizationModal', () => {
     );
 
     fireEvent.click(screen.getByText('Advanced (customize options)'));
-    fireEvent.change(screen.getByLabelText('Visualization Type:'), { target: { value: 'urdf' } });
+    fireEvent.change(screen.getByLabelText('Visualization type'), { target: { value: 'urdf' } });
 
-    const selector = screen.getByLabelText('Robot Description Topic:');
+    const selector = screen.getByLabelText('Robot description topic');
     expect(selector).toHaveTextContent('/robot_description');
     expect(selector).toHaveTextContent('/robot_2/robot_description');
     expect(selector).not.toHaveTextContent('/behavior/status');
@@ -102,12 +102,12 @@ describe('AddVisualizationModal', () => {
     );
 
     fireEvent.click(screen.getByText('Advanced (customize options)'));
-    fireEvent.change(screen.getByLabelText('Visualization Type:'), { target: { value: 'urdf' } });
+    fireEvent.change(screen.getByLabelText('Visualization type'), { target: { value: 'urdf' } });
     fireEvent.click(screen.getByText('Enter remapped topic manually'));
     fireEvent.change(screen.getByPlaceholderText(/enter robot description topic/i), {
       target: { value: '/custom/model_xml' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Visualization' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add visualization' }));
 
     expect(onAddVisualization).toHaveBeenCalledWith({
       type: 'urdf',
@@ -122,10 +122,10 @@ describe('AddVisualizationModal', () => {
     );
 
     fireEvent.click(screen.getByText('Advanced (customize options)'));
-    fireEvent.change(screen.getByLabelText('Visualization Type:'), { target: { value: 'posestamped' } });
+    fireEvent.change(screen.getByLabelText('Visualization type'), { target: { value: 'posestamped' } });
     fireEvent.click(screen.getByText('Enter topic manually'));
     fireEvent.change(screen.getByPlaceholderText(/enter posestamped topic/i), { target: { value: '/manual_pose' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Visualization' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add visualization' }));
 
     expect(onAddVisualization).toHaveBeenCalledWith({ type: 'posestamped', topic: '/manual_pose', options: {} });
   });
@@ -135,7 +135,7 @@ describe('AddVisualizationModal', () => {
       <AddVisualizationModal isOpen onClose={onClose} onAddVisualization={onAddVisualization} allTopics={topics} />
     );
 
-    fireEvent.click(screen.getByRole('heading', { name: 'Add Visualization' }));
+    fireEvent.click(screen.getByRole('heading', { name: 'Add visualization' }));
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByText('Close'));

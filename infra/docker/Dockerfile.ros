@@ -91,17 +91,20 @@ RUN source /opt/ros/${ROS_DISTRO}/setup.bash && \
 
 # Report proven pre-submission failures and rejected goals separately from uncertain
 # transport failures. Keep retained relay QoS independent of publisher discovery.
-# Fail the build if upstream no longer matches either patch.
+# Fail the build if upstream no longer matches a patch.
 COPY infra/ros/rosbridge_action_outcomes.patch /tmp/rosbridge_action_outcomes.patch
+COPY infra/ros/rosbridge_service_outcomes.patch /tmp/rosbridge_service_outcomes.patch
 COPY infra/ros/rosbridge_cloudini_qos.patch /tmp/rosbridge_cloudini_qos.patch
 COPY infra/ros/test_rosbridge_action_outcomes.py /tmp/rosbridge-tests/test_rosbridge_action_outcomes.py
+COPY infra/ros/test_rosbridge_service_outcomes.py /tmp/rosbridge-tests/test_rosbridge_service_outcomes.py
 COPY infra/ros/test_rosbridge_cloudini_qos.py /tmp/rosbridge-tests/test_rosbridge_cloudini_qos.py
 RUN source /opt/ros/${ROS_DISTRO}/setup.bash && \
     rosbridge_path="$(python3 -c 'import importlib.util; print(next(iter(importlib.util.find_spec("rosbridge_library").submodule_search_locations)))')" && \
     patch --batch --fuzz=0 -p1 -d "${rosbridge_path}" < /tmp/rosbridge_action_outcomes.patch && \
+    patch --batch --fuzz=0 -p1 -d "${rosbridge_path}" < /tmp/rosbridge_service_outcomes.patch && \
     patch --batch --fuzz=0 -p1 -d "${rosbridge_path}" < /tmp/rosbridge_cloudini_qos.patch && \
     python3 -m unittest discover -s /tmp/rosbridge-tests -v && \
-    rm -rf /tmp/rosbridge-tests /tmp/rosbridge_action_outcomes.patch /tmp/rosbridge_cloudini_qos.patch
+    rm -rf /tmp/rosbridge-tests /tmp/rosbridge_action_outcomes.patch /tmp/rosbridge_service_outcomes.patch /tmp/rosbridge_cloudini_qos.patch
 
 # py_trees 2.6 provides the native XML/ports workflow; distro versions may not.
 # A system-site venv keeps ROS's compiled Python interfaces available.

@@ -83,7 +83,7 @@ test('action and service results, feedback, images and failures can be inspected
     },
   });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
@@ -124,7 +124,9 @@ test('action and service results, feedback, images and failures can be inspected
   const frame = card.getByRole('img', { name: 'frame' });
   expect(await frame.evaluate((image: HTMLImageElement) => image.decode().then(() => [image.naturalWidth, image.naturalHeight]))).toEqual([WIDTH, HEIGHT]);
 
-  // The failed action explains itself.
+  // The failed action explains itself. The card is docked over the canvas and covers Dock, so it
+  // is closed first, as a person would.
+  await page.getByRole('button', { name: 'Close execution details' }).click();
   await chip(page, 'Dock').click();
   card = page.getByRole('dialog', { name: 'Dock execution details' });
   await expect(card).toContainText('Action · Aborted');
@@ -163,7 +165,7 @@ test('the details card is a bottom sheet on a phone and keeps its content inside
     serviceCalls: { '/camera/snapshot': [{ values: {} }] },
   });
   await page.goto('/');
-  await page.getByTitle('Advanced Options').click();
+  await page.getByTitle('Advanced options').click();
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();

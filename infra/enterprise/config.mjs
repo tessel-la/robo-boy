@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 
 export const defaultBranding = Object.freeze({
   version: 1,
-  name: 'Robo-Boy',
+  name: 'robo-boy',
   logo: '',
   accent: '',
   loginEyebrow: 'Your robotics workspace',
-  loginTitle: 'Sign in to Robo-Boy',
+  loginTitle: 'Sign in to robo-boy',
   loginMessage: 'Use your company account to access your robot workspace.',
   loginSlides: [],
   supportUrl: '',

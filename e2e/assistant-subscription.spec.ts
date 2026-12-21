@@ -74,7 +74,7 @@ test('switches both providers between API and native sign-in, then sends a subsc
   await page.locator('#ros2Value').fill('127.0.0.1');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByLabel('Status: Connected')).toBeVisible();
-  await page.getByLabel('Open Robo-Boy assistant').click();
+  await page.getByLabel('Open robo-boy assistant').click();
   const panel = page.getByTestId('assistant-panel');
   await panel.getByRole('button', { name: 'Assistant settings' }).click();
   const settings = panel.getByRole('dialog', { name: 'Assistant settings' });

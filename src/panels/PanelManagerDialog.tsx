@@ -317,7 +317,7 @@ const PanelManagerDialog = ({
   const installCatalogPanel = (panelId: string) => {
     if (!config) return;
     if (panelId === LEGACY_TIME_SERIES_ID) {
-      setNotice('Plotting is built into Robo-Boy. Add it from the panel menu.');
+      setNotice('Plotting is built into robo-boy. Add it from the panel menu.');
       return;
     }
     void requestPreview(withCatalogPanelSelected(config, installedIds, panelId), panelId);
@@ -405,7 +405,7 @@ const PanelManagerDialog = ({
               </label>
               <button
                 type="button"
-                className="panel-manager-primary"
+                className="ui-action is-primary"
                 onClick={() => void unlock()}
                 disabled={busy || !token}
               >
@@ -813,7 +813,7 @@ const PanelManagerDialog = ({
                   </label>
                   <button
                     type="button"
-                    className="panel-manager-primary panel-manager-apply"
+                    className="ui-action is-primary panel-manager-apply"
                     onClick={() => void applyPreview()}
                     disabled={busy || !reviewConfirmed}
                   >

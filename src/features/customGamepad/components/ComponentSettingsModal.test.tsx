@@ -174,7 +174,7 @@ describe('ComponentSettingsModal', () => {
     fireEvent.change(screen.getByLabelText('Odometry topic'), {
       target: { value: '/odometry/filtered' },
     });
-    expect(screen.getByLabelText('Odometry Message Type:')).toHaveValue('nav_msgs/msg/Odometry');
+    expect(screen.getByLabelText('Odometry message type')).toHaveValue('nav_msgs/msg/Odometry');
 
     fireEvent.change(screen.getByLabelText('Custom odometry topic'), {
       target: { value: '/robot/odom' },
@@ -252,7 +252,7 @@ describe('ComponentSettingsModal', () => {
       readout.action = { topic: '/odom', messageType: 'geometry_msgs/msg/Twist', field: 'twist.linear.x' };
       render(<ComponentSettingsModal isOpen component={readout} onClose={vi.fn()} onSave={onSave} ros={offline} />);
 
-      expect(screen.getByText(/has no field “twist.linear.x” that Robo-Boy knows of/)).toBeInTheDocument();
+      expect(screen.getByText(/has no field “twist.linear.x” that robo-boy knows of/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }));
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
         action: { topic: '/odom', messageType: 'geometry_msgs/msg/Twist', field: 'twist.linear.x' },
@@ -326,7 +326,7 @@ describe('ComponentSettingsModal', () => {
       render(<ComponentSettingsModal isOpen component={joystick} onClose={vi.fn()} onSave={onSave} />);
 
       fireEvent.click(screen.getByLabelText('Use custom axis mapping'));
-      const axes = screen.getByLabelText('Custom Twist Axes (comma-separated):');
+      const axes = screen.getByLabelText('Custom twist axes (comma-separated)');
       typeInto(axes, 'angular.z, linear.x');
       expect(axes).toHaveValue('angular.z, linear.x');
       fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }));
@@ -342,7 +342,7 @@ describe('ComponentSettingsModal', () => {
       const onSave = vi.fn();
       render(<ComponentSettingsModal isOpen component={plot} onClose={vi.fn()} onSave={onSave} />);
 
-      const fields = screen.getByLabelText('Numeric Fields:');
+      const fields = screen.getByLabelText('Numeric fields');
       typeInto(fields, 'speed, effort');
       expect(fields).toHaveValue('speed, effort');
       fireEvent.click(screen.getByRole('button', { name: 'Save configuration' }));

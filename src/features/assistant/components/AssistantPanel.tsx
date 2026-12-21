@@ -20,7 +20,7 @@ import {
   FaTimes,
   FaTrashAlt,
 } from 'react-icons/fa';
-import { HiSparkles } from 'react-icons/hi2';
+import LinkMark from '../../../components/LinkMark';
 import type {
   AssistantAttachment,
   AssistantContextSourceKind,
@@ -758,10 +758,10 @@ const AssistantPanel: React.FC<AssistantPanelProps> = props => {
         >
           <div className="assistant-title">
             <span className="assistant-avatar" aria-hidden="true">
-              <HiSparkles />
+              <LinkMark />
             </span>
             <div className="assistant-title-text">
-              <h2 id="assistant-title">Robo-Boy AI</h2>
+              <h2 id="assistant-title">Assistant</h2>
               {messages.length > 0 && (
                 <small title={props.sessions?.find(session => session.id === props.activeSessionId)?.title}>
                   {isGenerating ? 'Working · ' : ''}
@@ -1043,7 +1043,7 @@ const AssistantPanel: React.FC<AssistantPanelProps> = props => {
           {messages.length === 0 && (
             <div className="assistant-empty">
               <span aria-hidden="true">
-                <HiSparkles />
+                <LinkMark />
               </span>
               <h3>What would you like to do?</h3>
               <p>
@@ -1172,7 +1172,7 @@ const AssistantPanel: React.FC<AssistantPanelProps> = props => {
                     </p>
                   ))}
                   <small>
-                    Robo-Boy does not run robot operations from assistant chat. Add the reviewed operation through a Pad
+                    robo-boy does not run robot operations from assistant chat. Add the reviewed operation through a Pad
                     or Behavior Tree.
                   </small>
                 </div>
@@ -1534,7 +1534,7 @@ const AssistantPanel: React.FC<AssistantPanelProps> = props => {
               autoGrow
               highlight={<MessageText text={prompt} tags={tagsForText(prompt)} />}
               textareaRef={promptRef}
-              placeholder="Message Robo-Boy…"
+              placeholder="Message robo-boy…"
               toolbar={{
                 start: (
                   <>

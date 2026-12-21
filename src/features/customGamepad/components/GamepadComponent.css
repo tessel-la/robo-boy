@@ -92,20 +92,15 @@
   font-size: 0.7em;
   font-weight: bold;
   color: var(--text-color, #333);
-  background-color: rgba(255, 255, 255, 0.9);
-  padding: 1px 4px;
-  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--card-bg, #fff) 88%, transparent);
+  padding: 1px 6px;
+  border-radius: 4px;
   z-index: 10;
   pointer-events: none;
   white-space: nowrap;
   max-width: calc(100% - 8px);
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-[data-theme='dark'] .component-label {
-  color: #1e1e1e;
-  background-color: rgba(255, 255, 255, 0.92);
 }
 
 /* The toolbar of the selected component: its size, its settings, removing it. */

@@ -23,7 +23,7 @@ export const sendSubscriptionChat: SendChat = async ({
   const bridge = getDesktopBridge()?.assistant;
   if (!bridge)
     throw new Error(
-      'Subscription sign-in requires the updated Robo-Boy Electron desktop app. Choose API key on this device.'
+      'Subscription sign-in requires the updated robo-boy Electron desktop app. Choose API key on this device.'
     );
   if (settings.provider !== 'openai' && settings.provider !== 'anthropic')
     throw new Error('This provider does not support subscription sign-in.');

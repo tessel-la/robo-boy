@@ -136,6 +136,11 @@ class RuntimeManager:
             return {'runtimes': self.runtimes, 'observations': list(self.observations.values())}
         if name == 'status':
             return {'runtimes': self.runtimes, 'observations': list(self.observations.values())}
+        if name == 'abandon':  # Sent only by the control gateway, never accepted from a session.
+            if self.session and self.session['state'] in ACTIVE:
+                raise ValueError('Stop the running tree before abandoning its work')
+            self.bridge.abandon()
+            return {}
         if name == 'set_enabled':
             runtime, enabled = request.get('runtime'), request.get('enabled')
             if runtime not in self.adapters or not isinstance(enabled, bool):

@@ -13,6 +13,7 @@ import math
 import operator
 import threading
 import time
+import traceback
 import uuid
 from typing import Any, Callable, Optional
 
@@ -140,6 +141,7 @@ class BehaviorTreeRunner(Node):
         self._publisher = self.create_publisher(String, STATUS_TOPIC, status_qos)
         self.create_subscription(String, COMMAND_TOPIC, self._on_command, qos, callback_group=self._group)
         self.create_timer(1.0, self._publish_snapshot, callback_group=self._group)
+        self.create_timer(5.0, lambda: self._work.retry_cancels(), callback_group=self._group)
         self._lock = threading.RLock()
         self._pause_condition = threading.Condition(self._lock)
         self._state = 'idle'
@@ -152,7 +154,6 @@ class BehaviorTreeRunner(Node):
         self._blackboard: dict[str, Any] = {}
         self._stop = threading.Event()
         self._attempts = 0
-        self._active_goals: list[Any] = []
         self._work = RobotWork()
         self._runner_id = str(uuid.uuid4())
         self._last_error: Optional[str] = None
@@ -179,8 +180,10 @@ class BehaviorTreeRunner(Node):
                 self._resume(command.get('sessionId'))
             elif name == 'stop':
                 self._stop_execution(command.get('sessionId'))
+            elif name == 'abandon':
+                self._abandon(command.get('sessionId'))
         except Exception as exc:
-            self.get_logger().exception(f'Behavior-tree command failed: {exc}')
+            self.get_logger().error(f'Behavior-tree command failed: {traceback.format_exc()}')
             self._publish_error(str(exc))
 
     def _matches(self, session_id: Optional[str]) -> bool:
@@ -231,13 +234,29 @@ class BehaviorTreeRunner(Node):
             if self._state != 'idle':
                 self._state = 'running'
             self._pause_condition.notify_all()
-            goals = list(self._active_goals)
-        for goal in goals:
-            try:
-                goal.cancel_goal_async()
-            except Exception:  # best effort during shutdown/transport loss
-                pass
+        self._work.cancel_goals()
         self._publish_event('stopped')
+
+    def _abandon(self, session_id: Optional[str]) -> None:
+        """Forget unconfirmed requests of a stopped run. Only the control gateway sends this."""
+        with self._lock:
+            if not self._stop.is_set() or not self._matches(session_id):
+                return
+            abandoned = self._work.waiting_on
+            self._work.abandon()
+        self.get_logger().warning(f'Abandoned unconfirmed work: {", ".join(abandoned) or "none"}')
+        self._publish_snapshot()
+
+    def _wait_unless_stopped(self, event: threading.Event, timeout: float) -> bool:
+        """Wait for an event, but let Stop end the wait instead of holding the run until its timeout."""
+        deadline = time.monotonic() + timeout
+        while not self._stop.is_set():
+            remaining = deadline - time.monotonic()
+            if event.wait(max(0.0, min(0.1, remaining))):
+                return not self._stop.is_set()
+            if remaining <= 0:
+                return False
+        return False
 
     def _run(self) -> None:
         result = 'failure'
@@ -250,7 +269,7 @@ class BehaviorTreeRunner(Node):
             result = self._execute(root, tree, [])
         except Exception as exc:  # keep the ROS process alive on invalid user trees
             error = str(exc)
-            self.get_logger().exception('Persistent behavior tree failed')
+            self.get_logger().error(f'Persistent behavior tree failed: {traceback.format_exc()}')
 
         stopped = self._stop.is_set()
         if error:
@@ -390,7 +409,7 @@ class BehaviorTreeRunner(Node):
     def _wait_future(self, future: Any, timeout: float) -> Any:
         event = threading.Event()
         future.add_done_callback(lambda _: event.set())
-        if not event.wait(timeout) or self._stop.is_set():
+        if not self._wait_unless_stopped(event, timeout):
             return None
         try: return future.result()
         except Exception: return None
@@ -440,17 +459,10 @@ class BehaviorTreeRunner(Node):
             payload = apply_inputs(data.get('parameters') or {}, data.get('inputBindings') or [], self._blackboard)
             set_message_fields(goal, normalize_message_fields(goal, payload))
             future = client.send_goal_async(goal, feedback_callback=on_feedback)
-            def on_accept(accepted):
-                with self._lock:
-                    self._active_goals.append(accepted)
-            def on_terminal(completed):
-                with self._lock:
-                    if completed in self._active_goals:
-                        self._active_goals.remove(completed)
             tracked = True
-            tracking = self._work.action(future, client.destroy, on_accept, on_terminal,
+            tracking = self._work.action(name, future, client.destroy,
                               lambda: self._stop.is_set() or timed_out.is_set())
-            handle = tracking.get('handle') if tracking['ready'].wait(timeout) and not self._stop.is_set() else None
+            handle = tracking.get('handle') if self._wait_unless_stopped(tracking['ready'], timeout) else None
             if handle is None:
                 timed_out.set()
                 self.get_logger().error(f'Action {name} did not accept a goal within {timeout:.3f}s')
@@ -468,7 +480,6 @@ class BehaviorTreeRunner(Node):
                 raise RuntimeError(f'Cannot confirm the result of {name}')
             response = self._wait_future(result_future, timeout)
             if response is None:
-                handle.cancel_goal_async()
                 if self._stop.is_set():
                     report(phase='cancelled', error=details.error('Cancelled because the tree stopped.', 'stopped'))
                 else:
@@ -491,10 +502,9 @@ class BehaviorTreeRunner(Node):
             return 'failure'
         finally:
             timed_out.set()
-            late_handle = tracking.get('handle')
             result_future = tracking.get('result')
-            if late_handle is not None and result_future is not None and not result_future.done():
-                late_handle.cancel_goal_async()
+            if result_future is not None and not result_future.done():
+                tracking['cancel']()  # Does nothing once the tracker knows the goal is over.
             # The tracker retains the client and accepted goal until terminal ROS
             # status, even if this tree node has timed out or stopped.
             if client is not None and not tracked:
@@ -519,7 +529,7 @@ class BehaviorTreeRunner(Node):
             set_message_fields(request, normalize_message_fields(request, payload))
             future = client.call_async(request)
             tracked = True
-            self._work.service(future, lambda: self.destroy_client(client))
+            self._work.service(name, future, lambda: self.destroy_client(client))
             response = self._wait_future(future, timeout)
             if response is None:
                 if self._stop.is_set():
@@ -570,8 +580,7 @@ class BehaviorTreeRunner(Node):
         try:
             message_type = get_message(data.get('messageType', ''))
             subscription = self.create_subscription(message_type, data.get('topicName', ''), lambda msg: (received.append(msg), event.set()), 10, callback_group=self._group)
-            event.wait(timeout_seconds(data, 10000))
-            if not received or self._stop.is_set(): return 'failure'
+            if not self._wait_unless_stopped(event, timeout_seconds(data, 10000)) or not received: return 'failure'
             self._apply_outputs(received[0], data.get('outputBindings') or [])
             return 'success'
         except Exception as exc:
@@ -616,7 +625,7 @@ class BehaviorTreeRunner(Node):
         with self._lock:
             payload: dict[str, Any] = {
                 'protocolVersion': PROTOCOL_VERSION, 'state': self._state,
-                'activeWork': self._work.count, 'runnerId': self._runner_id,
+                'activeWork': self._work.count, 'waitingOn': self._work.waiting_on[:8], 'runnerId': self._runner_id,
                 'sessionId': self._session_id, 'treeName': (self._tree or {}).get('name', ''),
                 'startedAt': self._started_at, 'activeNodeId': self._active_node_id,
                 'activeNodeLabel': self._active_node_label, 'blackboard': self._blackboard,

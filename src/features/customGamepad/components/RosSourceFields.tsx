@@ -38,7 +38,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
           className="setting-select topic-select"
           disabled={isLoading}
         >
-          <option value="">{isLoading ? 'Loading topics...' : 'Select existing topic...'}</option>
+          <option value="">{isLoading ? 'Loading topics…' : 'Select existing topic…'}</option>
           {topics.length > 0 ? (
             topics.map(topicInfo => (
               <option key={topicInfo.name} value={topicInfo.name}>
@@ -76,7 +76,7 @@ export const TopicPicker: React.FC<TopicPickerProps> = ({
       <>
         {messageType && topics.length === 0 && hasRosTopics && !isLoading && (
           <div className="topic-warning">
-            No existing topics found for {messageType}. Please enter a custom topic name below.
+            No {messageType} topics yet. Type one under Custom topic.
           </div>
         )}
         {messageType && !hasRosTopics && !isLoading && (
@@ -151,7 +151,7 @@ export const FieldPicker: React.FC<FieldPickerProps> = ({ value, fields, kinds, 
             disabled={isLoading || options.length === 0}
           >
             <option value="">
-              {options.length > 0 ? 'Select a field...' : messageType ? `No ${kindText} fields known` : 'Enter a message type first'}
+              {options.length > 0 ? 'Select a field…' : messageType ? `No ${kindText} fields known` : 'Enter a message type first'}
             </option>
             {options.map(option => (
               <option key={option.path} value={option.path}>{option.path} ({option.rosType})</option>

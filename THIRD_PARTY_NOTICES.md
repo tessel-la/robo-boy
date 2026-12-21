@@ -23,6 +23,14 @@ their retained license texts in `src/utils/cloudini/vendor/codec.LICENSE` are
 included in the distributed `licenses.txt`. Cloudini source:
 https://github.com/facontidavide/cloudini/tree/0c7135c943889540205ba6833cad8dfd65178079.
 
+## Fonts
+
+robo-boy bundles two typefaces from the tessel·la handbook, both under the SIL Open Font License 1.1;
+the full licence texts follow in the bundled notices:
+
+- Courier Prime, by The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).
+- Doto, by The Doto Project Authors (https://github.com/oliverlalan/Doto).
+
 ## Source licenses omitted from npm releases
 
 The notice generator includes these unmodified upstream texts for the exact releases below.

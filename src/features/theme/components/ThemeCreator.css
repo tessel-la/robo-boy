@@ -175,28 +175,6 @@
     gap: 10px;
 }
 
-.theme-creator-actions button {
-    padding: 10px 20px;
-    border-radius: 6px;
-    font-weight: 600;
-}
-
-.theme-creator-actions .save-button {
-    background-color: var(--primary-color);
-    color: var(--button-text-color);
-    border: none;
-}
-
-.theme-creator-actions .cancel-button {
-    background-color: transparent;
-    color: var(--text-secondary);
-    border: 1px solid var(--border-color);
-}
-
-.theme-creator-actions .cancel-button:hover {
-     background-color: var(--background-secondary);
-}
-
 /* Optional: Add more color inputs following the pattern */
 /* Example:
 .color-input-item.optional label { ... }

@@ -218,8 +218,6 @@
   color: var(--primary-color);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .pad-empty-state h2 {
@@ -511,7 +509,6 @@
   color: var(--text-secondary);
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .workspace-template-form-row {
@@ -638,8 +635,7 @@
   flex: 0 0 auto;
   color: var(--text-secondary);
   font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .workspace-template-delete-button {
@@ -713,7 +709,6 @@
   color: var(--text-secondary);
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .workspace-add-menu-subtitle {
@@ -893,7 +888,7 @@
   height: 3px;
   background-color: var(--border-color, #ccc);
   border-radius: 2px;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .resize-handle.dragging {
@@ -1665,34 +1660,6 @@ body.no-scroll {
   background: var(--primary-color);
 }
 
-.workspace-card-dot-camera {
-  background: #37a2ff;
-}
-
-.workspace-card-dot-3d {
-  background: var(--primary-color);
-}
-
-.workspace-card-dot-pad {
-  background: #f59f00;
-}
-
-.workspace-card-dot-behaviorTree {
-  background: #a78bfa;
-}
-
-.workspace-card-dot-tfTree {
-  background: #14b8a6;
-}
-
-.workspace-card-dot-external {
-  background: #ec4899;
-}
-
-.workspace-card-dot-view {
-  background: #22c55e;
-}
-
 .panel-unavailable {
   flex-direction: column;
   gap: 8px;
@@ -1800,10 +1767,10 @@ body.no-scroll {
   container-type: inline-size;
 }
 
+/* The pad menu opens from the panel header, not from a pill on the canvas, so it starts at the top. */
 .tree-panel-menu-panel.workspace-pad-menu-panel {
   top: 12px;
-  width: min(380px, calc(100% - 24px));
-  height: min(540px, calc(100% - 24px));
+  height: min(620px, calc(100% - 24px));
   max-height: calc(100% - 24px);
 }
 
@@ -1815,57 +1782,12 @@ body.no-scroll {
   color: var(--text-color);
 }
 
-.workspace-pad-settings-header {
-  min-height: 66px;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 15px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.workspace-pad-settings-kicker,
 .workspace-pad-settings-label {
   display: block;
   color: var(--text-secondary);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.workspace-pad-settings-header h3 {
-  margin: 3px 0 0;
-  color: var(--text-color);
-  font-size: 16px;
-  line-height: 1.2;
-}
-
-.workspace-pad-settings-close {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.workspace-pad-settings-close:hover {
-  background: var(--background-secondary);
-  color: var(--text-color);
-}
-
-.workspace-pad-settings-close svg {
-  width: 17px;
-  height: 17px;
 }
 
 .workspace-pad-settings-content {
@@ -1917,7 +1839,6 @@ body.no-scroll {
 }
 
 .workspace-pad-settings-select-wrap select:focus-visible,
-.workspace-pad-settings-close:focus-visible,
 .workspace-pad-settings-action:focus-visible,
 .workspace-pad-library-button:focus-visible {
   outline: none;
@@ -1969,13 +1890,12 @@ body.no-scroll {
   background: color-mix(in srgb, var(--primary-color) 12%, transparent);
   color: var(--primary-color);
   font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .workspace-pad-kind-badge.custom {
-  background: color-mix(in srgb, #8b5cf6 14%, transparent);
-  color: #8b5cf6;
+  background: color-mix(in srgb, var(--secondary-color) 14%, transparent);
+  color: var(--secondary-color);
 }
 
 .workspace-pad-selected-actions {
@@ -2075,11 +1995,6 @@ body.no-scroll {
     max-width: calc(100% - 32px);
     height: calc(100% - 32px);
     max-height: calc(100% - 32px);
-  }
-
-  .workspace-pad-settings-header {
-    min-height: 58px;
-    padding: 9px 12px;
   }
 
   .workspace-pad-settings-content {
@@ -2377,9 +2292,7 @@ body.no-scroll {
   margin-left: auto;
   color: var(--primary-color);
   font-size: 0.58rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .mobile-workspace-window-selector:focus-visible,

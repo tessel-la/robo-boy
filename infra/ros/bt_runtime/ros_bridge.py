@@ -23,7 +23,13 @@ class RosActionBridge:
     @property
     def active_work(self):
         with self.lock:
-            return sum(not record['terminal'] for record in self.records.values())
+            return sum(not record['terminal'] and not record['abandoned'] for record in self.records.values())
+
+    def abandon(self):
+        """Stop counting cancelled goals a person confirmed are over; a late acceptance is still cancelled."""
+        with self.lock:
+            for record in self.records.values():
+                record['abandoned'] = record['cancelled']
 
     def emit(self, event):
         with self.lock:
@@ -44,7 +50,7 @@ class RosActionBridge:
             client = ActionClient(self.node, action_type, action['action_name'], callback_group=self.group)
             record = {'id': node_id, 'client': client, 'goal': goal, 'handle': None,
                       'deadline': time.monotonic() + action['timeout'], 'cancelled': False,
-                      'sent': False, 'terminal': False}
+                      'sent': False, 'terminal': False, 'abandoned': False}
             with self.lock:
                 self.records[node_id] = record
         except Exception as exc:

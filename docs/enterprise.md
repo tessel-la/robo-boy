@@ -159,6 +159,75 @@ is enabled, robot endpoints are pinned to the configured enterprise gateway; sav
 addresses cannot bypass it. The server still enforces authentication if someone alters the
 frontend flag or uses another WebSocket client.
 
+## Desktop updates
+
+A stock release would replace a company package's sign-in, server and branding, so a company
+package never installs one. It updates itself only from your own update feed, and without a feed
+it does not update itself: you distribute each new package yourself, or through your device
+management.
+
+The feed is a folder on any HTTPS server your people can reach, for example one only the company
+VPN reaches. It holds:
+
+- `latest.json`, which names the version, its notes and each installer's size and SHA-256
+- `latest.json.sig`, an Ed25519 signature of `latest.json`
+- the installers
+
+Every package is built with the feed's address and the public half of your signing key. The app
+installs an installer only when the signature checks against that key and the download matches the
+signed size and SHA-256. The server and its certificate decide who can download; the key decides
+what can be installed. Nobody needs a GitHub account or token.
+
+1. Create the signing key once, and keep it with your build's other secrets:
+
+   ```bash
+   node scripts/update-feed.mjs keygen update-key.pem
+   ```
+
+   It prints the public key. Anyone with `update-key.pem` can install software on every company
+   machine, so keep it in your CI's secret store, not in the repository.
+2. Build each package with the feed's address and that public key, beside the enterprise
+   variables:
+
+   ```bash
+   ROBOBOY_UPDATE_FEED_URL=https://updates.example.com/robo-boy/latest.json \
+   ROBOBOY_UPDATE_PUBLIC_KEY=<printed public key> \
+   npm run build:electron
+   ```
+
+   Set both or neither; the build stops on half a feed, an address that is not HTTPS or a key
+   `keygen` did not print.
+3. Sign each release's installers, then upload `latest.json`, `latest.json.sig` and the installers
+   to the feed's folder:
+
+   ```bash
+   node scripts/update-feed.mjs sign --key update-key.pem --version 0.22.0 --out release \
+     --notes release-notes.md --page https://intranet.example.com/robo-boy/0.22.0 \
+     electron/linux/deb/x64=release/acme-robots-0.22.0-amd64.deb \
+     electron/macos/dmg/arm64=release/acme-robots-0.22.0-arm64.dmg
+   ```
+
+   The targets are `electron/linux/deb/x64`, `electron/linux/deb/arm64` and
+   `electron/macos/dmg/arm64`. `--notes` and `--page` are optional. Upload the installers before
+   `latest.json`, so the feed never names a file that is not there yet.
+
+The app checks the feed a few seconds after it starts and every six hours, and offers a version
+higher than the one in the package's `package.json`. Give each release a higher version than the
+one before; a feed version equal to the running version offers nothing.
+
+The feed is read with the operating system's certificate store, so a certificate from a company CA
+that your machines already trust works. The robot certificate exceptions do not apply to it.
+
+Limitations:
+
+- Only Electron packages read a feed. Other company packages do not update themselves.
+- Someone who controls the update server can hold back updates, but cannot install anything you did
+  not sign, or an older version.
+- Changing the key means building, and distributing by hand, a package with the new public key.
+  Installs built with the old key do not trust feeds the new key signs.
+- A company version shows no ROS-stack changes in the update prompt. Tell operators when a release
+  also needs the ROS host updated.
+
 ## Customize the interface
 
 Use [the branding example](../config/branding.example.json) as a template. The versioned public
@@ -398,7 +467,3 @@ unauthorized reads and writes, scoped media access, credential stripping and Web
 Browser tests exercise branded login/logout, the native handoff and confirmation flow, and a
 320 px login layout in Chromium and Firefox. The ordinary suite continues to cover login-disabled
 connections and robot ownership. No test requires an employee account or controls real hardware.
-
-Enterprise Electron builds and packages with a custom application name do not use the upstream
-in-app installer. Update them by building and distributing a new company package; a stock release
-cannot preserve their compiled provider/server configuration and branding.
