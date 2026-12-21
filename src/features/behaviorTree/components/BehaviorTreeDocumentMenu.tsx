@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { FiFilePlus, FiX } from 'react-icons/fi';
 import TreePanelMenu from '../../treePanel/components/TreePanelMenu';
 import TreePanelMenuHeader from '../../treePanel/components/TreePanelMenuHeader';
 import { BehaviorNodeType, BehaviorTree } from '../types';
@@ -11,6 +12,8 @@ import {
 } from '../storage/treeStorage';
 import './BehaviorTreeToolbar.css';
 import TreeRepositoryBrowser from '../repository/TreeRepositoryBrowser';
+import { SubtreeNameConflict } from '../runtime/authoring';
+import { TreeTypeIcon, treeTypeOf } from '../runtime/treeTypes';
 
 interface Props {
   currentTree: BehaviorTree | null;
@@ -20,7 +23,8 @@ interface Props {
   onLoad: (tree: BehaviorTree) => void;
   onNew: () => void;
   onImportLibrary?: (tree: BehaviorTree, prefix?: string) => void;
-  onEditSource?: () => void;
+  /** Rows about the open tree, shown under the file actions. */
+  treeSettings?: (closeMenu: () => void) => React.ReactNode;
   onExport: () => void;
   onRename: (name: string) => void;
   children?: React.ReactNode;
@@ -35,7 +39,7 @@ export default function BehaviorTreeDocumentMenu({
   onLoad,
   onNew,
   onImportLibrary,
-  onEditSource,
+  treeSettings,
   onExport,
   onRename,
   children,
@@ -50,7 +54,8 @@ export default function BehaviorTreeDocumentMenu({
   const [pendingNew, setPendingNew] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const libraryInput = useRef<HTMLInputElement>(null);
-  const [libraryPrefix, setLibraryPrefix] = useState('');
+  // Subtrees whose names this tree already uses. Only then is a prefix needed.
+  const [conflict, setConflict] = useState<{ tree: BehaviorTree; message: string; prefix: string } | null>(null);
 
   // Sync local name whenever the active tree changes
   useEffect(() => {
@@ -150,9 +155,39 @@ export default function BehaviorTreeDocumentMenu({
         onLoad(tree);
         closeMenu();
       } else {
-        setImportError('Could not import tree. Use valid JSON or self-contained BehaviorTree XML.');
+        setImportError('Could not open this file. Choose a robo-boy JSON tree or self-contained BehaviorTree XML.');
       }
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const importLibrary = (tree: BehaviorTree, prefix = '') => {
+    try {
+      onImportLibrary?.(tree, prefix);
+      setConflict(null);
+    } catch (error) {
+      const named = tree.name.replace(/[^\w.-]/g, '_');
+      if (error instanceof SubtreeNameConflict || prefix)
+        setConflict({
+          tree,
+          message: (error as Error).message,
+          prefix: prefix || (/^[A-Za-z_]/.test(named) ? named : `_${named}`),
+        });
+      else throw error;
+    }
+  };
+
+  const handleLibraryFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setImportError(null);
+    try {
+      const tree = await importBehaviorTree(file);
+      if (!tree) throw new Error('Could not read this file. Choose self-contained BehaviorTree XML.');
+      importLibrary(tree);
+    } catch (error) {
+      setImportError((error as Error).message);
     }
   };
 
@@ -162,18 +197,19 @@ export default function BehaviorTreeDocumentMenu({
   };
 
   useEffect(() => {
-    if (!pendingDelete && !pendingNew) return;
+    if (!pendingDelete && !pendingNew && !conflict) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPendingDelete(null);
         setPendingNew(false);
+        setConflict(null);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [pendingDelete, pendingNew]);
+  }, [pendingDelete, pendingNew, conflict]);
 
   const displayName = currentTree?.name ?? 'Untitled';
   const menuContent = (
@@ -238,25 +274,32 @@ export default function BehaviorTreeDocumentMenu({
             Open file
           </button>
         </fieldset>
-        <p className="bt-menu-hint">New uses the engine selected in the toolbar. Open replaces the current tree. Save keeps a local copy; Export downloads a tree file.</p>
-        {onEditSource && <button className="bt-menu-action-btn" onClick={() => { onEditSource(); closeMenu(); }}>XML source</button>}
       </div>
 
-      {onImportLibrary && <div className="bt-menu-section">
-        <label className="bt-menu-label">Subtree library · add to this tree</label>
-        <p className="bt-menu-hint">Import XML definitions to the palette, then drag or tap them to compose this tree. The library must use the same engine.</p>
-        <label className="bt-native-field">Library prefix (optional)
-          <input aria-label="Library prefix" placeholder="e.g. pick" value={libraryPrefix} disabled={isEditingLocked} onChange={event => setLibraryPrefix(event.target.value)} />
-        </label>
-        <p className="bt-menu-hint">Use a prefix for conflicting tree IDs. It renames imported definitions and references; py_trees subtree namespaces can change.</p>
-        <button className="bt-menu-action-btn" disabled={isEditingLocked} onClick={() => libraryInput.current?.click()}>Import subtree file</button>
-        <input ref={libraryInput} hidden type="file" accept=".xml,.json" aria-label="Subtree library file" onChange={async event => {
-          const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
-          setImportError(null);
-          try { const tree = await importBehaviorTree(file); if (!tree) throw new Error('Could not read this subtree library. Use valid self-contained XML.'); onImportLibrary(tree, libraryPrefix); }
-          catch (err) { setImportError((err as Error).message); }
-        }} />
-      </div>}
+      {(treeSettings || onImportLibrary) && (
+        <div className="bt-menu-section">
+          {treeSettings?.(closeMenu)}
+          {onImportLibrary && (
+            <button
+              type="button"
+              className="bt-menu-row"
+              disabled={isEditingLocked}
+              onClick={() => libraryInput.current?.click()}
+            >
+              <FiFilePlus aria-hidden="true" />
+              <span className="bt-menu-row-label">Add subtrees from a file</span>
+            </button>
+          )}
+          <input
+            ref={libraryInput}
+            hidden
+            type="file"
+            accept=".xml,.json"
+            aria-label="Subtree library file"
+            onChange={handleLibraryFile}
+          />
+        </div>
+      )}
 
       <div className="bt-menu-tree-section">
         <label className="bt-menu-label">
@@ -279,12 +322,10 @@ export default function BehaviorTreeDocumentMenu({
                 aria-disabled={isEditingLocked}
                 onKeyDown={event => event.key === 'Enter' && handleLoad(tree.id)}
               >
+                <TreeTypeIcon type={treeTypeOf(tree)} />
                 <div className="bt-menu-tree-info">
                   <span className="bt-menu-tree-name">{tree.name}</span>
-                  <span className="bt-menu-tree-date">
-                    {tree.nativeDocument ? (tree.nativeDocument.runtime || 'XML') + ' · ' : 'JSON · '}
-                    {new Date(tree.updatedAt).toLocaleDateString()}
-                  </span>
+                  <span className="bt-menu-tree-date">{new Date(tree.updatedAt).toLocaleDateString()}</span>
                 </div>
                 <button
                   className="bt-menu-tree-delete"
@@ -293,7 +334,7 @@ export default function BehaviorTreeDocumentMenu({
                   title="Delete"
                   aria-label="Delete tree"
                 >
-                  ×
+                  <FiX aria-hidden="true" />
                 </button>
               </div>
             ))
@@ -304,7 +345,7 @@ export default function BehaviorTreeDocumentMenu({
       {children}
       <TreeRepositoryBrowser
         disabled={isEditingLocked}
-        onImportLibrary={onImportLibrary ? tree => onImportLibrary(tree, libraryPrefix) : undefined}
+        onImportLibrary={onImportLibrary ? importLibrary : undefined}
         onLoad={tree => {
           onLoad(tree);
           closeMenu();
@@ -425,6 +466,46 @@ export default function BehaviorTreeDocumentMenu({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {conflict && (
+        <div className="bt-confirm-overlay" onClick={() => setConflict(null)}>
+          <form
+            className="bt-confirm-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bt-conflict-title"
+            onClick={event => event.stopPropagation()}
+            onSubmit={event => {
+              event.preventDefault();
+              importLibrary(conflict.tree, conflict.prefix.trim());
+            }}
+          >
+            <div className="bt-confirm-icon primary" aria-hidden="true">
+              <FiFilePlus size={17} />
+            </div>
+            <div className="bt-confirm-copy">
+              <h3 id="bt-conflict-title">Name already used</h3>
+              <p role="alert">{conflict.message} Add a prefix to keep both.</p>
+              <input
+                className="bt-menu-name-input"
+                aria-label="Prefix"
+                value={conflict.prefix}
+                onChange={event => setConflict({ ...conflict, prefix: event.target.value })}
+                autoFocus
+                spellCheck={false}
+              />
+            </div>
+            <div className="bt-confirm-actions">
+              <button type="button" className="ui-action" onClick={() => setConflict(null)}>
+                Cancel
+              </button>
+              <button type="submit" className="ui-action is-primary" disabled={!conflict.prefix.trim()}>
+                Add subtrees
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </>

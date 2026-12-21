@@ -122,22 +122,15 @@ The behavior-tree editor provides sequence, selector, and parallel control nodes
 
 Enable **Keep running** before pressing Run when execution must continue after the browser is closed or disconnected. The ROS stack owns that run, publishes live status, and lets robo-boy reattach after login. A running-tree control appears in the app chrome; use it to jump back to the session or stop it. Leave the toggle off for the original browser-owned, session-only execution mode.
 
-Native **BehaviorTree.CPP** and **py_trees** XML trees use the same panel's XML workspace.
-Choose **New XML tree** or open an XML file from the tree menu. **Open local folder**
-and **Browse repository** list both JSON and XML trees from a checkout or public
-GitHub repository. Choose the runtime for marker-free XML, then **Run**; discovery
-and host loading happen automatically. Each engine has its own enable switch in
-the menu. Disabling it halts its tree and cancels its ROS goals; the setting lasts
-until the host executor restarts. **Tree states** shows live
-native node statuses; **Feedback and results** shows ROS feedback and output.
-**Stop**, **Cancel**, **Reset** and rerun operate on the connected ROS host.
-Native runs are always owned by the host and survive browser closure. Availability,
-version and connection errors are displayed without substituting another runtime.
-See [Behavior Tree runtimes](behavior-trees/runtime.md) for XML semantics, installation
-and equivalent Genesis examples.
+The same panel edits and runs native **BehaviorTree.CPP** and **py_trees** XML trees. The icons in the toolbar switch
+between robo-boy, BehaviorTree.CPP and py_trees; each keeps its own open tree, so switching never loses an edit. The
+same icons mark saved trees and files. **Open file** and **Open folder** in the tree menu load JSON and XML.
+**Tree types on this robot** has a switch for each native type: turning one off stops the tree robo-boy runs with it.
+The ROS host owns native runs, so they survive closing the browser. See
+[Behavior Tree runtimes](behavior-trees/runtime.md) for editing, XML semantics and installation.
 
 Trees are stored in the current browser. Visual trees import/export JSON; native
-trees preserve and export original XML. Marker-free XML requires a runtime choice.
+trees preserve and export original XML. XML that both types can read needs you to choose one.
 
 ### Plotting
 

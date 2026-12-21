@@ -324,7 +324,7 @@ export class RemoteTreeRuntime {
         this.pending.delete(requestId);
         const error =
           command === 'discover'
-            ? 'No Behavior Tree executor responded on this ROS host. Start or update the host executor, then discover engines again.'
+            ? 'No Behavior Tree executor responded on this ROS host. Start or update it, then look again.'
             : 'The host did not acknowledge the command. Discover its status before retrying.';
         this.update({ error });
         reject(new Error(error));

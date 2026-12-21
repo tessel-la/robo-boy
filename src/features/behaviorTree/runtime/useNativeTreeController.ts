@@ -26,7 +26,6 @@ import { projectXml, bindRuntimeProjection, liveSourceNode, projectObservation }
 export function useNativeTreeController(
   tree: BehaviorTree | null,
   runtime: ReturnType<typeof useRemoteTreeRuntime>,
-  engine: 'json' | TreeRuntimeId | null,
   onChange: (tree: BehaviorTree) => void,
   onExecutionChange?: (snapshot: BehaviorTreeExecutionSnapshot) => void,
   onExecutionControlsChange?: (controls: BehaviorTreeExecutionControls | null) => void,
@@ -58,8 +57,12 @@ export function useNativeTreeController(
     }
   }, [storedDocument, model]);
   const document = compiled.document;
-  const [history, setHistory] = useState<NativeTreeDocument[]>([]);
-  const [future, setFuture] = useState<NativeTreeDocument[]>([]);
+  // Per tree, so leaving for another tree type and coming back keeps undo.
+  const [histories, setHistories] = useState<
+    Record<string, { past: NativeTreeDocument[]; future: NativeTreeDocument[] }>
+  >({});
+  const treeId = tree?.id || '';
+  const { past, future } = histories[treeId] || { past: [], future: [] };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -82,10 +85,6 @@ export function useNativeTreeController(
     if (observed && observationPath && !observed.nodes.some(node => node.id === observationPath))
       setObservationPath(undefined);
   }, [observed, observationPath]);
-  useEffect(() => {
-    setHistory([]);
-    setFuture([]);
-  }, [tree?.id]);
   const projection = useMemo(() => {
     if (!document) return { value: null, error: null };
     try {
@@ -147,9 +146,8 @@ export function useNativeTreeController(
   const running = observed
     ? observed.connected && state.connected && observed.state === 'running'
     : state.session?.state === 'running';
-  const descriptor = state.runtimes.find(item => item.id === engine);
-  const compatible = !!document && engine === document.runtime;
-  const ready = !observed && compatible && state.connected && descriptor?.available && descriptor.enabled !== false;
+  const descriptor = state.runtimes.find(item => item.id === (observed || document)?.runtime);
+  const ready = !observed && !!document?.runtime && state.connected && descriptor?.available && descriptor.enabled !== false;
   const perform = async (action: () => Promise<unknown>, message?: string) => {
     setBusy(true);
     setError(null);
@@ -167,10 +165,11 @@ export function useNativeTreeController(
     if (observed || !tree || !storedDocument || busy || running) return;
     setError(null);
     setNotice(null);
-    if (remember) {
-      setHistory(items => [...items.slice(-49), storedDocument]);
-      setFuture([]);
-    }
+    if (remember)
+      setHistories(items => ({
+        ...items,
+        [treeId]: { past: [...(items[treeId]?.past || []).slice(-49), storedDocument], future: [] },
+      }));
     onChange({ ...tree, nativeDocument: next, updatedAt: Date.now() });
   };
   const changeDocument = (patch: Partial<NativeTreeDocument>) => {
@@ -218,7 +217,7 @@ export function useNativeTreeController(
     if (observed || !storedDocument || !model.editor || busy || running)
       throw new Error('Stop execution before editing the tree.');
     if (!source.nativeDocument)
-      throw new Error('Select an XML library for this engine. JSON trees use the Robo Boy editor.');
+      throw new Error('Choose an XML file. robo-boy trees cannot be added to this tree type.');
     const next = importSubtreeLibrary(storedDocument, model.editor, source.nativeDocument, libraryPrefix.trim());
     publish(next);
   };
@@ -228,7 +227,8 @@ export function useNativeTreeController(
     document &&
     void perform(async () => {
       if (preview.error) throw new Error(preview.error);
-      if (!ready) throw new Error('Select and enable the engine matching this XML tree.');
+      if (!document.runtime) throw new Error('Choose BehaviorTree.CPP or py_trees for this XML first.');
+      if (!ready) throw new Error('This tree type is off or unavailable on the robot.');
       if (!session) await client.load(validateDocument(document));
       else if (session.state !== 'loaded') await client.reset();
       await client.start();
@@ -284,11 +284,11 @@ export function useNativeTreeController(
     busy,
     locked: !!observed || busy || !!running,
     descriptor,
-    compatible,
     ready,
     error: observed
       ? observed.error || (!state.connected ? 'ROS telemetry disconnected. The robot may still be running.' : null)
       : error || preview.error || state.error || session?.error || live.error,
+    actionError: error,
     notice,
     reportError: (message: string) => setError(message),
     sourceOpen,
@@ -338,7 +338,7 @@ export function useNativeTreeController(
       setDefinitionId(parent && parent !== 'main' ? parentDefinition : undefined);
     },
     viewKey: observed ? `${observed.id}:${observationPath || 'main'}` : `${tree?.id}:${prefix}`,
-    editable: !observed && !!model.editor && compatible && !busy && !running,
+    editable: !observed && !!model.editor && !!document?.runtime && !busy && !running,
     editor: model.editor,
     storedDocument,
     addNode,
@@ -346,7 +346,7 @@ export function useNativeTreeController(
     addSaved: (source: BehaviorTree, position?: { x: number; y: number }) => {
       if (observed || !storedDocument || !model.editor || busy || running) return;
       try {
-        if (!source.nativeDocument) throw new Error('Choose an XML subtree for this engine.');
+        if (!source.nativeDocument) throw new Error('Choose an XML subtree of the same tree type.');
         const next = importSubtreeLibrary(storedDocument, model.editor, source.nativeDocument);
         const id = inspectXml(
           source.nativeDocument.xml,
@@ -390,20 +390,24 @@ export function useNativeTreeController(
           return point ? { ...node, position: { x: point.x, y: point.y } } : node;
         }),
       })),
-    canUndo: history.length > 0,
+    canUndo: past.length > 0,
     canRedo: future.length > 0,
     undo: () => {
-      if (observed || !storedDocument || !history.length || running || busy) return;
-      const previous = history[history.length - 1];
-      setHistory(history.slice(0, -1));
-      setFuture([...future, storedDocument]);
+      if (observed || !storedDocument || !past.length || running || busy) return;
+      const previous = past[past.length - 1];
+      setHistories(items => ({
+        ...items,
+        [treeId]: { past: past.slice(0, -1), future: [...future, storedDocument] },
+      }));
       publish(previous, false);
     },
     redo: () => {
       if (observed || !storedDocument || !future.length || running || busy) return;
       const next = future[future.length - 1];
-      setFuture(future.slice(0, -1));
-      setHistory([...history, storedDocument]);
+      setHistories(items => ({
+        ...items,
+        [treeId]: { past: [...past, storedDocument], future: future.slice(0, -1) },
+      }));
       publish(next, false);
     },
     exportTree: () => {
@@ -429,18 +433,12 @@ export function useNativeTreeController(
     run,
     stop,
     nodes,
-    cancel: () => !observed && client && void perform(() => client.cancel()),
     reset: () => !observed && client && void perform(() => client.reset(), 'Tree reset.'),
     validate: () =>
       !observed &&
       client &&
       document &&
-      void perform(() => client.validate(validateDocument(document)), 'Tree check passed. Run when you are ready.'),
-    load: () =>
-      !observed &&
-      client &&
-      document &&
-      void perform(() => client.load(validateDocument(document)), 'Tree loaded on ROS host.'),
+      void perform(() => client.validate(validateDocument(document)), 'Tree check passed.'),
     showHost: () =>
       !observed &&
       state.session &&

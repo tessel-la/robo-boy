@@ -2,7 +2,7 @@
 
 Research and design recorded before implementation, 30 September 2026.
 
-## Current Robo Boy architecture
+## Current robo-boy architecture
 
 `BehaviorTreePanel.tsx` owns a React Flow graph, undo history, nested editor paths,
 localStorage persistence and execution visualization. `types.ts` describes Robo
@@ -21,7 +21,7 @@ JSON runner. Available simulation integrations include Manipulator Sim and
 Genesis. Genesis is a separate sibling repository (`genesis-manipulator-sim`).
 Its physics/API owns action queues; `ros/genesis_ros_bridge.py` exposes standard
 trajectory/gripper actions and custom detect/approach/grasp/release/pose actions.
-There are currently five Robo Boy JSON examples, but no native BT runtime.
+There are currently five robo-boy JSON examples, but no native BT runtime.
 Its mock backend can validate the ROS/action integration deterministically;
 its Genesis backend additionally exercises actual physics and GPU rendering.
 
@@ -52,7 +52,7 @@ Boy needs its own small common host interface rather than coupling the panel
 to either server's protocol. Trusted BT.CPP plugins may still supply native ROS2
 nodes; the included `RosAction` node delegates dynamic ROS action messages to
 the host's rclpy bridge, so Genesis interfaces do not need to be compiled into
-Robo Boy's C++ executable.
+robo-boy's C++ executable.
 
 ## py_trees and py_trees_ros
 
@@ -175,17 +175,18 @@ and never substitutes one backend when it is missing. Native node registration
 and supported XML capabilities are published from the actual worker.
 
 The shared document menu keeps JSON and XML file/folder loading, saved trees,
-names and export consistent. Separate engine switches call `set_enabled` on the
+names and export consistent. Separate tree type switches call `set_enabled` on the
 host. Both default enabled; flags last until executor restart. Disabling halts
 and releases that backend's worker while retaining the stopped session. Disabled
-engines reject validation, loading, starting and reset, and are hidden from the toolbar selector. Documents retain their format and source when an engine is disabled; selecting an enabled engine never translates them. The shared panel's Run
+engines reject validation, loading, starting and reset, and are hidden from the toolbar. Documents retain their format and source when an engine is disabled. The shared panel's Run
 loads changed source and resets terminal sessions automatically. Native source
 editing and main-tree selection preserve framework-specific semantics.
 
 The toolbar, menu and palette remain mounted across JSON/XML loads. The native
 controller owns XML projection and remote lifecycle, while the canvas uses the
-same React Flow layout and node styling as the JSON editor. The engine selector
-chooses a library and never translates source. Execution requires a compatible,
+same React Flow layout and node styling as the JSON editor. The tree
+type always comes from the open document. The toolbar icons switch between one
+open tree per type and never translate source. Execution requires an
 available and enabled engine. The palette provides subtree composition and definition
 browsing without changing the execution entrypoint. Original XML and per-node
 ports/status/feedback live in on-demand canvas inspectors; no permanent log panel
@@ -231,7 +232,7 @@ native validation before execution. Editing locks while the host runs a tree.
 Opening a repository file replaces the active document; importing its subtree library
 adds its definitions and metadata to the active document instead. Imports are atomic,
 include nested dependencies, reject incompatible engines, and reject conflicting IDs.
-An explicit user-supplied prefix can rename imported definitions and their SubTree
+When IDs conflict, the panel asks for a prefix that renames imported definitions and their SubTree
 references. This is never an automatic format translation; Python subtree namespaces
 may change when definition IDs are renamed. Imported libraries become draggable
 palette entries, with a separate action to inspect a definition.
@@ -261,20 +262,20 @@ physics validation separately if the GPU simulation cannot run here.
 
 ### Trees started by robot applications
 
-The existing native protocol recovers sessions owned by Robo Boy's ROS host runner, regardless of which client started them. It does not discover independent framework processes. External monitoring uses a separate observation registry alongside the managed session so discovery cannot transfer ownership or accidentally stop the robot's executor.
+The existing native protocol recovers sessions owned by robo-boy's ROS host runner, regardless of which client started them. It does not discover independent framework processes. External monitoring uses a separate observation registry alongside the managed session so discovery cannot transfer ownership or accidentally stop the robot's executor.
 
 The ROS host observes BehaviorTree.CPP v4 through Groot2's read-only FULLTREE and STATUS requests. Groot2's generated XML is an instance snapshot, including duplicate definition IDs and native UIDs; it is not passed to the editable XML importer. Node states are joined by UID, and subtree instances by their full paths. Default monitoring endpoints are local ports 1667 and 1669; operator configuration supplies other endpoints. No debugger hooks, breakpoints, recording commands or tree ticks are sent.
 
-For py_trees_ros, the host discovers BehaviourTree snapshot topics and OpenSnapshotStream services by their ROS interface types. It subscribes to existing streams, or requests a dedicated periodic introspection stream when a tree has none. Snapshots supply UUIDs, parent/child order, class names, status, feedback and policy detail. They do not contain executable XML, so Robo Boy renders the reported graph directly and does not invent a reloadable tree definition. Plain py_trees applications need py_trees_ros introspection; BT.CPP applications need a Groot2Publisher. A process with neither telemetry interface cannot be inspected automatically.
+For py_trees_ros, the host discovers BehaviourTree snapshot topics and OpenSnapshotStream services by their ROS interface types. It subscribes to existing streams, or requests a dedicated periodic introspection stream when a tree has none. Snapshots supply UUIDs, parent/child order, class names, status, feedback and policy detail. They do not contain executable XML, so robo-boy renders the reported graph directly and does not invent a reloadable tree definition. Plain py_trees applications need py_trees_ros introspection; BT.CPP applications need a Groot2Publisher. A process with neither telemetry interface cannot be inspected automatically.
 
 Observations carry their source, identity, connection state and native graph. They are independent of runtime installation and execution capabilities. They are read-only; disabling monitoring never halts an independent executor. Graphs and messages are bounded and validated, stale sources keep their last known state with a visible loss of telemetry, and reconnect retrieves the current graph. The panel automatically watches a discovered running tree when the editor is empty, otherwise offers the discovered robot trees in its existing menu. Watching uses the common canvas and engine selection without replacing the user's draft, and returning restores that editor. Subtree navigation stays explicit and uses the same Parent control as editing.
 
 Host setup for external monitoring:
 
-- In a BehaviorTree.CPP v4 application, keep `BT::Groot2Publisher publisher(tree, 1667)` alive alongside the tree. Robo Boy only queries FULLTREE and STATUS, using the publisher's native UIDs and actual subtree instance paths. Default host endpoints are `tcp://127.0.0.1:1667` and `tcp://127.0.0.1:1669`. Set `ROBOBOY_BTCPP_MONITOR_ENDPOINTS` on the host executor for other addresses (up to eight comma-separated TCP endpoints). Container deployments must use addresses reachable from the executor container. Groot2 STATUS does not expose custom action feedback or arbitrary application logs; only available metadata, native states and outcomes are shown.
-- For Python applications, use `py_trees_ros.trees.BehaviourTree` and call its standard ROS setup. Existing typed snapshot streams are discovered through the ROS graph. If the default snapshot stream is off, Robo Boy opens a dedicated stream via the tree's `snapshot_streams/open` service, at 100 ms, with blackboard data/activity disabled. Only streams opened by Robo Boy are closed when monitoring stops. Behaviour UUIDs, child ordering, feedback, class/details and blackbox boundaries are retained. Snapshot streams contain runtime topology, not a reconstructable executable XML definition.
+- In a BehaviorTree.CPP v4 application, keep `BT::Groot2Publisher publisher(tree, 1667)` alive alongside the tree. robo-boy only queries FULLTREE and STATUS, using the publisher's native UIDs and actual subtree instance paths. Default host endpoints are `tcp://127.0.0.1:1667` and `tcp://127.0.0.1:1669`. Set `ROBOBOY_BTCPP_MONITOR_ENDPOINTS` on the host executor for other addresses (up to eight comma-separated TCP endpoints). Container deployments must use addresses reachable from the executor container. Groot2 STATUS does not expose custom action feedback or arbitrary application logs; only available metadata, native states and outcomes are shown.
+- For Python applications, use `py_trees_ros.trees.BehaviourTree` and call its standard ROS setup. Existing typed snapshot streams are discovered through the ROS graph. If the default snapshot stream is off, robo-boy opens a dedicated stream via the tree's `snapshot_streams/open` service, at 100 ms, with blackboard data/activity disabled. Only streams opened by robo-boy are closed when monitoring stops. Behaviour UUIDs, child ordering, feedback, class/details and blackbox boundaries are retained. Snapshot streams contain runtime topology, not a reconstructable executable XML definition.
 - The host requires `python3-zmq` and the `py_trees_ros_interfaces` ROS package. The updated ROS image includes these dependencies. Rebuild/update the host executor to enable this feature; existing deployments do not acquire it from a frontend update alone. Missing introspection cannot reveal the topology or state of an arbitrary process using only the core framework.
 
-An empty editor automatically watches the first running external tree. The shared menu's **Trees on robot** list selects other observed trees. **Back to editor** restores the untouched document and suppresses automatic watching for that panel session. External trees have no Run/Stop/Cancel/Reset controls. The normal engine switches enable or disable monitoring without affecting the independently executing application. Telemetry loss retains the last graph and displays **Telemetry lost**, never implying that the robot stopped. A publisher restart replaces its source identity and automatically refreshes the view. Read-only instance XML is available for Groot2; it cannot be imported back as an editable execution definition through this mode.
+An empty editor automatically watches the first running external tree. The shared menu's **Trees on robot** list selects other observed trees. **Back to editor** restores the untouched document and suppresses automatic watching for that panel session. External trees have no Run/Stop/Reset controls. The tree type switches enable or disable monitoring without affecting the independently executing application. Telemetry loss retains the last graph and displays **Telemetry lost**, never implying that the robot stopped. A publisher restart replaces its source identity and automatically refreshes the view. Read-only instance XML is available for Groot2; it cannot be imported back as an editable execution definition through this mode.
 
-Independent example applications are `infra/ros/bt_cpp/external_tree.cpp` (installed as `robo-boy-external-btcpp`) and `infra/ros/external_py_tree.py`. Both repeatedly run approach/inspection subtrees and alternate success/failure. They do not use Robo Boy's lifecycle protocol. The isolated Genesis integration suite (`scripts/test-native-bt-genesis.sh`) runs these processes and verifies discovery, statuses, feedback, results, monitor disabling, telemetry loss and process restart. Browser integration also verifies automatic watching, native subtree navigation, draft preservation and desktop/mobile layout. Run it with `ROBOBOY_BT_E2E_URL` and `ROBOBOY_BT_E2E_CONTAINER` set to an isolated test host.
+Independent example applications are `infra/ros/bt_cpp/external_tree.cpp` (installed as `robo-boy-external-btcpp`) and `infra/ros/external_py_tree.py`. Both repeatedly run approach/inspection subtrees and alternate success/failure. They do not use robo-boy's lifecycle protocol. The isolated Genesis integration suite (`scripts/test-native-bt-genesis.sh`) runs these processes and verifies discovery, statuses, feedback, results, monitor disabling, telemetry loss and process restart. Browser integration also verifies automatic watching, native subtree navigation, draft preservation and desktop/mobile layout. Run it with `ROBOBOY_BT_E2E_URL` and `ROBOBOY_BT_E2E_CONTAINER` set to an isolated test host.

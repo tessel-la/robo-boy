@@ -325,6 +325,9 @@ export function reorderEditorNode(editor: NativeEditorState, id: string, offset:
   };
 }
 
+/** The library reuses tree IDs of the destination; importing it needs a prefix. */
+export class SubtreeNameConflict extends Error {}
+
 /** Atomic library import: copy native definitions/dependencies; never translate formats. */
 export function importSubtreeLibrary(
   destination: NativeTreeDocument,
@@ -332,9 +335,9 @@ export function importSubtreeLibrary(
   source: NativeTreeDocument,
   prefix = ''
 ): NativeTreeDocument {
-  if (!destination.runtime) throw new Error('Choose the engine before importing a subtree library.');
+  if (!destination.runtime) throw new Error('Choose the tree type before adding subtrees.');
   if (source.runtime && source.runtime !== destination.runtime)
-    throw new Error('Subtree libraries must use the same engine as the current tree.');
+    throw new Error('These subtrees are of another tree type.');
   if (prefix && !/^[A-Za-z_][\w.-]*$/.test(prefix))
     throw new Error('Use letters, numbers, underscores, dots or hyphens for the prefix.');
   const target = inspectXml(destination.xml, destination.runtime).root;
@@ -358,7 +361,7 @@ export function importSubtreeLibrary(
   for (const definition of Array.from(imported.children).filter(el => el.tagName === 'BehaviorTree')) {
     const id = definition.getAttribute('ID')!;
     if (existingIds.has(id))
-      throw new Error(`Tree ID "${id}" already exists. Set a unique library prefix or rename that definition.`);
+      throw new SubtreeNameConflict(`"${id}" already exists in this tree.`);
   }
   for (const attribute of Array.from(imported.attributes)) {
     if (['main_tree_to_execute', 'BTCPP_format'].includes(attribute.name)) continue;

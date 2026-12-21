@@ -514,13 +514,13 @@ const NodePalette: React.FC<NodePaletteProps> = ({
         {nativeCatalog ? (
           <>
             <p className="palette-empty">
-              {treeFormats.find(format => format.id === nativeCatalog.runtime)?.label} · Drag onto the canvas, then connect. Tap to append to the root control.
+              Drag onto the canvas, or tap to add under the root.
             </p>
             <div className="palette-resource-search">
               <IconSearch /><input className="palette-resource-search-input" type="search" aria-label="Search native nodes and subtrees" placeholder="Search nodes and subtrees…" value={resourceQuery} onChange={event => setResourceQuery(event.target.value)} />
             </div>
             <div className="palette-section">
-              <h4 className="palette-section-header">Subtrees in this document</h4>
+              <h4 className="palette-section-header">Subtrees in this tree</h4>
               <div className="palette-section-content">
                 {nativeCatalog.trees.filter(tree => tree.label.toLowerCase().includes(resourceQuery.toLowerCase())).map(tree => (
                   <div key={tree.id} className="palette-native-row">
@@ -540,14 +540,11 @@ const NodePalette: React.FC<NodePaletteProps> = ({
                   <button className="palette-toggle" aria-label={`View subtree ${tree.label}`} onClick={tree.onOpen}>View</button>
                   </div>
                 ))}
-                {!nativeCatalog.trees.length && (
-                  <p className="palette-empty">Create or open a tree for this engine to add nodes.</p>
-                )}
               </div>
             </div>
             <div className="palette-section">
               <h4 className="palette-section-header">
-                Saved trees · {treeFormats.find(format => format.id === nativeCatalog.runtime)?.label}
+                Saved trees
               </h4>
               <div className="palette-section-content">
                 {allSavedTrees
@@ -571,7 +568,7 @@ const NodePalette: React.FC<NodePaletteProps> = ({
               </div>
             </div>
             <div className="palette-section">
-              <h4 className="palette-section-header">Nodes for this engine</h4>
+              <h4 className="palette-section-header">Nodes</h4>
               <div className="palette-section-content">
                 {Array.from(new Set([...Object.keys(treeFormats.find(format => format.id === nativeCatalog.runtime)!.editorNodes), ...(nativeCatalog.descriptor?.nodes || [])])).filter(name => name !== 'SubTree' && name.toLowerCase().includes(resourceQuery.toLowerCase())).map(name => (
                   <button className="palette-node palette-node-registration" key={name}
@@ -586,7 +583,7 @@ const NodePalette: React.FC<NodePaletteProps> = ({
                 {!nativeCatalog.descriptor?.nodes?.length && (
                   <p className="palette-empty">
                     {nativeCatalog.descriptor?.reason ||
-                      'Connect and discover this host engine to list its registered nodes.'}
+                      'Connect to a robot to list the nodes it adds.'}
                   </p>
                 )}
               </div>

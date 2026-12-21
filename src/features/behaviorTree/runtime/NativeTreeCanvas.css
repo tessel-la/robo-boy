@@ -1,11 +1,8 @@
 .bt-native-node { width: 180px; }
-.bt-native-error { color: var(--error-color, #dc2626); }
+.bt-native-error { color: var(--error-color); }
 .bt-native-inspector-header {
   display: flex; justify-content: space-between; align-items: center;
   gap: 12px; padding: 12px; border-bottom: 1px solid var(--border-color);
-}
-.bt-native-inspector-header button {
-  background: transparent; color: var(--text-color); border: 0; font-size: 20px; padding: 0 5px;
 }
 .bt-native-inspector-body { overflow: auto; padding: 12px; font-size: 12px; }
 .bt-native-inspector-body dt { font-weight: bold; margin-top: 10px; }
@@ -16,21 +13,6 @@
   border: 1px solid var(--border-color); background: var(--input-bg, var(--card-bg));
   color: var(--text-color); font: 12px/1.6 monospace; padding: 8px; border-radius: 6px;
 }
-.bt-engine-toggle {
-  display: flex; align-items: center; gap: 2px; padding: 3px;
-  border: 1px solid var(--border-color); border-radius: 18px;
-  background: var(--card-bg); box-shadow: 0 2px 8px rgba(0, 0, 0, .1);
-}
-.bt-engine-toggle button {
-  border: 0; border-radius: 14px; padding: 6px 8px; min-height: 28px;
-  background: transparent; color: var(--text-color-secondary); font: inherit;
-  font-size: 11px; white-space: nowrap; cursor: pointer;
-}
-.bt-engine-toggle button[aria-pressed='true'] {
-  background: var(--primary-color); color: white;
-}
-.bt-engine-toggle button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.bt-engine-toggle button:disabled { cursor: default; opacity: .6; }
 .bt-native-node { transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
 .bt-native-field { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; }
 .bt-native-field span { min-width: 70px; overflow-wrap: anywhere; }
@@ -53,7 +35,7 @@
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: var(--card-bg);
-  color: var(--error-color, #dc2626);
+  color: var(--error-color);
   font-size: 12px;
   overflow-wrap: anywhere;
 }

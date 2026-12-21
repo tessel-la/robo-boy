@@ -39,7 +39,7 @@ async function importTree(page: Page, runtime: string, source: string) {
     .setInputFiles({ name: `${runtime}.xml`, mimeType: 'application/xml', buffer: Buffer.from(source) });
   await expect(
     page
-      .getByRole('group', { name: 'Behavior Tree engine' })
+      .getByRole('group', { name: 'Tree type' })
       .getByRole('button', { name: runtime === 'btcpp' ? 'BehaviorTree.CPP' : 'py_trees', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
 }
@@ -55,7 +55,7 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await connect(page);
       await panel(page);
       await page
-        .getByRole('group', { name: 'Behavior Tree engine' })
+        .getByRole('group', { name: 'Tree type' })
         .getByRole('button', {
           name: runtime === 'btcpp' ? 'BehaviorTree.CPP' : 'py_trees',
           exact: true,
@@ -92,7 +92,7 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await connect(page);
       await panel(page);
       await page.getByTestId('bt-menu-button').click();
-      await page.locator('.bt-menu-tree-list .bt-menu-tree-row').filter({ hasText: 'XML tree' }).click();
+      await page.locator('.bt-menu-tree-list .bt-menu-tree-row').filter({ hasText: 'Untitled behavior tree' }).click();
       await expect(page.locator('.bt-native-node')).toHaveCount(2);
       await expect(page.getByRole('alert')).toContainText('Connect all nodes');
       const root = page.locator('.react-flow__node-native').filter({ hasText: 'Root' });
@@ -135,8 +135,8 @@ test.describe('native runtimes against Genesis ROS host', () => {
       // Collision errors do not replace or partially modify the current document.
       await page.getByRole('button', { name: /Add subtrees from .*tasks\.xml$/ }).click();
       await expect(page.getByRole('alert')).toContainText('already exists');
-      await page.getByLabel('Library prefix').fill('extra');
-      await page.getByRole('button', { name: /Add subtrees from .*tasks\.xml$/ }).click();
+      await page.getByLabel('Prefix', { exact: true }).fill('extra');
+      await page.getByRole('button', { name: 'Add subtrees', exact: true }).click();
       await expect(page.getByRole('alert')).toHaveCount(0);
       await page.getByRole('button', { name: 'Close menu', exact: true }).click();
       await page.getByTestId('bt-palette-toggle').click();
@@ -183,11 +183,8 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await task.click();
       await page.getByRole('button', { name: 'Delete branch', exact: true }).click();
       await expect(page.locator('.bt-native-node')).toHaveCount(2);
-      await expect(
-        page.getByTestId('bt-canvas').getByRole('button', { name: 'Open host tree', exact: true })
-      ).toHaveCount(0);
       await page.getByTestId('bt-menu-button').click();
-      await expect(page.getByRole('button', { name: 'Open host tree', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Open the tree on the robot/ })).toBeVisible();
       await page.getByRole('button', { name: 'Close menu', exact: true }).click();
       await page.getByTestId('bt-undo').click();
       await expect(page.locator('.bt-native-node')).toHaveCount(3);
@@ -238,9 +235,9 @@ test.describe('native runtimes against Genesis ROS host', () => {
       // Rerun keeps this second instance open; it remains idle while the first runs.
       await expect(leaf).toHaveClass(/status-idle/);
       await expect(page.getByRole('button', { name: 'Back to parent tree', exact: true })).toBeVisible();
-      await menuAction(page, 'Cancel');
+      await page.getByRole('button', { name: 'Stop', exact: true }).click();
     });
-    test(`${runtime}: discover, load, run, node details, cancel, reset and rerun in the shared panel`, async ({
+    test(`${runtime}: discover, load, run, node details, stop, reset and rerun in the shared panel`, async ({
       page,
     }) => {
       test.setTimeout(120000);
@@ -277,14 +274,14 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await page.getByRole('button', { name: 'Close inspector', exact: true }).click();
       await page.getByTestId('bt-menu-button').click();
       const engine = page.getByRole('switch', {
-        name: runtime === 'btcpp' ? 'Enable BehaviorTree.CPP' : 'Enable py_trees',
+        name: runtime === 'btcpp' ? 'Use BehaviorTree.CPP' : 'Use py_trees',
       });
       await expect(engine).toBeEnabled({ timeout: 30000 });
       if (!(await engine.isChecked())) {
         await engine.click();
         await expect(engine).toBeChecked();
       }
-      const engineOption = page.getByRole('group', { name: 'Behavior Tree engine' }).getByRole('button', {
+      const engineOption = page.getByRole('group', { name: 'Tree type' }).getByRole('button', {
         name: runtime === 'btcpp' ? 'BehaviorTree.CPP' : 'py_trees',
         exact: true,
       });
@@ -292,7 +289,7 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await engine.click();
       await expect(engine).not.toBeChecked();
       await expect(engineOption).toHaveCount(0);
-      await expect(page.getByTestId('bt-runtime-state')).toHaveText('Engine off');
+      await expect(page.getByTestId('bt-runtime-state')).toHaveText('Turned off');
       await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeDisabled();
       await engine.click();
       await expect(engine).toBeChecked();
@@ -362,8 +359,8 @@ test.describe('native runtimes against Genesis ROS host', () => {
       const transform = await viewport.getAttribute('style');
       await page.waitForTimeout(600);
       await expect(viewport).toHaveAttribute('style', transform!);
-      await menuAction(page, 'Cancel');
-      await expect(page.getByTestId('bt-runtime-state')).toHaveAttribute('data-state', 'cancelled');
+      await page.getByRole('button', { name: 'Stop', exact: true }).click();
+      await expect(page.getByTestId('bt-runtime-state')).toHaveAttribute('data-state', 'stopped');
       await menuAction(page, 'Reset');
       await expect(page.getByTestId('bt-runtime-state')).toHaveAttribute('data-state', 'loaded');
       await page.getByRole('button', { name: 'Run', exact: true }).click();

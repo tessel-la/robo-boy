@@ -21,9 +21,8 @@ const state = {
 } as RuntimeState;
 const controller = {
   document: { runtime: 'py_trees' },
-  compatible: true,
   preview: { error: null },
-} as NativeTreeController;
+} as unknown as NativeTreeController;
 describe('engine and observation status', () => {
   it('uses the selected document engine for managed availability', () => {
     render(<NativeTreeStatus controller={controller} state={state} />);

@@ -1,4 +1,4 @@
-// Independent robot application: no Robo Boy worker protocol or lifecycle manager.
+// Independent robot application: no robo-boy worker protocol or lifecycle manager.
 #include <behaviortree_cpp/bt_factory.h>
 #include <behaviortree_cpp/loggers/groot2_publisher.h>
 #include <chrono>

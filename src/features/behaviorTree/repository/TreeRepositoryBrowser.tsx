@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FiFolder, FiPlus } from 'react-icons/fi';
 import { BehaviorTree } from '../types';
+import { TreeType, TreeTypeIcon, treeTypeOf } from '../runtime/treeTypes';
 import { localRepositoryFiles, RepositoryTreeFile } from './treeRepository';
+
+const MAX_SHOWN = 100;
 
 export default function TreeRepositoryBrowser({
   onLoad,
@@ -9,6 +13,7 @@ export default function TreeRepositoryBrowser({
 }: {
   onLoad: (tree: BehaviorTree) => void;
   disabled: boolean;
+  /** Adds a file's subtrees to the open tree. */
   onImportLibrary?: (tree: BehaviorTree) => void;
 }) {
   const [files, setFiles] = useState<RepositoryTreeFile[]>([]);
@@ -19,6 +24,23 @@ export default function TreeRepositoryBrowser({
   const request = useRef<AbortController | null>(null);
   const folder = useRef<HTMLInputElement>(null);
   useEffect(() => () => request.current?.abort(), []);
+  const [types, setTypes] = useState<Record<string, TreeType | null>>({});
+  const shown = files.filter(file => file.path.toLowerCase().includes(filter.toLowerCase())).slice(0, MAX_SHOWN + 1);
+  const listed = shown.slice(0, MAX_SHOWN);
+  const unread = listed.find(file => !(file.path in types));
+  // The type is in the file, so read the listed ones, one at a time.
+  useEffect(() => {
+    if (!unread) return;
+    const controller = new AbortController();
+    const settle = (type: TreeType | null) => {
+      if (!controller.signal.aborted) setTypes(known => ({ ...known, [unread.path]: type }));
+    };
+    unread.load(controller.signal).then(
+      tree => settle(treeTypeOf(tree)),
+      () => settle(null)
+    );
+    return () => controller.abort();
+  }, [unread]);
   const open = async (file: RepositoryTreeFile, add = false) => {
     request.current?.abort();
     const controller = new AbortController();
@@ -37,15 +59,25 @@ export default function TreeRepositoryBrowser({
       if (request.current === controller) setBusy(false);
     }
   };
-  const shown = files.filter(file => file.path.toLowerCase().includes(filter.toLowerCase()));
   return (
     <div className="bt-menu-section bt-repository-browser">
-      <label className="bt-menu-label">Trees from a folder</label>
-      <p className="bt-menu-hint">
-        Choose a folder containing JSON or XML trees, including a local repository checkout.
-      </p>
-      <button className="bt-menu-action-btn" disabled={disabled || busy} onClick={() => folder.current?.click()}>
-        {folderName ? 'Change folder' : 'Open local folder'}
+      <div className="bt-menu-section-top">
+        <span className="bt-menu-label">Trees from a folder</span>
+        {folderName && (
+          <small className="bt-menu-note">
+            {files.length} {files.length === 1 ? 'file' : 'files'}
+          </small>
+        )}
+      </div>
+      <button
+        type="button"
+        className="bt-menu-row"
+        title={folderName ? 'Choose another folder' : undefined}
+        disabled={disabled || busy}
+        onClick={() => folder.current?.click()}
+      >
+        <FiFolder aria-hidden="true" />
+        <span className="bt-menu-row-label">{folderName || 'Open folder'}</span>
       </button>
       <input
         ref={folder}
@@ -58,6 +90,7 @@ export default function TreeRepositoryBrowser({
           const selected = Array.from(event.target.files || []);
           if (!selected.length) return;
           setFiles(localRepositoryFiles(selected));
+          setTypes({});
           setFolderName(selected[0].webkitRelativePath.split('/')[0] || 'Selected folder');
           setFilter('');
           setError(null);
@@ -72,12 +105,6 @@ export default function TreeRepositoryBrowser({
       )}
       {folderName && (
         <>
-          <div className="bt-folder-heading">
-            <strong title={folderName}>{folderName}</strong>
-            <span>
-              {files.length} {files.length === 1 ? 'tree file' : 'tree files'}
-            </span>
-          </div>
           <input
             type="search"
             aria-label="Search repository trees"
@@ -85,27 +112,22 @@ export default function TreeRepositoryBrowser({
             value={filter}
             onChange={event => setFilter(event.target.value)}
           />
-          <p className="bt-menu-hint">
-            Open a file to replace the current tree.
-            {onImportLibrary && ' Add imports its subtrees into the current tree.'}
-          </p>
           <ul className="bt-repository-files" aria-label="Folder tree files">
-            {shown.slice(0, 100).map(file => {
+            {listed.map(file => {
               const parts = file.path.split('/');
               const name = parts.pop()!;
-              const directory = parts.slice(1).join('/') || 'Folder root';
+              const directory = parts.slice(1).join('/') || folderName;
               return (
-                <li className="bt-repository-file-row" key={file.path}>
+                <li className="bt-menu-tree-item" key={file.path}>
                   <button
-                    className="bt-menu-tree-row"
+                    type="button"
+                    className="bt-menu-row"
                     disabled={disabled || busy}
                     aria-label={`Open ${file.path}`}
                     title={file.path}
                     onClick={() => void open(file)}
                   >
-                    <span className="bt-folder-format" aria-hidden="true">
-                      {file.format}
-                    </span>
+                    <TreeTypeIcon type={types[file.path] ?? (file.format === 'JSON' ? 'json' : null)} />
                     <span className="bt-folder-file-info">
                       <strong>{name}</strong>
                       <small>{directory}</small>
@@ -113,22 +135,21 @@ export default function TreeRepositoryBrowser({
                   </button>
                   {onImportLibrary && file.format === 'XML' && (
                     <button
-                      className="bt-folder-add"
+                      type="button"
+                      className="ui-close"
                       disabled={disabled || busy}
                       aria-label={`Add subtrees from ${file.path}`}
-                      title="Add subtrees to the current tree"
+                      title="Add its subtrees to this tree"
                       onClick={() => void open(file, true)}
                     >
-                      <span aria-hidden="true">+</span> Add
+                      <FiPlus aria-hidden="true" />
                     </button>
                   )}
                 </li>
               );
             })}
           </ul>
-          {shown.length > 100 && (
-            <p className="bt-menu-hint">Showing 100 of {shown.length} files. Narrow the search to see others.</p>
-          )}
+          {shown.length > MAX_SHOWN && <p className="bt-menu-hint">Showing the first {MAX_SHOWN}. Search to see others.</p>}
           {shown.length === 0 && (
             <p className="bt-menu-hint">
               {files.length ? 'No matching tree files.' : 'This folder has no JSON or XML tree files.'}

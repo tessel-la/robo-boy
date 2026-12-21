@@ -1,4 +1,5 @@
 import React from 'react';
+import { FiCheckCircle, FiCode, FiDownload, FiRotateCcw } from 'react-icons/fi';
 import ContainedSelect from '../components/ContainedSelect';
 import type { NativeTreeController } from './useNativeTreeController';
 import type { RuntimeState } from './types';
@@ -11,7 +12,7 @@ export function NativeTreeStatus({ controller, state }: { controller: NativeTree
   );
   const descriptor = state.runtimes.find(runtime => runtime.id === format?.id);
   let label = 'Ready';
-  let explanation = 'Run sends this tree to the ROS host and starts execution.';
+  let explanation = 'Run sends this tree to the robot and starts it.';
   if (controller.observed) {
     const record = controller.observed;
     label =
@@ -26,28 +27,28 @@ export function NativeTreeStatus({ controller, state }: { controller: NativeTree
               : record.result === 'failure'
                 ? 'Watching · Failed'
                 : 'Watching · Idle';
-    explanation = `Read-only visualization from ${record.source}. Execution is controlled by the robot application.`;
+    explanation = `View only, from ${record.source}. The robot runs this tree itself.`;
   } else if (!state.connected) {
     label = 'Disconnected';
-    explanation = 'Connect to ROS to run this tree.';
+    explanation = 'Connect to a robot to run this tree.';
+  } else if (!format) {
+    label = 'Choose type';
+    explanation = 'Both native types can read this XML. Choose one in the toolbar.';
   } else if (descriptor?.enabled === false) {
-    label = 'Engine off';
-    explanation = `Enable ${format?.label || 'this engine'} in the tree menu to run this tree.`;
+    label = 'Turned off';
+    explanation = `Turn ${format.label} on in the tree menu to run this tree.`;
   } else if (!descriptor?.available) {
     label = 'Unavailable';
-    explanation = descriptor?.reason || 'Check engine availability in the tree menu.';
-  } else if (!controller.compatible) {
-    label = 'Select engine';
-    explanation = `Select ${format?.label || 'an engine'} for this tree.`;
+    explanation = descriptor?.reason || `${format.label} is not installed on the robot.`;
   } else if (state.session?.state === 'running' && !controller.session) {
-    label = 'Host busy';
-    explanation = 'A different tree is running on ROS. Open host tree from the menu to inspect or control it.';
+    label = 'Robot busy';
+    explanation = 'Another tree is running on the robot. Open it from the tree menu to watch or stop it.';
   } else if (controller.preview.error) {
     label = 'Incomplete';
     explanation = controller.preview.error;
   } else if (controller.busy) {
     label = 'Working…';
-    explanation = 'Waiting for the ROS host.';
+    explanation = 'Waiting for the robot.';
   } else if (controller.session) {
     const session = controller.session;
     label =
@@ -74,57 +75,92 @@ export function NativeTreeStatus({ controller, state }: { controller: NativeTree
   );
 }
 
-export default function NativeTreeSettings({ controller }: { controller: NativeTreeController }) {
-  if (controller.observed)
-    return (
-      <div className="bt-menu-section">
-        <span className="bt-menu-label">Watching robot tree</span>
-        <p className="bt-menu-hint">{controller.observed.source}</p>
-        <p className="bt-menu-hint">Live, read-only visualization. The robot application controls execution.</p>
-      </div>
-    );
+/** Everything to do with the open native tree that is not needed while running it. */
+export default function NativeTreeSettings({
+  controller,
+  onClose,
+}: {
+  controller: NativeTreeController;
+  onClose: () => void;
+}) {
+  const { observed, preview } = controller;
+  const openSource = () => {
+    controller.setSourceOpen(true);
+    onClose();
+  };
+  const source = controller.sourceXml && (
+    <button type="button" className="bt-menu-row" onClick={openSource}>
+      <FiCode aria-hidden="true" />
+      <span className="bt-menu-row-label">XML source</span>
+    </button>
+  );
+  if (observed) return source || null;
   return (
-    <div className="bt-menu-section bt-native-tree-settings">
-      <div className="bt-main-tree-field" role="group" aria-label="Execution tree">
-        <span className="bt-menu-label">Tree to run</span>
-        <ContainedSelect
-          ariaLabel="Main XML tree"
-          value={controller.document?.mainTreeId || controller.preview.mainTreeId || ''}
-          options={[
-            { value: '', label: 'Choose a tree', disabled: true },
-            ...controller.preview.trees.map(tree => ({
-              value: tree.getAttribute('ID')!,
-              label: tree.getAttribute('ID')!,
-            })),
-          ]}
-          disabled={controller.locked || !controller.preview.trees.length}
-          onChange={mainTreeId => controller.changeDocument({ mainTreeId })}
-        />
-      </div>
-      <p className="bt-menu-hint">Run loads and starts this tree on ROS. Browsing subtrees keeps this choice.</p>
-      <button
-        className="bt-menu-action-btn"
-        disabled={controller.locked || !controller.ready || !!controller.preview.error}
-        onClick={controller.validate}
-      >
-        Check tree
-      </button>
-      <p className="bt-menu-hint">Validate on ROS without running.</p>
-      {controller.notice && (
-        <p className="bt-menu-hint" role="status">
-          {controller.notice}
-        </p>
-      )}
-      {controller.differentHostTree && (
-        <div className="bt-host-tree">
-          <p className="bt-menu-hint">
-            A different tree is on the ROS host. Open it to inspect or control it. Your current tree will be replaced.
-          </p>
-          <button className="bt-menu-action-btn" disabled={controller.busy} onClick={controller.showHost}>
-            Open host tree
-          </button>
+    <>
+      {/* With one definition there is nothing to choose. */}
+      {preview.trees.length > 1 && (
+        <div className="bt-main-tree-field" role="group" aria-label="Execution tree">
+          <span className="bt-menu-label">Tree to run</span>
+          <ContainedSelect
+            ariaLabel="Main XML tree"
+            value={controller.document?.mainTreeId || preview.mainTreeId || ''}
+            options={[
+              { value: '', label: 'Choose a tree', disabled: true },
+              ...preview.trees.map(tree => ({
+                value: tree.getAttribute('ID')!,
+                label: tree.getAttribute('ID')!,
+              })),
+            ]}
+            disabled={controller.locked}
+            onChange={mainTreeId => controller.changeDocument({ mainTreeId })}
+          />
         </div>
       )}
-    </div>
+      <button
+        type="button"
+        className="bt-menu-row"
+        title="Check on the robot without running"
+        disabled={controller.locked || !controller.ready || !!preview.error}
+        onClick={controller.validate}
+      >
+        <FiCheckCircle aria-hidden="true" />
+        <span className="bt-menu-row-label">Check tree</span>
+      </button>
+      <button
+        type="button"
+        className="bt-menu-row"
+        title="Clear the results of the last run"
+        disabled={controller.locked || !controller.ready || !controller.session}
+        onClick={controller.reset}
+      >
+        <FiRotateCcw aria-hidden="true" />
+        <span className="bt-menu-row-label">Reset</span>
+      </button>
+      {source}
+      {controller.differentHostTree && (
+        <button
+          type="button"
+          className="bt-menu-row"
+          disabled={controller.busy}
+          onClick={() => {
+            controller.showHost();
+            onClose();
+          }}
+        >
+          <FiDownload aria-hidden="true" />
+          <span className="bt-menu-row-label">Open the tree on the robot</span>
+          <small>Replaces this one</small>
+        </button>
+      )}
+      {controller.actionError ? (
+        <p className="bt-menu-hint bt-native-error">{controller.actionError}</p>
+      ) : (
+        controller.notice && (
+          <p className="bt-menu-hint" role="status">
+            {controller.notice}
+          </p>
+        )
+      )}
+    </>
   );
 }

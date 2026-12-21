@@ -21,12 +21,12 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
   page,
 }, info) => {
   await openPanel(page);
-  await expect(page.getByLabel('Behavior Tree engine')).toBeVisible();
+  await expect(page.getByLabel('Tree type')).toBeVisible();
   await page.evaluate(() => {
     (window as any).__btShell = [
       document.querySelector('[data-testid="behavior-tree-panel"]'),
       document.querySelector('[data-testid="bt-menu-button"]'),
-      document.querySelector('[aria-label="Behavior Tree engine"]'),
+      document.querySelector('[aria-label="Tree type"]'),
     ];
   });
   const folder = info.outputPath('tree-repository');
@@ -44,7 +44,7 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
   for (const name of ['visual.json', 'btcpp.xml', 'py_trees.xml', 'btcpp.xml', 'visual.json', 'py_trees.xml']) {
     await page.getByTestId('bt-menu-button').click();
     await page.locator('input[webkitdirectory]').setInputFiles(folder);
-    await page.locator('.bt-repository-files .bt-menu-tree-row').filter({ hasText: name }).click();
+    await page.locator('.bt-repository-files .bt-menu-row').filter({ hasText: name }).click();
     await expect
       .poll(() =>
         page.evaluate(() => {
@@ -52,15 +52,15 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
           return [
             shell[0] === document.querySelector('[data-testid="behavior-tree-panel"]'),
             shell[1] === document.querySelector('[data-testid="bt-menu-button"]'),
-            shell[2] === document.querySelector('[aria-label="Behavior Tree engine"]'),
+            shell[2] === document.querySelector('[aria-label="Tree type"]'),
           ];
         })
       )
       .toEqual([true, true, true]);
-    const engine = page.getByRole('group', { name: 'Behavior Tree engine' });
+    const engine = page.getByRole('group', { name: 'Tree type' });
     const engineButton = (id: string) =>
       engine.getByRole('button', {
-        name: id === 'btcpp' ? 'BehaviorTree.CPP' : id === 'json' ? 'Robo Boy' : 'py_trees',
+        name: id === 'btcpp' ? 'BehaviorTree.CPP' : id === 'json' ? 'robo-boy' : 'py_trees',
         exact: true,
       });
     const id = name.replace('.xml', '');
@@ -105,9 +105,13 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
       const source = readFileSync(`examples/behavior_trees/genesis_transfer_${id}.xml`, 'utf8');
       await expect(page.getByLabel('Tree XML')).toHaveValue(source);
       await engineButton(id === 'btcpp' ? 'py_trees' : 'btcpp').click();
-      await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeDisabled();
-      await expect(page.getByLabel('Tree XML')).toHaveValue(source);
+      // Each type keeps its own open tree; coming back finds this one untouched.
+      await expect(engineButton(id)).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.getByLabel('Tree XML')).toHaveCount(0);
       await engineButton(id).click();
+      await page.getByTestId('bt-menu-button').click();
+      await page.getByRole('button', { name: 'XML source', exact: true }).click();
+      await expect(page.getByLabel('Tree XML')).toHaveValue(source);
       await page.getByRole('button', { name: 'Close inspector', exact: true }).click();
       await expect(page.getByRole('log')).toHaveCount(0);
       await expect(page.getByTestId('bt-undo')).toBeDisabled();
@@ -145,7 +149,7 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
       })
     )
     .toBe(true);
-  const toggle = await page.getByRole('group', { name: 'Behavior Tree engine' }).boundingBox();
+  const toggle = await page.getByRole('group', { name: 'Tree type' }).boundingBox();
   expect(toggle!.x).toBeGreaterThanOrEqual(0);
   expect(toggle!.x + toggle!.width).toBeLessThanOrEqual(520);
   await expect
@@ -164,7 +168,7 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
   await expect(page.getByLabel('XML source editor')).toHaveCount(0);
   await page.getByTestId('bt-menu-button').click();
   await expect(page.getByRole('dialog', { name: 'Behavior tree menu' })).toBeVisible();
-  await page.getByRole('switch', { name: 'Enable py_trees' }).scrollIntoViewIfNeeded();
+  await page.getByRole('switch', { name: 'Use py_trees' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('xml-menu-mobile.png'), animations: 'disabled' });
 });
 
@@ -191,7 +195,7 @@ test('folder imports have clear names and paths without GitHub controls', async 
   await file.click();
   await expect(
     page
-      .getByRole('group', { name: 'Behavior Tree engine' })
+      .getByRole('group', { name: 'Tree type' })
       .getByRole('button', { name: 'BehaviorTree.CPP', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Load on host', exact: true })).toHaveCount(0);

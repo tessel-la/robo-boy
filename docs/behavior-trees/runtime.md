@@ -1,65 +1,80 @@
 # Behavior Tree execution on a ROS host
 
-Robo Boy supports native **BehaviorTree.CPP** and **py_trees 2.6** execution.
-The Behavior Tree panel uses one menu, toolbar, palette and canvas for JSON
-and both native XML formats. The engine selector changes the available node
-library; **New** creates a tree for that engine. **Open file** and repository loading
-use the same menu for every format. The engine pill automatically follows detected tree syntax: `BTCPP_format="4"` identifies
-C++; Python controls with `memory`/`policy` and distinctive built-ins identify py_trees.
-Shared marker-free syntax (for example, a lone custom `Wait`) still requires an explicit engine choice. XML source retains native ports, subtrees and metadata. Visual editing composes native XML using the selected engine’s node definitions; it does not translate between engines. Layout-only edits leave the executable XML unchanged.
-The shared tree menu opens, saves and exports both JSON and XML trees. **Open
-local folder** lists JSON/XML tree files from a folder or checked-out repository. Files show their name, subfolder and format; search filters the list. GitHub browsing is not part of the tree panel. XML export
-preserves source, while browser saves also retain the chosen runtime and main tree.
+robo-boy runs its own JSON trees, **BehaviorTree.CPP 4** trees and **py_trees 2.6** trees in one panel, with
+the same menu, toolbar, palette and canvas. An icon tells the types apart: a gamepad for robo-boy, C++ for
+BehaviorTree.CPP and the Python mark for py_trees. The same icon marks saved trees, trees on the robot and
+files in a folder.
 
-1. Connect to the ROS host. Runtime discovery happens automatically.
-2. Open XML from a file, repository or saved tree. The matching engine is selected automatically when syntax identifies it; choose an engine for
-   ambiguous marker-free XML. Select the main tree when a multi-tree document does not
-   specify one; a single tree is inferred automatically.
-3. Press **Run**. Robo Boy loads the current XML on the host and starts execution.
-   The menu offers **Check tree** to validate on ROS without executing. Run handles loading automatically.
-4. The canvas shows idle/running/success/failure. The palette lists this engine's
-   registered nodes, saved documents and subtrees in the current XML. Click
-   **View** next to a subtree to inspect its definition without changing the executable main tree. Tap the subtree entry to append an instance, or drag it onto the canvas and connect it. During execution,
-   the main graph stays collapsed and subtree nodes show their live states. Double-click a
-   subtree node to open that exact instance and its running leaves. **Parent** returns
-   one level; repeated and nested subtree instances keep separate native state bindings.
-   Loading on the host, reset and rerun preserve the current view. Manual zoom/pan turns off **Follow**;
-   incoming ticks do not fit or rearrange the canvas.
-   Click a node to inspect its ports, native status and execution details.
-   **XML source** in the menu opens an inspector in the same canvas; Escape
-   closes it. There is no permanent feedback/results log. Nodes retain their
-   last observed result when native controls reset them to idle within a tick.
-   Reset clears these results.
-5. **Stop** or **Cancel** halts the tree and requests cancellation of active goals.
-   **Reset** reconstructs the original tree and blackboard. **Run** after a terminal
-   result resets it automatically before rerunning.
+## Switch between tree types
 
-Switching engines preserves the open document. Run is disabled until the
-selected engine matches the document and is available and enabled on the host.
-Both native engines support dragging, connections, port/attribute editing, child priority, branch deletion, layout, and undo/redo (toolbar or Ctrl/Cmd+Z). Tap palette entries to append to the root control; drag to place disconnected nodes, then connect the bottom parent handle to the top child handle. Click a node to edit ports; braced values such as `{target}` bind to the native blackboard. **Earlier/Later** changes child execution order. Execution locks editing. AI generation and pause remain unavailable for native trees.
+The icons in the toolbar choose the type. Each type keeps its own open tree, so choosing another one never
+discards your edits, and choosing the first one again brings them back with their undo history. The first time you
+choose a type, the panel opens your most recently saved tree of that type, or a blank one. Open drafts last until
+the panel closes; use **Save** to keep a tree. A type cannot be changed while a tree runs from the panel.
 
-To compose a tree from a repository, select an engine and choose **New**. In the menu, **+ Add** next to a folder's XML file or **Import subtree file** adds all of its definitions, nested dependencies and port metadata to the current document. Add those definitions from the palette, configure their ports, and choose **Tree to run** before running. Libraries must use the same engine and be self-contained; includes/imports must be inlined. Conflicting IDs are rejected atomically. An optional **Library prefix** explicitly renames definitions and references; Python subtree namespaces may change. Repeat to combine several files.
+XML selects its type when its syntax identifies it: `BTCPP_format="4"` is BehaviorTree.CPP; `memory` or `policy`
+attributes and distinctive built-ins are py_trees. XML that both can read, for example a lone custom `Wait`, shows
+**Choose type** until you pick an icon. robo-boy never translates a tree from one type to another.
 
-**Save** retains disconnected drafts and node positions in browser storage. **Export** downloads executable native XML, so all definitions must have one connected root and valid control/decorator arity. JSON envelopes containing native documents also retain drafts when opened. Editing **XML source** replaces the visual draft; save first to retain unconnected nodes. Unknown custom node ports/arity remain owned by the host and are checked through **Check tree**. Subtree browsing remains available during execution.
+## Run a tree
 
-Runtime availability/version and failure reasons are visible. An unavailable
-backend never causes execution with the other backend. A lost ROS connection
-leaves remote ownership unchanged; the panel reports lost visibility and cannot
-claim cancellation succeeded. Reconnect/Discover retrieves host status; **Open
-host tree** in the menu adopts an existing remote document. Cancellation acknowledgement
-means native halt completed and ROS goal cancellation was requested; the ROS
-action server owns the physical stop and may acknowledge it asynchronously.
+1. Connect to the ROS host and [request control](../robot-control.md).
+2. Open a tree with **Open file**, **Open folder** or **Saved trees**, or start one with **New**.
+3. If a document contains several trees, choose the **Tree to run** in the menu. One tree needs no choice.
+4. Press **Run**. robo-boy loads the current XML on the host and starts it. **Check tree** in the menu validates on
+   the host without running.
+5. **Stop** halts the tree and requests cancellation of its ROS goals. **Reset** clears the results and rebuilds the
+   blackboard; **Run** does this by itself after a finished run.
 
-The menu's **Execution engines · ROS host** has separate switches for
-BehaviorTree.CPP and py_trees. Both are enabled initially. Disabling an engine
-halts its tree, requests cancellation of its ROS goals and closes its worker;
-the engine disappears from the toolbar selector and its palette entries are disabled. The open document is preserved. Re-enable it and **Run** to reset
-and rerun. The execution pill beside Run shows Ready, Running, Succeeded, Failed or a connection/engine issue; a hover explains the state. All formats share the floating **Parent** control beside the graph. The menu's **Tree to run** picker uses the same contained mobile selection UI as other editor fields. Browsing subtrees keeps that execution choice. Host-tree recovery is in the menu. These settings belong to the connected host and last until its
-executor restarts. **Discover engines** refreshes availability manually.
+The canvas shows idle, running, success and failure live for both native types. The graph stays collapsed, and
+subtree nodes show the state of their own instance. Double-click a subtree node to open that instance and its running
+leaves; **Parent** goes back one level. Loading, reset and rerun keep the current view. Zooming or panning turns
+**Follow** off. Click a node for its ports, native status and execution details. Nodes keep their last observed result
+when native controls reset them to idle within a tick. The chip beside **Run** shows the state; hover it for the reason.
 
-With session locking on (the default, see [Shared robot control](../robot-control.md)), **Check tree**, loading,
-**Run**, **Stop**, cancel, reset and the engine switches are robot commands: request control first. Without control
-you can still discover engines, read host status and watch trees that run on the robot independently.
+## Edit a native tree
+
+Drag nodes from the palette, or tap one to append it under the root. Connect the bottom handle of a parent to the top
+handle of a child, click a node to edit its ports, and use **Earlier** and **Later** to change child order. Braced
+values such as `{target}` read from the native blackboard. Undo and redo work from the toolbar or with
+Ctrl/Cmd+Z. Editing is locked while the tree runs: an edit takes effect at the next **Run**. Layout-only
+edits leave the executable XML unchanged. AI generation and pause are unavailable for native trees.
+
+**Add subtrees from a file** in the menu, or **+** beside an XML file in an open folder, adds all of that file's
+definitions, nested dependencies and port metadata to the palette. The file must be of the same type and self-contained,
+with includes inlined. If a name already exists, nothing is changed and robo-boy asks for a prefix. The prefix renames
+the added definitions and their references; Python subtree namespaces may change.
+
+**Save** keeps unconnected nodes and positions in browser storage. **Export** downloads executable native XML, so every
+definition needs one connected root and valid control and decorator arity. **XML source** opens the source in the
+canvas; editing it there replaces the visual draft, so save first to keep unconnected nodes. The host owns the
+ports and arity of custom nodes; **Check tree** verifies them.
+
+**Open folder** lists the JSON and XML trees of a folder or checked-out repository. GitHub browsing is not part of
+the panel.
+
+## Choose what this robot runs
+
+**Tree types on this robot** in the menu has one switch for each native type, with its version or the reason it cannot
+run. Turning a type off stops the tree robo-boy runs with it, requests cancellation of its ROS goals, closes its worker,
+and hides its icon and its robot trees. The open document stays. The switches belong to the connected host and last
+until its executor restarts. The refresh button looks for the types again. A missing type is never replaced by the other.
+
+A lost ROS connection leaves the remote tree unchanged. The panel reports that it can no longer see the tree and does
+not claim that it stopped. After you reconnect, **Open the tree on the robot** opens a tree that differs from the one
+you are editing. An acknowledged stop means that the native halt completed and ROS goal cancellation was requested. The
+ROS action server owns the physical stop and may acknowledge it later.
+
+With session locking on (the default, see [Shared robot control](../robot-control.md)), **Check tree**, **Run**,
+**Stop**, **Reset** and the type switches are robot commands: request control first. Without control you can still look
+for types, read the host status and watch trees that the robot runs independently.
+
+## Limits compared with Groot2
+
+[Groot2](https://www.behaviortree.dev/groot/) also separates monitoring from editing: its monitor reads the tree XML once
+and then polls node states, and a running tree's structure cannot be changed. robo-boy does the same for
+BehaviorTree.CPP, and for independent applications it reads the same `BT::Groot2Publisher` interface. It does not
+yet show live blackboard values of native trees, set breakpoints or replay Groot2 logs.
 
 ## Installation and ROS interfaces
 
@@ -150,7 +165,7 @@ blackboard namespaces); the source inspector retains exact original attributes.
 Trusted host operators can register additional node implementations:
 `ROBOBOY_BTCPP_PLUGINS` is a colon-separated list of shared-library paths;
 `ROBOBOY_PY_TREES_MODULES` is a colon-separated list of Python module names.
-The graph-based AI proposal editor remains available for Robo Boy JSON trees;
+The graph-based AI proposal editor remains available for robo-boy JSON trees;
 native XML offers visual port editing and source editing while preserving framework semantics.
 
 These execute trusted host code and cannot be selected by uploaded XML.
@@ -193,27 +208,6 @@ The regular frontend suite tests format preservation and remote state
 synchronization without a ROS installation. Real Genesis physics can use the
 same XML and optional Compose overlay; mock validation does not prove collision
 planning or GPU rendering behavior.
-
-### Validation recorded on 1 October 2026
-
-The integration image runs BehaviorTree.CPP **4.10.0**, py_trees **2.6.0** and
-py_trees_ros on ROS Jazzy. All **31 native/ROS tests** pass, including both richer
-example pairs, explicit subtree ports, JSON goal construction, recovery,
-reset/rerun and C-level stdout isolation. Both pairs execute and rerun through
-real ROS actions in the deterministic Genesis mock environment.
-
-All **260 frontend Behavior Tree tests** and **37 Chromium workflows** pass across JSON editor regressions, shared
-repository loading and ten native runtime/example workflows. Repository tests
-verify the shell stays mounted, source survives engine switching, saved engine
-metadata persists, and mobile inspectors/menu fit the viewport. Native tests
-verify independent engine switches, cancellation, reconnect, node details and
-four richer action trees. Native touch tests cover nested Parent navigation, responsive placement and main-tree selection within the mobile viewport. Authoring tests cover pointer-based dragging/connections, saved disconnected drafts, undo/redo, atomic library imports with explicit prefixes, native ports and child priority, validation/execution, reset/rerun, and XML export/reimport for both engines. Screenshots confirm shared toolbar/canvas styling.
-
-The frontend suite, type check, lint and production build pass. Genesis's
-**22 tests** pass. The connected live ROS executor was discovered before its
-idle service was updated, retaining domain 14, CycloneDDS and the Genesis
-interface overlay. Both engines acknowledge commands and validate all four
-new examples on that host without replacing its existing session.
 
 The simulation tests use Genesis's mock backend; actual GPU physics, collision
 planning and rendering have not been validated. CI runs the native/ROS suite

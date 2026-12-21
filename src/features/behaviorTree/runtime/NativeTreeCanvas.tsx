@@ -1,3 +1,4 @@
+import { FiX } from 'react-icons/fi';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactFlow, {
   Background,
@@ -76,8 +77,7 @@ function NativeNodeEditor({ node, controller }: { node: SourceNode; controller: 
   return (
     <>
       <p className="bt-menu-hint">
-        Use {'{key}'} to bind a port to the blackboard. Child priority follows connection order; Earlier/Later changes
-        it.
+        {'{key}'} reads a value from the blackboard.
       </p>
       {Object.entries(attributes).map(([name, entry]) => (
         <label className="bt-native-field" key={name}>
@@ -92,6 +92,8 @@ function NativeNodeEditor({ node, controller }: { node: SourceNode; controller: 
             }}
           />
           <button
+            type="button"
+            className="ui-close"
             aria-label={`Remove attribute ${name}`}
             onClick={() => {
               const next = { ...attributes };
@@ -100,7 +102,7 @@ function NativeNodeEditor({ node, controller }: { node: SourceNode; controller: 
               commit(next);
             }}
           >
-            ×
+            <FiX aria-hidden="true" />
           </button>
         </label>
       ))}
@@ -128,7 +130,7 @@ function NativeNodeEditor({ node, controller }: { node: SourceNode; controller: 
           value={value}
           onChange={event => setValue(event.target.value)}
         />
-        <button className="bt-menu-action-btn" type="submit">
+        <button className="ui-action" type="submit">
           Add port
         </button>
       </form>
@@ -293,7 +295,7 @@ function NativeCanvasContent({
           else if (payload.native && typeof payload.tag === 'string')
             controller.addNode(payload.tag, payload.attributes, position);
           else if (payload.item?.nativeDocument) controller.addSaved(payload.item, position);
-          else throw new Error('Choose a native node or a subtree for this engine.');
+          else throw new Error('Drop a node or a subtree of this tree type.');
         } catch (err) {
           controller.reportError((err as Error).message);
         }
@@ -382,7 +384,7 @@ function NativeCanvasContent({
       {edgeChild && controller.editable && (
         <div className="bt-native-edge-actions">
           <button
-            className="bt-menu-action-btn"
+            className="ui-action"
             onClick={() => {
               controller.disconnect(edgeChild);
               setEdgeChild(null);
@@ -400,20 +402,21 @@ function NativeCanvasContent({
           <div className="bt-native-inspector-header">
             <strong>{controller.sourceOpen ? 'XML source' : selected!.label}</strong>
             <button
+              className="ui-close"
               aria-label="Close inspector"
               onClick={() => {
                 controller.setSourceOpen(false);
                 setInspectedId(null);
               }}
             >
-              ×
+              <FiX aria-hidden="true" />
             </button>
           </div>
           <div className="bt-native-inspector-body">
             {controller.sourceOpen ? (
               <>
                 <p className="bt-menu-hint">
-                  {controller.observed ? "Runtime instance XML from the robot, available for read-only inspection." : "Editing XML replaces the visual draft. Save first to keep disconnected nodes and their layout."}
+                  {controller.observed ? "View only." : "Editing here drops unconnected nodes and the layout. Save first to keep them."}
                 </p>
                 <textarea
                   aria-label="Tree XML"
@@ -431,7 +434,7 @@ function NativeCanvasContent({
                 </p>
                 {(selected as SourceNode).subtreeId && (
                   <button
-                    className="bt-menu-action-btn"
+                    className="ui-action"
                     onClick={() => controller.openSubtree((selected as SourceNode).subtreeView!)}
                   >
                     Open subtree
@@ -453,21 +456,21 @@ function NativeCanvasContent({
                 {!Object.keys(attributes!).length && <p>No configured ports.</p>}
                 {controller.editable && selected!.editId && (
                   <div className="bt-native-edit-actions">
-                    <button className="bt-menu-action-btn" onClick={() => controller.reorder(selected!.editId!, -1)}>
+                    <button className="ui-action" onClick={() => controller.reorder(selected!.editId!, -1)}>
                       Earlier
                     </button>
-                    <button className="bt-menu-action-btn" onClick={() => controller.reorder(selected!.editId!, 1)}>
+                    <button className="ui-action" onClick={() => controller.reorder(selected!.editId!, 1)}>
                       Later
                     </button>
                     <button
-                      className="bt-menu-action-btn"
+                      className="ui-action"
                       disabled={!selected!.parentId}
                       onClick={() => controller.disconnect(selected!.editId!)}
                     >
                       Detach node
                     </button>
                     <button
-                      className="bt-menu-action-btn"
+                      className="ui-action"
                       onClick={() => {
                         controller.remove(selected!.editId!);
                         setInspectedId(null);
@@ -492,7 +495,7 @@ function NativeCanvasContent({
                     ))}
                   </details>
                 )}
-                {controller.sourceXml && <button className="bt-menu-action-btn" onClick={() => controller.setSourceOpen(true)}>
+                {controller.sourceXml && <button className="ui-action" onClick={() => controller.setSourceOpen(true)}>
                   {controller.observed ? "View XML source" : "Edit XML source"}
                 </button>}
               </>

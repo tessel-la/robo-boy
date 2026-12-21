@@ -26,15 +26,12 @@ interface BehaviorTreeToolbarProps {
   onImportLibrary?: (tree: BehaviorTree, prefix?: string) => void;
   runtimeSettings?: React.ReactNode;
   runtimeStatus?: React.ReactNode;
-  engineControl?: React.ReactNode;
+  typePicker?: React.ReactNode;
+  treeSettings?: (closeMenu: () => void) => React.ReactNode;
   nativeControls?: {
     ready: boolean;
     busy: boolean;
     canControl: boolean;
-    canReset: boolean;
-    onCancel: () => void;
-    onReset: () => void;
-    onSource?: () => void;
     observing?: boolean;
   };
   runDisabled?: boolean;
@@ -75,7 +72,8 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
   onImportLibrary,
   runtimeSettings,
   runtimeStatus,
-  engineControl,
+  typePicker,
+  treeSettings,
   nativeControls,
   runDisabled = false,
   onExecute,
@@ -107,12 +105,12 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
         onLoad={onLoad}
         onNew={onNew}
         onImportLibrary={onImportLibrary}
-        onEditSource={nativeControls?.onSource}
+        treeSettings={treeSettings}
         onExport={onExport}
         onRename={onRename}
         triggerAfter={
           <>
-            {engineControl}
+            {typePicker}
             <button
               className={`bt-float-icon-btn bt-palette-toggle${isPaletteCollapsed ? '' : ' active'}`}
               onClick={onTogglePalette}
@@ -259,25 +257,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
           </>
         }
       >
-        {runtimeSettings}
-        {nativeControls?.observing ? null : nativeControls ? (
-          <div className="bt-menu-section bt-menu-actions">
-            <button
-              className="bt-menu-action-btn"
-              disabled={nativeControls.busy || !isExecuting || !nativeControls.canControl}
-              onClick={nativeControls.onCancel}
-            >
-              Cancel
-            </button>
-            <button
-              className="bt-menu-action-btn"
-              disabled={nativeControls.busy || !nativeControls.canReset}
-              onClick={nativeControls.onReset}
-            >
-              Reset
-            </button>
-          </div>
-        ) : (
+        {!nativeControls && (
           <div className="bt-menu-section">
             <label className="bt-menu-label">Blackboard {isExecuting ? '(live)' : '(defaults)'}</label>
             <BlackboardEditor
@@ -288,6 +268,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
             />
           </div>
         )}
+        {runtimeSettings}
       </BehaviorTreeDocumentMenu>
       {/* ── Floating top-right: delete + run/stop ─────────────── */}
       <div className="bt-float-actions">

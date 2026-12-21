@@ -182,7 +182,7 @@ describe('common ROS runtime client', () => {
   });
   it('explains missing host executors when discovery receives no acknowledgement', async () => {
     const pending = client.discover();
-    const rejection = expect(pending).rejects.toThrow('Start or update the host executor');
+    const rejection = expect(pending).rejects.toThrow('Start or update it');
     await vi.advanceTimersByTimeAsync(15000);
     await rejection;
     expect(client.getState().connected).toBe(false);

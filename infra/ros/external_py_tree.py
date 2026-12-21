@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent py_trees_ros application; Robo Boy discovers its snapshot services."""
+"""Independent py_trees_ros application; robo-boy discovers its snapshot services."""
 import time
 import rclpy
 import py_trees

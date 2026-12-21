@@ -98,7 +98,7 @@ sessions with the same name, or grant control automatically.
 Native BehaviorTree.CPP and py_trees runs follow the same reservation rules as
 persistent JSON trees. Their commands and outstanding ROS goals reserve control
 before forwarding and until confirmed completion. A browser disconnect preserves
-the run; managing it permits **Stop** or **Cancel** while other commands stay
+the run; managing it permits **Stop** while other commands stay
 blocked. Explicit release and the robot-side switch stop the run and wait for its
 ROS goals. Native host loss or restart cannot silently release unfinished work.
 See [native runtime installation](behavior-trees/runtime.md#installation-and-ros-interfaces)

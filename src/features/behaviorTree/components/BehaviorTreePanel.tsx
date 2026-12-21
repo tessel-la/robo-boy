@@ -3,11 +3,12 @@ import { useRecordedTreeRuntime } from '../runtime/recordedTrees';
 import NativeTreeCanvas from '../runtime/NativeTreeCanvas';
 import NativeTreeSettings, { NativeTreeStatus } from '../runtime/NativeTreeSettings';
 import { useNativeTreeController } from '../runtime/useNativeTreeController';
-import { TreeRuntimeId, RuntimeObservation } from '../runtime/types';
+import { RuntimeObservation } from '../runtime/types';
 import RuntimeEngineSettings from '../runtime/RuntimeEngineSettings';
-import { blankXml, nativeTreeFromXml, newXmlTemplate, resolveTreeRuntime, treeFormats } from '../runtime/xml';
+import { TreeType, TreeTypeIcon, TreeTypePicker, treeTypeOf, treeTypes } from '../runtime/treeTypes';
+import { blankXml, nativeTreeFromXml, newXmlTemplate, resolveTreeRuntime } from '../runtime/xml';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { FiX } from 'react-icons/fi';
+import { FiArrowLeft, FiX } from 'react-icons/fi';
 import ReactFlow, {
   Background,
   Controls,
@@ -68,6 +69,7 @@ import { arrangeBehaviorTree } from '../layoutUtils';
 import { listBlackboardVariables } from '../blackboard';
 import {
   exportBehaviorTree,
+  listBehaviorTrees,
   saveBehaviorTree,
   syncBehaviorTreeReferences,
 } from '../storage/treeStorage';
@@ -544,6 +546,13 @@ const IterationLimitEditor: React.FC<IterationLimitEditorProps> = ({ node, onSav
   );
 };
 
+const blankTree = (type: TreeType | null): BehaviorTree => {
+  const name = 'Untitled behavior tree';
+  if (type !== 'json') return nativeTreeFromXml(type ? blankXml(type) : newXmlTemplate, type, name);
+  const now = Date.now();
+  return { id: uuidv4(), name, nodes: [], edges: [], createdAt: now, updatedAt: now };
+};
+
 const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   ros,
   isConnected,
@@ -561,7 +570,6 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   const [nodes, setNodes] = useState<BehaviorTreeNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [currentTree, setCurrentTree] = useState<BehaviorTree | null>(null);
-  const [selectedEngine, setSelectedEngine] = useState<'json' | TreeRuntimeId | null>('json');
   const [nativeArrange, setNativeArrange] = useState(0);
   const [isExecuting, setIsExecuting] = useState(false);
   const [watched, setWatched] = useState<RuntimeObservation | null>(null);
@@ -579,13 +587,11 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
       if (running) setWatched(running);
     }
   }, [watched, watchDismissed, nativeRuntime.state, currentTree, isExecuting, replay]);
-  const panelEngine = watched?.runtime || selectedEngine;
+  const treeType = watched?.runtime || (currentTree ? treeTypeOf(currentTree) : 'json');
   const panelTree = useMemo(() => watched ? { id: watched.id, name: watched.name, nodes: [], edges: [], createdAt: watched.updatedAt, updatedAt: watched.updatedAt } : currentTree, [watched, currentTree]);
-  useEffect(
-    () => setSelectedEngine(currentTree?.nativeDocument ? currentTree.nativeDocument.runtime : 'json'),
-    [currentTree?.id, currentTree?.nativeDocument?.runtime]
-  );
   const [rootTree, setRootTree] = useState<BehaviorTree | null>(null);
+  // The tree left behind in each type, so switching back returns to it.
+  const drafts = useRef(new Map<TreeType, BehaviorTree>());
   const [treePath, setTreePath] = useState<string[]>([]);
   const blackboardVariables = useMemo(() => listBlackboardVariables({
     nodes,
@@ -819,7 +825,8 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   }, []);
 
   const pushUndoSnapshot = useCallback(() => {
-    if (isRestoringHistory.current || !rootTreeRef.current) return;
+    // Native trees keep their own history.
+    if (isRestoringHistory.current || !rootTreeRef.current || rootTreeRef.current.nativeDocument) return;
     const snapshot = createHistorySnapshot();
     if (!snapshot) return;
 
@@ -1016,15 +1023,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   // Initialize with empty tree
   useEffect(() => {
     if (!rootTree) {
-      const newTree: BehaviorTree = {
-        id: uuidv4(),
-        name: 'Untitled behavior tree',
-        nodes: [],
-        edges: [],
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      };
-      loadRootTree(newTree);
+      loadRootTree(blankTree('json'));
     }
   }, [loadRootTree, rootTree]);
 
@@ -1719,28 +1718,47 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   }, [edges, nodes, showSaveNotice, syncRootTreeAndEditor]);
 
   const handleLoad = useCallback((tree: BehaviorTree) => {
-    pushUndoSnapshot();
+    const active = currentTreeRef.current;
+    const nextType = treeTypeOf(resolveTreeRuntime(tree));
+    const type = active && treeTypeOf(active);
+    if (active && type && type !== nextType) {
+      // Another type: set this tree aside, edits included, until its type is chosen again.
+      const edited = active.nativeDocument ? active : { ...active, nodes: nodes as BehaviorTreeNode[], edges };
+      const path = treePathRef.current;
+      drafts.current.set(
+        type,
+        path.length === 0 || !rootTreeRef.current
+          ? edited
+          : updateTreeAtPath(rootTreeRef.current, path, () => edited)
+      );
+    } else if (nextType === 'json') pushUndoSnapshot();
     loadRootTree(tree);
-  }, [loadRootTree, pushUndoSnapshot]);
+  }, [edges, loadRootTree, nodes, pushUndoSnapshot]);
+
+  const handleTypeChange = (type: TreeType) => {
+    setWatched(null);
+    setWatchDismissed(true);
+    // XML that both native types can read becomes the chosen one, in place.
+    if (currentTree?.nativeDocument?.runtime === null && type !== 'json') {
+      native.assignRuntime(type);
+      return;
+    }
+    if (currentTree && treeTypeOf(currentTree) === type) return;
+    const saved = listBehaviorTrees()
+      .map(item => resolveTreeRuntime(item.tree))
+      .filter(tree => treeTypeOf(tree) === type)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+    handleLoad(drafts.current.get(type) ?? saved[0] ?? blankTree(type));
+  };
 
   const handleNew = useCallback(() => {
-    pushUndoSnapshot();
-
-    const newTree: BehaviorTree = {
-      id: uuidv4(),
-      name: 'Untitled behavior tree',
-      nodes: [],
-      edges: [],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    loadRootTree(newTree);
+    handleLoad(blankTree(currentTreeRef.current ? treeTypeOf(currentTreeRef.current) : 'json'));
     showSaveNotice({
       type: 'success',
       title: 'New tree created',
       message: 'A blank behavior tree is ready.',
     });
-  }, [loadRootTree, pushUndoSnapshot, showSaveNotice]);
+  }, [handleLoad, showSaveNotice]);
 
   const handleExport = useCallback(() => {
     if (!currentTree) return;
@@ -2139,13 +2157,13 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   // reopened with a blank JSON document. One transport serves discovery and UI.
   useEffect(() => {
     const session = nativeRuntime.state.session;
-    if (watched || !session || session.state !== 'running' || currentTree?.nativeDocument || isExecuting || currentTree?.nodes.length) return;
+    if (watched || watchDismissed || !session || session.state !== 'running' || currentTree?.nativeDocument || isExecuting || currentTree?.nodes.length) return;
     try {
       loadRootTree(nativeTreeFromXml(session.xml, session.runtime, 'Host tree', session.mainTreeId));
     } catch (error) {
       showSaveNotice({ type: 'error', title: 'Host tree unavailable', message: String(error) });
     }
-  }, [nativeRuntime.state.session, currentTree?.nativeDocument, isExecuting, loadRootTree, showSaveNotice, watched]);
+  }, [nativeRuntime.state.session, currentTree?.nativeDocument, isExecuting, loadRootTree, showSaveNotice, watched, watchDismissed]);
 
   // Losing ROS ends whatever was running; another connection (maybe another robot) starts with nothing recorded.
   const executionRosRef = useRef(ros);
@@ -3219,7 +3237,6 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   const native = useNativeTreeController(
     currentTree?.nativeDocument ? currentTree : null,
     nativeRuntime,
-    panelEngine,
     loadRootTree,
     onExecutionChange,
     onExecutionControlsChange,
@@ -3242,40 +3259,9 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   const nativeDocument = !!watched || !!currentTree?.nativeDocument;
   const executing = nativeDocument ? native.running : isExecuting;
   const editingLocked = nativeDocument ? native.locked : isExecuting;
-  const newForEngine = () => {
-    if (selectedEngine === 'json') handleNew();
-    else {
-      const format = treeFormats.find(item => item.id === selectedEngine);
-      handleLoad(nativeTreeFromXml(format ? blankXml(format.id) : newXmlTemplate, format?.id));
-    }
-  };
-  const engineControl = (
-    <div
-      className="bt-engine-toggle"
-      role="group"
-      aria-label="Behavior Tree engine"
-    >
-      {[{ id: 'json' as const, label: 'Robo Boy' }, ...treeFormats]
-        .filter(format => nativeRuntime.state.runtimes.find(runtime => runtime.id === format.id)?.enabled !== false)
-        .map(format => (
-          <button
-            key={format.id}
-            type="button"
-            aria-label={format.label}
-            aria-pressed={panelEngine === format.id}
-            disabled={editingLocked}
-            title={format.label}
-            onClick={() => {
-              setSelectedEngine(format.id);
-              if (currentTree?.nativeDocument?.runtime === null && format.id !== 'json')
-                native.assignRuntime(format.id);
-            }}
-          >
-            {format.id === 'btcpp' ? 'BT.CPP' : format.label}
-          </button>
-        ))}
-    </div>
-  );
+  const typeEnabled = (type: TreeType | null) =>
+    nativeRuntime.state.runtimes.find(runtime => runtime.id === type)?.enabled !== false;
+  const robotTrees = nativeRuntime.state.observations?.filter(item => typeEnabled(item.runtime)) || [];
 
   return (
     <div className="behavior-tree-panel" data-testid="behavior-tree-panel">
@@ -3304,9 +3290,19 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
             : handleSave
         }
         onLoad={handleLoad}
-        onNew={newForEngine}
+        onNew={handleNew}
         onImportLibrary={!watched && nativeDocument ? native.importLibrary : undefined}
-        engineControl={engineControl}
+        typePicker={
+          <TreeTypePicker
+            types={treeTypes.filter(({ id }) => typeEnabled(id))}
+            value={treeType}
+            disabled={!watched && editingLocked}
+            onChange={handleTypeChange}
+          />
+        }
+        treeSettings={
+          nativeDocument ? closeMenu => <NativeTreeSettings controller={native} onClose={closeMenu} /> : undefined
+        }
         runtimeStatus={
           nativeDocument ? <NativeTreeStatus controller={native} state={nativeRuntime.state} /> : undefined
         }
@@ -3316,27 +3312,46 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
                 ready: !!native.ready && !native.preview.error,
                 busy: native.busy,
                 canControl: !watched && !!native.session && nativeRuntime.state.connected,
-                canReset: !watched && !!native.session && !!native.ready,
-                onCancel: native.session ? native.cancel : () => {},
-                onReset: native.reset,
-                onSource: native.sourceXml ? () => native.setSourceOpen(true) : undefined,
                 observing: !!watched,
               }
             : undefined
         }
-        runDisabled={replay || (!nativeDocument && selectedEngine !== 'json')}
+        runDisabled={replay}
         runtimeSettings={
           <>
-            {(watched || !!nativeRuntime.state.observations?.length) && <div className="bt-menu-section">
-              <span className="bt-menu-label">{replay ? 'Recorded trees' : 'Trees on robot'}</span>
-              {nativeRuntime.state.observations?.filter(item => nativeRuntime.state.runtimes.find(engine => engine.id === item.runtime)?.enabled !== false).map(item => (
-                <button key={item.id} className="bt-menu-action-btn" aria-pressed={watched?.id === item.id} disabled={isExecuting} title={item.source} onClick={() => setWatched(item)}>
-                  {item.name} · {item.runtime === 'btcpp' ? 'BT.CPP' : 'py_trees'} · {item.connected && nativeRuntime.state.connected ? item.state : 'Disconnected'}
-                </button>
-              ))}
-              {watched && <button className="bt-menu-action-btn" onClick={() => { setWatched(null); setWatchDismissed(true); }}>Back to editor</button>}
-            </div>}
-            {nativeDocument && <NativeTreeSettings controller={native} />}
+            {(watched || robotTrees.length > 0) && (
+              <div className="bt-menu-section">
+                <span className="bt-menu-label">{replay ? 'Recorded trees' : 'Trees on robot'}</span>
+                {robotTrees.map(item => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="bt-menu-row"
+                    aria-pressed={watched?.id === item.id}
+                    disabled={isExecuting}
+                    title={item.source}
+                    onClick={() => setWatched(item)}
+                  >
+                    <TreeTypeIcon type={item.runtime} />
+                    <span className="bt-menu-row-label">{item.name}</span>
+                    <small>{item.connected && nativeRuntime.state.connected ? item.state : 'disconnected'}</small>
+                  </button>
+                ))}
+                {watched && (
+                  <button
+                    type="button"
+                    className="bt-menu-row"
+                    onClick={() => {
+                      setWatched(null);
+                      setWatchDismissed(true);
+                    }}
+                  >
+                    <FiArrowLeft aria-hidden="true" />
+                    <span className="bt-menu-row-label">Back to editor</span>
+                  </button>
+                )}
+              </div>
+            )}
             <RuntimeEngineSettings runtime={nativeRuntime} />
           </>
         }
@@ -3422,24 +3437,20 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
           ros={ros}
           isConnected={isConnected}
           isCollapsed={isPaletteCollapsed}
-          isDisabled={!!watched || (!nativeDocument && editingLocked) || (nativeDocument && selectedEngine === 'json')}
+          isDisabled={!!watched || (!nativeDocument && editingLocked)}
           onToggleCollapse={() => setIsPaletteCollapsed(collapsed => !collapsed)}
           onAddNode={handleAddNode}
           nativeCatalog={
-            !watched && selectedEngine && selectedEngine !== 'json'
+            !watched && currentTree?.nativeDocument?.runtime
               ? {
-                  runtime: selectedEngine,
-                  locked:
-                    editingLocked || !nativeDocument || !native.compatible || native.descriptor?.enabled === false,
-                  descriptor: nativeRuntime.state.runtimes.find(item => item.id === selectedEngine),
-                  trees:
-                    currentTree?.nativeDocument?.runtime === selectedEngine
-                      ? native.preview.trees.map(tree => ({
-                          id: tree.getAttribute('ID')!,
-                          label: tree.getAttribute('ID')!,
-                          onOpen: () => native.selectTree(tree.getAttribute('ID')!),
-                        }))
-                      : [],
+                  runtime: currentTree.nativeDocument.runtime,
+                  locked: editingLocked || native.descriptor?.enabled === false,
+                  descriptor: native.descriptor,
+                  trees: native.preview.trees.map(tree => ({
+                    id: tree.getAttribute('ID')!,
+                    label: tree.getAttribute('ID')!,
+                    onOpen: () => native.selectTree(tree.getAttribute('ID')!),
+                  })),
                   onAdd: (tag, attributes) => native.addNode(tag, attributes),
                   onAddSaved: native.addSaved,
                 }

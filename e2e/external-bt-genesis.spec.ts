@@ -44,7 +44,7 @@ test.describe('independent robot executors through real ROS telemetry', () => {
     }, info) => {
       test.setTimeout(90000);
       page.setDefaultTimeout(15000);
-      start(runtime); // Starts before Robo Boy connects; never sends a managed load/start command.
+      start(runtime); // Starts before robo-boy connects; never sends a managed load/start command.
       try {
         await page.goto('/');
         await connect(page);
@@ -71,7 +71,7 @@ test.describe('independent robot executors through real ROS telemetry', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.screenshot({ path: info.outputPath(`${runtime}-watch-mobile.png`) });
         await page.getByTestId('bt-menu-button').click();
-        await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Check tree', exact: true })).toHaveCount(0);
         await page.getByRole('button', { name: 'Back to editor', exact: true }).click();
         await page.getByRole('button', { name: 'Close menu', exact: true }).click();
         await expect(page.locator('.bt-native-node')).toHaveCount(0);
@@ -93,7 +93,7 @@ test.describe('independent robot executors through real ROS telemetry', () => {
         await page.getByTestId('bt-menu-button').click();
         await page
           .getByRole('button')
-          .filter({ hasText: runtime === 'btcpp' ? 'ExternalCpp · BT.CPP' : 'ExternalPy · py_trees' })
+          .filter({ hasText: runtime === 'btcpp' ? 'ExternalCpp' : 'ExternalPy' })
           .click();
         await page.getByRole('button', { name: 'Close menu', exact: true }).click();
         await expect(page.locator('.bt-native-node')).toHaveCount(4);

@@ -106,7 +106,7 @@ describe.each(treeFormats)('$id native authoring', format => {
     expect(twice.editor!.nodes.map(node => node.treeId)).toContain('second_Task');
     const other = treeFormats.find(item => item.id !== format.id)!;
     expect(() => importSubtreeLibrary(document, original, { runtime: other.id, xml: other.template })).toThrow(
-      'same engine'
+      'another tree type'
     );
   });
   it('saves/reloads disconnected drafts and rejects malformed editor data at the file boundary', () => {
