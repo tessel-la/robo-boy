@@ -29,6 +29,8 @@ type MockRosResources = {
   /** Existing feature tests start as an established controller. Ownership UX tests opt into observer. */
   controlMode?: 'owner' | 'observer' | 'shared';
   idleSeconds?: number;
+  /** Starts with a command that never finished, which `clear_work` removes. */
+  stuckWork?: boolean;
   /** Answers per action name, one per goal in turn; the last one repeats. */
   actionGoals?: Record<string, ScriptedActionGoal[]>;
   /** Answers per service name, one per call in turn; the last one repeats. */
@@ -59,6 +61,7 @@ export async function installRosMock(page: Page, resources: MockRosResources = {
     backend: resources.backend === undefined ? defaultResources.backend : resources.backend,
     controlMode: resources.controlMode ?? 'owner',
     idleSeconds: resources.idleSeconds ?? 120,
+    stuckWork: resources.stuckWork ?? false,
     topics: resources.topics ?? defaultResources.topics,
     services: resources.services ?? defaultResources.services,
     actionServers: resources.actionServers ?? defaultResources.actionServers,
@@ -104,6 +107,7 @@ export async function installRosMock(page: Page, resources: MockRosResources = {
       private listeners = new Map<string, Set<Listener>>();
       private subscriptions = new Map<string, string>();
       private controlOwner = initResources.controlMode === 'owner';
+      private stuckWork = initResources.stuckWork;
       private controlLabel = 'Test operator';
       private controlTimer?: ReturnType<typeof setInterval>;
       private controlStatus(error = '') {
@@ -111,7 +115,9 @@ export async function installRosMock(page: Page, resources: MockRosResources = {
           version: 1, backend: initResources.backend, enabled: initResources.controlMode !== 'shared', idleMs: initResources.idleSeconds * 1000,
           selfId: 'test-session', owner: this.controlOwner ? 'test-session' : null,
           ownerLabel: this.controlLabel, token: this.controlOwner ? 'test-lease' : null,
-          state: this.controlOwner ? 'owned' : 'available', ready: true, pending: 0,
+          state: this.controlOwner ? 'owned' : this.stuckWork ? 'draining' : 'available',
+          work: this.stuckWork ? [{ kind: 'service', name: '/arm/calibrate', session: 'Bob', seconds: 75, late: true, clearable: true }] : [],
+          clearId: this.stuckWork ? 'test-clear' : null, ready: true, pending: 0,
           leaseMs: 10000, reason: '', error, adoptable: false, managing: false,
           clients: [{ id: 'test-session', label: this.controlLabel }],
         }) } }) }), 0);
@@ -145,6 +151,7 @@ export async function installRosMock(page: Page, resources: MockRosResources = {
         if (message.op === 'roboboy_control') {
           if (message.action === 'acquire') this.controlOwner = true;
           if (message.action === 'release') this.controlOwner = false;
+          if (message.action === 'clear_work' && message.clearId === 'test-clear') this.stuckWork = false;
           if (message.action === 'identify') this.controlLabel = message.label;
           this.controlStatus();
           return;

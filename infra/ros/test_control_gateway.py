@@ -1,4 +1,5 @@
 """Policy and real multi-WebSocket tests; no ROS installation required."""
+import base64
 import asyncio
 import json
 import contextlib
@@ -325,7 +326,7 @@ class AuthorityTests(unittest.TestCase):
         self.command(self.a, 'subscribe', topic='/image')
         self.assertTrue(self.authority.fault)
         self.assertIsNone(self.authority.token)
-        self.assertIn((self.a, 'goal'), self.authority.pending)
+        self.assertEqual([item['name'] for item in self.authority.work()], ['/move'])
         self.control(self.b, 'acquire')
         self.assertNotEqual(self.authority.owner, self.b)
 
@@ -335,7 +336,7 @@ class AuthorityTests(unittest.TestCase):
         for command in (
             dict(op='publish', topic='/cmd_vel', msg={}),
             dict(op='call_service', service='/reset', id='reset'),
-            dict(op='send_action_goal', action='/move', id='goal'),
+            dict(op='send_action_goal', action='/move', action_type='example/action/Move', id='goal'),
         ):
             with self.subTest(op=command['op']), tempfile.TemporaryDirectory() as directory:
                 self.setUp()
@@ -571,15 +572,295 @@ class AuthorityTests(unittest.TestCase):
         self.authority.tick()
         self.assertTrue(self.authority.draining)
 
-    def test_not_started_attestation_cannot_clear_services_or_arrive_from_a_client(self):
+    def test_not_started_attestation_must_match_and_cannot_arrive_from_a_client(self):
         self.control(self.a, 'acquire')
         self.command(self.a, 'call_service', id='service', service='/reset')
-        self.authority.upstream(self.a, dict(op='service_response', id='service', result=False,
-                                             roboboyWorkOutcome='not_started'))
         self.goal(self.a)
+        outcome = dict(op='service_response', id='service', service='/reset', result=False, roboboyWorkOutcome='not_started')
+        for extra in (dict(service='/other'), dict(result=None), dict(roboboyWorkOutcome='unknown'), dict(id='goal')):
+            self.authority.upstream(self.a, {**outcome, **extra})
+        self.authority.receive(self.a, outcome)
         self.authority.receive(self.a, dict(op='action_result', id='goal', action='/move', status=0,
                                             result=False, roboboyWorkOutcome='not_started'))
         self.assertEqual(len(self.authority.pending), 2)
+        self.authority.upstream(self.a, outcome)
+        self.assertEqual(list(self.authority.pending), [(self.a, 'goal')])
+
+    def test_goal_without_a_type_is_refused_because_rosbridge_would_never_answer(self):
+        self.control(self.a, 'acquire')
+        self.command(self.a, 'send_action_goal', id='goal', action='/move', args={})
+        self.assertEqual(self.sent[self.a][-1]['roboboyWorkOutcome'], 'not_started')
+        self.assertFalse(self.forwarded[self.a])
+        self.assertFalse(self.authority.pending)
+
+    def test_slow_service_times_out_for_the_session_but_releases_on_the_real_reply(self):
+        self.control(self.a, 'acquire')
+        self.command(self.a, 'call_service', id='slow', service='/calibrate')
+        self.command(self.a, 'call_service', id='patient', service='/map', timeout=0)
+        self.assertEqual([m['timeout'] for m in self.forwarded[self.a]], [3600, 3600])
+        self.now = 4.9
+        self.authority.tick()
+        self.assertFalse([m for m in self.sent[self.a] if m['op'] == 'service_response'])
+        for self.now in (5, 6):
+            self.authority.tick()
+        self.assertEqual([(m['id'], m['result']) for m in self.sent[self.a] if m['op'] == 'service_response'], [('slow', False)])
+        self.assertEqual([w['late'] for w in self.authority.snapshot(self.a)['work']], [True, False])
+        self.assertTrue(self.authority.upstream(self.a, dict(op='service_response', id='patient', result=True)))
+        self.control(self.a, 'release')
+        self.assertTrue(self.authority.draining)
+        # The session already got its answer, so the late one only ends the reservation.
+        self.assertFalse(self.authority.upstream(self.a, dict(op='service_response', id='slow', result=True)))
+        self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+
+    def test_any_barrier_answer_completes_a_topic_handover(self):
+        self.control(self.a, 'acquire')
+        self.command(self.a, topic='/cmd_vel', msg={})
+        self.control(self.a, 'release')
+        barrier = next(iter(self.authority.pending))[1]
+        self.assertEqual(self.authority.snapshot(self.b)['work'][0]['kind'], 'check')
+        self.authority.upstream(self.a, dict(op='service_response', id=barrier, result=False, values='Timeout exceeded'))
+        self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+
+    def clear(self, client, clear_id=None):
+        self.control(client, 'clear_work', clearId=clear_id or self.authority.snapshot(client)['clearId'])
+
+    def test_stuck_work_is_listed_and_cleared_only_as_confirmed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / 'unconfirmed'
+            self.reset(marker=marker)
+            self.control(self.a, 'identify', label='Alice')
+            self.control(self.a, 'acquire')
+            self.goal(self.a)
+            self.now = 60
+            self.runner()
+            self.authority.expires = 70
+            # Working normally: listed for everyone, never clearable, not even by its owner.
+            for client in (self.a, self.b):
+                self.assertIsNone(self.authority.snapshot(client)['clearId'])
+                self.clear(client, 'guess')
+            self.assertEqual(self.authority.snapshot(self.b)['work'],
+                             [dict(kind='action', name='/move', session='Alice', seconds=60, late=False, clearable=True)])
+            self.authority.disconnect(self.a)
+            self.now = 69.9
+            self.assertIsNone(self.authority.snapshot(self.b)['clearId'])  # Cancellation gets its time first.
+            self.now = 70
+            self.runner()
+            self.clear(self.b, 'stale')
+            self.assertIn('changed', self.authority.clients[self.b]['error'])
+            self.assertTrue(self.authority.pending)
+            confirmed = self.authority.snapshot(self.b)['clearId']
+            self.clear(self.b)
+            self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+            self.assertFalse(marker.exists())
+            self.assertIsNone(self.authority.owner)  # Clearing never grants control by itself.
+            self.assertIn(self.a, self.closed)
+            self.control(self.b, 'acquire')
+            self.goal(self.b)
+            self.clear(self.b, confirmed)
+            self.assertTrue(self.authority.pending)
+
+    def accepted_goal(self, client):
+        self.goal(client)
+        self.assertFalse(self.authority.upstream(client, dict(op='action_accepted', id='goal', action='/move', goalId='ab' * 16)))
+
+    def answer(self, code, lost_id=None):
+        lost_id = lost_id or next(iter(self.authority.lost))
+        self.authority.goal_answer(dict(op='service_response', id='control-goal-' + lost_id, result=True, values=dict(return_code=code)))
+
+    def goal_status(self, status, uuid=base64.b64encode(b'\xab' * 16).decode(), topic='/move/_action/status'):
+        self.authority.goal_answer(dict(op='publish', topic=topic, msg=dict(status_list=[
+            dict(status=status, goal_info=dict(goal_id=dict(uuid=uuid)))])))
+
+    def test_accepted_goal_is_rechecked_by_id_after_a_restart_or_lost_connection(self):
+        for cause in ('restart', 'lost'):
+            for proof in ('unknown', 'status'):
+                with self.subTest(cause=cause, proof=proof), tempfile.TemporaryDirectory() as directory:
+                    marker, asked = Path(directory) / 'unconfirmed', []
+                    self.now = 0
+                    self.reset(marker=marker)
+                    self.control(self.a, 'acquire')
+                    self.accepted_goal(self.a)
+                    if cause == 'restart':
+                        self.reset(marker=marker)
+                    else:
+                        self.authority.upstream_lost(self.a)
+                    self.authority.runner_send = asked.append
+                    self.assertEqual(self.authority.snapshot(self.b)['state'], 'blocked')
+                    self.assertEqual([(w['name'], w['checking'], w['clearable']) for w in self.authority.snapshot(self.b)['work']], [('/move', True, False)])
+                    self.assertIsNone(self.authority.snapshot(self.b)['clearId'])
+                    self.authority.tick()
+                    self.authority.tick()  # At most one question every two seconds.
+                    self.assertEqual([m['service'] for m in asked], ['/move/_action/cancel_goal'])
+                    self.assertEqual(asked[0]['args']['goal_info']['goal_id']['uuid'], [0xab] * 16)
+                    # "Already terminated" is also what a server says about a goal that is still cancelling.
+                    for code in (0, 1, 3, 3):
+                        self.answer(code)
+                    self.assertEqual([m['op'] for m in asked[1:]], ['subscribe'])
+                    self.goal_status(3)
+                    self.goal_status(5, uuid=[1] * 16)
+                    self.goal_status(5, topic='/other/_action/status')
+                    self.assertTrue(self.authority.fault)
+                    self.answer(2) if proof == 'unknown' else self.goal_status(5)
+                    self.assertEqual(asked[-1]['op'], 'unsubscribe')
+                    self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+                    self.assertFalse(marker.exists())
+
+    def test_checking_ignores_malformed_and_stale_answers(self):
+        self.control(self.a, 'acquire')
+        self.accepted_goal(self.a)
+        self.authority.upstream_lost(self.a)
+        self.authority.runner_send = lambda _message: None
+        lost_id = next(iter(self.authority.lost))
+        self.authority.goal_answer(dict(op='service_response', id='control-goal-' + lost_id, result=False, values='Service does not exist'))
+        self.answer(2, 'other')
+        self.assertTrue(self.authority.fault)
+        self.now = 10  # A server that never comes back needs a person.
+        self.runner()
+        self.clear(self.b)
+        self.assertFalse(self.authority.fault)
+        self.answer(2, lost_id)
+
+    def test_restart_lists_each_item_and_only_checked_goals_leave_by_themselves(self):
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / 'unconfirmed'
+            self.reset(marker=marker)
+            self.control(self.a, 'identify', label='Alice')
+            self.control(self.a, 'acquire')
+            self.accepted_goal(self.a)
+            self.goal(self.a, 'unanswered')  # Submitted, but no server confirmed it: nothing to ask about.
+            self.command(self.a, 'call_service', id='service', service='/reset')
+            self.runner('running', 'tree', 1)
+            self.reset(marker=marker)
+            work = self.authority.snapshot(self.b)['work']
+            self.assertEqual([(w['kind'], w['name'], w['session'], w['checking']) for w in work],
+                             [('action', '/move', 'Alice', True), ('action', '/move', 'Alice', False),
+                              ('service', '/reset', 'Alice', False), ('tree', '', '', False)])
+            self.clear(self.b)
+            self.assertEqual([w['checking'] for w in self.authority.snapshot(self.b)['work']], [True])
+            self.assertEqual(self.authority.snapshot(self.b)['state'], 'blocked')
+            # A second restart still knows what is left.
+            self.reset(marker=marker)
+            self.assertEqual([w['checking'] for w in self.authority.snapshot(self.b)['work']], [True])
+            self.answer(2)
+            self.assertFalse(marker.exists())
+
+    def test_lost_connection_ends_a_topic_barrier_but_not_other_work(self):
+        for work in (False, True):
+            for cause in ('lost', 'write fails', 'restart'):
+                with self.subTest(work=work, cause=cause), tempfile.TemporaryDirectory() as directory:
+                    marker = Path(directory) / 'unconfirmed'
+                    self.reset(marker=marker)
+                    self.control(self.a, 'acquire')
+                    self.command(self.a, topic='/cmd_vel', msg={})
+                    if work:
+                        self.command(self.a, 'call_service', id='service', service='/reset')
+                    if cause == 'write fails':
+                        def fail(_message):
+                            raise RuntimeError('ROS bridge unavailable')
+                        self.authority.clients[self.a]['forward'] = fail
+                    self.control(self.a, 'release')
+                    if cause == 'lost':
+                        self.authority.upstream_lost(self.a)
+                    elif cause == 'restart':
+                        self.assertTrue(marker.exists())
+                        self.reset(marker=marker)
+                    self.assertEqual([w['name'] for w in self.authority.snapshot(self.b)['work']], ['/reset'] if work else [])
+                    self.assertEqual(bool(self.authority.fault), work)
+                    self.assertEqual(marker.exists(), work)
+                    self.control(self.b, 'acquire')
+                    self.assertEqual(self.authority.owner == self.b, not work)
+
+    def test_unreadable_journal_blocks_until_a_person_clears_it(self):
+        for content in ('Unconfirmed robot work\n', '', '{"version":1,"work":[]}', '{"work":[{"kind":"action"}]}', '[1]',
+                        '{"work":[{"kind":"action","name":"/move","session":"","started":1,"goal":"xyz"}]}'):
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as directory:
+                marker = Path(directory) / 'unconfirmed'
+                marker.write_text(content)
+                self.reset(marker=marker)
+                self.assertEqual([w['kind'] for w in self.authority.snapshot(self.b)['work']], ['unknown'])
+                self.clear(self.b)
+                self.assertFalse(marker.exists())
+
+    def test_live_goal_ends_when_its_server_restarted(self):
+        self.control(self.a, 'acquire')
+        self.accepted_goal(self.a)
+        outcome = dict(op='action_result', id='goal', action='/move', status=0, result=False, roboboyWorkOutcome='goal_unknown')
+        self.authority.receive(self.a, outcome)  # A session cannot claim it.
+        self.authority.upstream(self.a, {**outcome, 'action': '/other'})
+        self.assertTrue(self.authority.pending)
+        self.authority.upstream(self.a, outcome)
+        self.assertFalse(self.authority.pending)
+
+    def test_every_fault_can_be_cleared_without_restarting_the_stack(self):
+        def restart(directory):
+            marker = Path(directory) / 'unconfirmed'
+            marker.write_text('Unconfirmed robot work')
+            self.reset(marker=marker)
+        def lost_ros(_directory):
+            self.goal(self.a)
+            self.authority.upstream_lost(self.a)
+        def failed_write(_directory):
+            def fail(_message):
+                raise RuntimeError('Write failed')
+            self.authority.clients[self.a]['forward'] = fail
+            self.command(self.a, topic='/cmd_vel', msg={})
+        def runner_restart(_directory):
+            self.runner('running', 'tree', 1)
+            self.authority.runner_status(dict(protocolVersion=1, state='idle', sessionId=None, activeWork=0, runnerId='new'))
+        for locking in (True, False):
+            for cause in (restart, lost_ros, failed_write, runner_restart):
+                with self.subTest(cause=cause.__name__, locking=locking), tempfile.TemporaryDirectory() as directory:
+                    self.now = 0
+                    self.reset(marker=Path(directory) / 'unconfirmed', locking_enabled=locking)
+                    self.control(self.a, 'acquire')
+                    cause(directory)
+                    self.assertEqual(self.authority.snapshot(self.b)['state'], 'blocked')
+                    self.assertTrue(self.authority.snapshot(self.b)['work'])
+                    self.clear(self.b)
+                    self.assertFalse(self.authority.fault)
+                    self.assertFalse(self.authority.marker.exists())
+                    self.assertNotEqual(self.authority.snapshot(self.b)['state'], 'blocked')
+
+    def test_clearing_never_drops_a_persistent_tree_that_was_not_stopped(self):
+        commands = []
+        self.authority.runner_send = lambda message: commands.append(json.loads(message['msg']['data'])['command'])
+        self.control(self.a, 'acquire')
+        self.command(self.a, 'call_service', id='stuck', service='/reset')
+        self.runner('running', 'tree', 1)
+        self.authority.disconnect(self.a)
+        self.now = 10
+        self.runner('running', 'tree', 1)
+        self.assertEqual([(w['kind'], w['clearable']) for w in self.authority.snapshot(self.b)['work']], [('service', True), ('tree', False)])
+        self.clear(self.b)
+        self.assertEqual(commands, [])
+        self.assertTrue(self.authority.adoptable())
+        self.assertIsNone(self.authority.snapshot(self.b)['clearId'])
+        # Once someone takes it over and stops it, a tree that cannot confirm is clearable too.
+        self.control(self.b, 'adopt')
+        self.control(self.b, 'release')
+        self.now = 20
+        self.runner('idle', 'tree', 1)
+        self.clear(self.b)
+        self.assertEqual(commands[-1], 'abandon')
+        self.assertTrue(self.authority.draining)  # Until the runner itself reports nothing left.
+        self.runner('idle', 'tree', 0)
+        self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+
+    def test_unacknowledged_tree_start_can_be_cleared(self):
+        self.control(self.a, 'acquire')
+        self.command(self.a, topic=BT_COMMAND, msg=dict(data=json.dumps(dict(protocolVersion=1, command='start', sessionId='tree', tree=dict(name='Dock', nodes=[])))))
+        self.authority.disconnect(self.a)
+        self.authority.upstream(self.a, dict(op='service_response', id=next(iter(self.authority.pending))[1], result=True))
+        self.now = 10
+        self.runner()
+        self.assertEqual(self.authority.snapshot(self.b)['work'][0]['name'], 'Dock')
+        self.clear(self.b)
+        self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+
+    def test_sessions_cannot_tell_the_runner_to_abandon_work(self):
+        self.control(self.a, 'acquire')
+        self.command(self.a, topic=BT_COMMAND, msg=dict(data=json.dumps(dict(protocolVersion=1, command='abandon'))))
+        self.assertFalse(self.forwarded[self.a])
 
     def test_action_expiry_retries_cancel_and_keeps_upstream_open(self):
         self.control(self.a, 'acquire')
@@ -724,7 +1005,7 @@ class AuthorityTests(unittest.TestCase):
 
     def test_mutating_responses_not_compressed_and_no_observer_cancel(self):
         self.control(self.a, 'acquire')
-        self.command(self.a, 'send_action_goal', id='goal', action='/move', compression='png', fragment_size=100)
+        self.command(self.a, 'send_action_goal', id='goal', action='/move', action_type='example/action/Move', compression='png', fragment_size=100)
         self.assertEqual(self.forwarded[self.a][0]['compression'], 'none')
         self.assertNotIn('fragment_size', self.forwarded[self.a][0])
         self.command(self.b, 'cancel_action_goal', id='goal', action='/move')
@@ -745,6 +1026,7 @@ class AuthorityTests(unittest.TestCase):
             self.authority.upstream_lost(self.a)
             self.assertTrue(self.authority.fault)
             self.assertTrue(marker.exists())
+            self.assertEqual(list(Path(directory).iterdir()), [marker])
 
 
 

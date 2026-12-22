@@ -81,6 +81,18 @@ async def smoke():
         response.success = True
         return response
     node.create_service(Trigger, '/control_smoke/reset', service, callback_group=group)
+    hanging = threading.Event()
+
+    def slow(_request, response):
+        time.sleep(6)  # Longer than the reply the gateway gives the session.
+        response.success = True
+        return response
+    node.create_service(Trigger, '/control_smoke/slow', slow, callback_group=group)
+
+    def hang(_request, response):
+        hanging.wait()
+        return response
+    node.create_service(Trigger, '/control_smoke/hang', hang, callback_group=group)
 
     def execute(handle):
         deadline = time.monotonic() + 2
@@ -222,6 +234,15 @@ async def smoke():
                 await until(lambda: not authority.pending)
                 assert not authority.marker.exists(), 'A goal that never started retained its recovery journal'
             print('Action failures passed: missing type, invalid arguments, missing server, and rejected goal release their reservations.')
+            for service_name, args in (('/control_smoke/typo', {}), ('/control_smoke/reset', {'not_a_field': True})):
+                response = await parameter_call(owner, service_name, 'std_srvs/srv/Trigger', args, lease['token'])
+                assert not response['result'] and response['roboboyWorkOutcome'] == 'not_started', response
+                await until(lambda: not authority.pending)
+            response = await parameter_call(owner, '/control_smoke/slow', 'std_srvs/srv/Trigger', {}, lease['token'])
+            assert not response['result'] and authority.pending, response
+            await until(lambda: not authority.pending)
+            assert service_queues[owner].empty(), 'A late reply reached the session after its timeout'
+            print('Services passed: calls that never started and slow services release their reservations.')
             await send(observer, op='publish', topic='/control_smoke/command', msg={'data': 99}, controlToken=lease['token'])
             await status(observer, lambda value: bool(value['error']))
             assert commands == [], commands
@@ -281,6 +302,36 @@ async def smoke():
                 assert not authority.external_status()['ready'], 'Dead policy retained control'
                 assert not authority.fault, authority.fault
                 print('External ROS policy smoke passed: default-off switch, normal acquisition, persistent adoption, action cancellation and heartbeat loss.')
+            if not external:
+                await send(c, op='call_service', id='smoke-hang', service='/control_smoke/hang',
+                           type='std_srvs/srv/Trigger', args={}, controlToken=authority.token)
+                await until(lambda: bool(authority.pending))
+                c.close()
+                d, did = await connect()
+                stuck = await status(d, lambda value: bool(value['clearId']))
+                assert [item['name'] for item in stuck['work']] == ['/control_smoke/hang'] and authority.marker.exists(), stuck
+                await send(d, op='roboboy_control', action='clear_work', clearId=stuck['clearId'])
+                await status(d, lambda value: value['state'] == 'available')
+                assert not authority.marker.exists() and authority.owner is None
+                await send(d, op='roboboy_control', action='acquire')
+                await until(lambda: authority.owner == did)
+                await send(d, op='advertise', topic=BT_COMMAND, type='std_msgs/msg/String')
+                await send(d, op='publish', topic=BT_COMMAND, controlToken=authority.token,
+                           msg=dict(data=json.dumps(dict(protocolVersion=1, command='start', sessionId='smoke-no-root',
+                                                         tree=dict(id='smoke', name='No root', nodes=[], edges=[])))))
+                await until(lambda: 'smoke-no-root' in authority.runner_sessions)
+                await until(lambda: not authority.runner_waiting and not authority.runner_busy)
+                print('Tree failure passed: a tree that cannot run releases its reservation.')
+                before = len(cancelled)
+                await send(d, op='send_action_goal', id='smoke-lost', action='/control_smoke/move',
+                           action_type='control_msgs/action/FollowJointTrajectory', args={}, controlToken=authority.token)
+                await until(lambda: any(held['goal'] for held in authority.held.values()))
+                authority.upstream_lost(did)
+                assert authority.fault and any(item['goal'] for item in json.loads(authority.marker.read_text())['work'])
+                await until(lambda: not authority.fault)
+                assert len(cancelled) > before and not authority.marker.exists(), 'Lost goal was released before it ended'
+                print('Goal check passed: an action that lost its connection is cancelled and confirmed by its goal ID.')
+                print('Recovery passed: a service that never answers is listed, cleared by a person, and control is available again.')
             print('Real ROS smoke passed: competing clients, observer rejection, topic barrier, action cancellation, service completion, persistent adoption and stop.')
         except Exception:
             log.flush()
@@ -311,6 +362,7 @@ async def smoke():
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
+            hanging.set()
             executor.shutdown()
             action_server.destroy()
             rejecting_server.destroy()
