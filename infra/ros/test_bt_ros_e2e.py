@@ -1,4 +1,4 @@
-"""Run inside Dockerfile.genesis-bt-test: real ROS host, real native trees, Genesis mock actions."""
+"""Run inside Dockerfile.bt-test: real ROS host, real native trees, real actions of a fake arm."""
 import base64
 import json
 import os
@@ -17,8 +17,8 @@ except ImportError:
     rclpy = None
 
 
-@unittest.skipUnless(rclpy is not None and os.environ.get('GENESIS_BT_E2E') == '1',
-                     'Run in the isolated Genesis integration image')
+@unittest.skipUnless(rclpy is not None and os.environ.get('BT_ROS_E2E') == '1',
+                     'Run in the isolated behavior tree test image')
 class RosRuntimeHarness(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -71,9 +71,9 @@ class RosRuntimeHarness(unittest.TestCase):
 
 
 
-class GenesisRuntimeE2E(RosRuntimeHarness):
+class NativeRuntimeE2E(RosRuntimeHarness):
     def source(self, runtime, goal=None):
-        source = Path('/fixtures/behavior_trees/genesis_' + ('btcpp' if runtime == 'btcpp' else 'py_trees') + '.xml').read_text()
+        source = Path(f'/fixtures/behavior_trees/move_{runtime}.xml').read_text()
         if goal is not None:
             import re
             source = re.sub(r'goal_b64="[^"]*"', 'goal_b64="' + base64.b64encode(json.dumps(goal).encode()).decode() + '"', source)
@@ -111,7 +111,7 @@ class GenesisRuntimeE2E(RosRuntimeHarness):
     def test_03_cancel_motion_and_rerun(self):
         for runtime in ('btcpp', 'py_trees'):
             with self.subTest(runtime=runtime):
-                loaded = self.load(runtime, self.source(runtime, {'x': .01, 'duration': 3., 'timeout': 8.}))
+                loaded = self.load(runtime, self.source(runtime, {'x': .01, 'duration': 3.}))
                 self.command('start', sessionId=loaded['id'])
                 self.next_event(lambda e: e.get('log', {}).get('type') == 'feedback')
                 cancelled = self.command('cancel', sessionId=loaded['id'])['session']
@@ -126,12 +126,12 @@ class GenesisRuntimeE2E(RosRuntimeHarness):
     def test_04_ros_failure_and_unavailable_action(self):
         for runtime in ('btcpp', 'py_trees'):
             with self.subTest(runtime=runtime):
-                source = self.source(runtime).replace('genesis_manipulator_interfaces/action/MoveEndEffector', 'missing_package/action/Missing')
+                source = self.source(runtime).replace('robo_boy_test_interfaces/action/ArmTask', 'missing_package/action/Missing')
                 loaded = self.load(runtime, source)
                 self.command('start', sessionId=loaded['id'])
                 final = self.next_event(lambda e: e.get('session', {}).get('state') in ('completed', 'error'))['session']
                 self.assertEqual(final['result'], 'failure')
-                source = self.source(runtime, {'x': .01, 'duration': .2, 'timeout': 2.}).replace('/arm_1/move_end_effector', '/missing_action').replace('timeout="8"', 'timeout="0.2"')
+                source = self.source(runtime, {'x': .01, 'duration': .2}).replace('/arm_1/move_end_effector', '/missing_action').replace('timeout="8"', 'timeout="0.2"')
                 loaded = self.load(runtime, source)
                 self.command('start', sessionId=loaded['id'])
                 final = self.next_event(lambda e: e.get('session', {}).get('state') in ('completed', 'error'))['session']
@@ -141,7 +141,7 @@ class GenesisRuntimeE2E(RosRuntimeHarness):
         for runtime in ('btcpp', 'py_trees'):
             for variant in ('transfer', 'recovery'):
                 with self.subTest(runtime=runtime, variant=variant):
-                    source = Path(f'/fixtures/behavior_trees/genesis_{variant}_{runtime}.xml').read_text()
+                    source = Path(f'/fixtures/behavior_trees/{variant}_{runtime}.xml').read_text()
                     self.command('validate', runtime=runtime, xml=source, mainTreeId='Main')
                     loaded = self.load(runtime, source, 'Main')
                     for run in range(2):
@@ -154,15 +154,15 @@ class GenesisRuntimeE2E(RosRuntimeHarness):
                         self.assertEqual(len(results), 6 if variant == 'recovery' else 5)
                         if variant == 'recovery': self.assertFalse(results[0]['success'])
                         self.assertTrue(all(r['success'] for r in results[-5:]))
-                        self.assertTrue(any(r['result'].get('name') == 'blue_cube' for r in results))
-                        self.assertTrue(any(r['result'].get('object_id') == 'blue_cube' for r in results))
+                        # The detected name reached every later step through the blackboard.
+                        self.assertTrue(all(r['result']['object_id'] == 'blue_cube' for r in results[-5:]))
                         self.assertTrue(any(n['type'] == 'JsonSet' and 'ports' in n for n in final['nodes']))
                         self.assertTrue(any(e.get('log', {}).get('type') == 'feedback' for e in self.history))
 
     def test_06_reconnect_observes_host_owned_execution(self):
         for runtime in ('btcpp', 'py_trees'):
             with self.subTest(runtime=runtime):
-                loaded = self.load(runtime, self.source(runtime, {'x': .01, 'duration': 3., 'timeout': 8.}))
+                loaded = self.load(runtime, self.source(runtime, {'x': .01, 'duration': 3.}))
                 self.command('start', sessionId=loaded['id'])
                 self.next_event(lambda e: e.get('log', {}).get('type') == 'feedback')
                 # An observer leaves and returns; ownership is deliberately on the ROS host.

@@ -23,7 +23,6 @@ jobs:
       e2e: ${{ steps.filter.outputs.e2e }}
       ros: ${{ steps.filter.outputs.ros }}
       native_bt: ${{ steps.filter.outputs.native_bt }}
-      genesis_access: ${{ steps.genesis.outputs.available }}
 
     steps:
     - name: Checkout code
@@ -79,14 +78,14 @@ jobs:
           native_bt:
             - 'infra/ros/**'
             - 'infra/docker/Dockerfile.ros'
-            - 'infra/docker/Dockerfile.genesis-bt-test'
-            - 'infra/docker/genesis_bt_test_entrypoint.sh'
+            - 'infra/docker/Dockerfile.bt-test'
+            - 'infra/docker/bt_test_entrypoint.sh'
             - 'infra/docker/ros_entrypoint.sh'
             - 'src/features/behaviorTree/**'
             - 'e2e/fixtures/behavior_trees/**'
-            - 'scripts/test-native-bt-genesis.sh'
-            - 'e2e/native-bt-genesis.spec.ts'
-            - 'e2e/external-bt-genesis.spec.ts'
+            - 'scripts/test-native-bt.sh'
+            - 'e2e/native-bt.spec.ts'
+            - 'e2e/external-bt.spec.ts'
             - 'e2e/behavior-tree*.spec.ts'
             - '.github/workflows/test.yml'
           ros:
@@ -99,13 +98,6 @@ jobs:
             - 'infra/ros/**'
             - '.github/workflows/test.yml'
 
-    # Genesis is a private repository, so the native BT job needs a token that can read it.
-    - name: Check Genesis source access
-      id: genesis
-      env:
-        GENESIS_SIM_TOKEN: ${{ secrets.GENESIS_SIM_TOKEN }}
-      run: echo "available=$([ -n "$GENESIS_SIM_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
     - name: Write CI plan
       run: |
         {
@@ -116,10 +108,7 @@ jobs:
           echo "| Frontend, unit, build | ${{ steps.filter.outputs.frontend }} | $([ '${{ steps.filter.outputs.frontend }}' = 'true' ] && echo 'Run' || echo 'Skip unless manually triggered') |"
           echo "| E2E | ${{ steps.filter.outputs.e2e }} | $([ '${{ steps.filter.outputs.frontend }}' = 'true' ] || [ '${{ steps.filter.outputs.e2e }}' = 'true' ] && echo 'Run' || echo 'Skip unless manually triggered') |"
           echo "| ROS host services | ${{ steps.filter.outputs.ros }} | $([ '${{ steps.filter.outputs.ros }}' = 'true' ] && echo 'Run' || echo 'Skip unless manually triggered') |"
-          if [ '${{ steps.genesis.outputs.available }}' != 'true' ]; then native_plan='Skip: GENESIS_SIM_TOKEN is not set'
-          elif [ '${{ steps.filter.outputs.native_bt }}' = 'true' ]; then native_plan='Run'
-          else native_plan='Skip unless manually triggered'; fi
-          echo "| Native BT and Genesis | ${{ steps.filter.outputs.native_bt }} | $native_plan |"
+          echo "| Native behavior trees | ${{ steps.filter.outputs.native_bt }} | $([ '${{ steps.filter.outputs.native_bt }}' = 'true' ] && echo 'Run' || echo 'Skip unless manually triggered') |"
         } >> "$GITHUB_STEP_SUMMARY"
 
   test:
@@ -504,25 +493,17 @@ jobs:
           -c 'source /opt/ros/jazzy/setup.bash && source /opt/roboboy-video/share/web_video_server/local_setup.bash && timeout --kill-after=10s 90s python3 -u /test.py'
 
   native-bt:
-    name: Native BT and Genesis integration
+    name: Native behavior trees
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.genesis_access == 'true' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.native_bt == 'true')
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.native_bt == 'true'
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
     - uses: actions/checkout@v4
-    - name: Checkout pinned Genesis API and ROS interfaces
-      uses: actions/checkout@v4
-      with:
-        repository: tessel-la/genesis-manipulator-sim
-        token: ${{ secrets.GENESIS_SIM_TOKEN }}
-        ref: d00ef384c8fc9bf7623fee8e17dcaa1b89414313
-        path: .genesis-bt-source
-    - name: Build and test both actual native runtimes through Genesis ROS
-      env:
-        GENESIS_SIM_DIR: ${{ github.workspace }}/.genesis-bt-source
-      run: ./scripts/test-native-bt-genesis.sh
+    - name: Test both native runtimes through ROS
+      run: ./scripts/test-native-bt.sh
     - uses: actions/setup-node@v4
       with:
         node-version: '20'
@@ -532,22 +513,22 @@ jobs:
         npm ci
         npx playwright install --with-deps chromium
         npm run build
-    - name: Test the panel against the actual Genesis ROS host
+    - name: Test the panel against the ROS host
       env:
         PLAYWRIGHT_SKIP_WEB_SERVER: '1'
         ROBOBOY_BT_E2E_URL: ws://localhost:9095
-        ROBOBOY_BT_E2E_CONTAINER: robo-boy-genesis-bt-browser
+        ROBOBOY_BT_E2E_CONTAINER: robo-boy-bt-browser
       run: |
-        docker run -d --rm -p 127.0.0.1:9095:9090 --name robo-boy-genesis-bt-browser robo-boy-genesis-bt:test sleep infinity
+        docker run -d --rm -p 127.0.0.1:9095:9090 --name robo-boy-bt-browser robo-boy-bt:test sleep infinity
         npm run preview -- --port 5173 --strictPort > /tmp/bt-preview.log 2>&1 &
         BT_PREVIEW_PID=$!
-        trap 'kill "$BT_PREVIEW_PID" 2>/dev/null || true; docker rm -f robo-boy-genesis-bt-browser' EXIT
+        trap 'kill "$BT_PREVIEW_PID" 2>/dev/null || true; docker rm -f robo-boy-bt-browser' EXIT
         for _ in {1..30}; do
           if curl --fail --silent http://127.0.0.1:5173/ > /dev/null; then break; fi
           sleep 1
         done
         curl --fail --silent http://127.0.0.1:5173/ > /dev/null
-        npm run e2e -- e2e/native-bt-genesis.spec.ts e2e/external-bt-genesis.spec.ts e2e/behavior-tree-repository.spec.ts --project=chromium --workers=1
+        npm run e2e -- e2e/native-bt.spec.ts e2e/external-bt.spec.ts e2e/behavior-tree-repository.spec.ts --project=chromium --workers=1
     - name: Upload native runtime browser results
       if: always()
       uses: actions/upload-artifact@v4

@@ -40,7 +40,7 @@ test('uses one shell for repeated JSON, C++ and py_trees imports, subtrees and e
     })
   );
   for (const id of ['btcpp', 'py_trees'])
-    writeFileSync(resolve(folder, `${id}.xml`), readFileSync(`e2e/fixtures/behavior_trees/genesis_transfer_${id}.xml`));
+    writeFileSync(resolve(folder, `${id}.xml`), readFileSync(`e2e/fixtures/behavior_trees/transfer_${id}.xml`));
   for (const name of ['visual.json', 'btcpp.xml', 'py_trees.xml', 'btcpp.xml', 'visual.json', 'py_trees.xml']) {
     await page.getByTestId('bt-menu-button').click();
     await page.locator('input[type="file"][accept=".json,.xml"]').setInputFiles(resolve(folder, name));
@@ -101,7 +101,7 @@ test('uses one shell for repeated JSON, C++ and py_trees imports, subtrees and e
         )
         .toBe(id);
       await page.getByRole('button', { name: 'XML source', exact: true }).click();
-      const source = readFileSync(`e2e/fixtures/behavior_trees/genesis_transfer_${id}.xml`, 'utf8');
+      const source = readFileSync(`e2e/fixtures/behavior_trees/transfer_${id}.xml`, 'utf8');
       await expect(page.getByLabel('Tree XML')).toHaveValue(source);
       await engineButton(id === 'btcpp' ? 'py_trees' : 'btcpp').click();
       // Each type keeps its own open tree; coming back finds this one untouched.
@@ -180,7 +180,7 @@ test('the menu has one way in and out for files, and lists only what applies', a
   await expect(page.locator('input[webkitdirectory]')).toHaveCount(0);
   // Rows that need a native tree or a robot appear only with one.
   await expect(menu.getByRole('button', { name: /Check tree|Reset|Import subtrees/ })).toHaveCount(0);
-  await page.locator('input[type="file"][accept=".json,.xml"]').setInputFiles('e2e/fixtures/behavior_trees/genesis_btcpp.xml');
+  await page.locator('input[type="file"][accept=".json,.xml"]').setInputFiles('e2e/fixtures/behavior_trees/move_btcpp.xml');
   await expect(
     page.getByRole('group', { name: 'Tree type' }).getByRole('button', { name: 'BehaviorTree.CPP', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');

@@ -81,7 +81,7 @@ yet show live blackboard values of native trees, set breakpoints or replay Groot
 The standard `infra/docker/Dockerfile.ros` installs both runtimes and
 py_trees_ros. It pins py_trees 2.6 in a ROS-compatible venv. The entrypoint starts
 `native_behavior_tree_runner.py` next to rosbridge. Use one endpoint per ROS
-graph; `ROBOBOY_NATIVE_BT_RUNTIME=0` disables it when Genesis supplies the endpoint.
+graph; `ROBOBOY_NATIVE_BT_RUNTIME=0` disables it when another container supplies the endpoint.
 The executor host must source the robot's interface overlays.
 
 When updating an existing Docker deployment, rebuild and recreate `ros-stack`
@@ -141,7 +141,7 @@ Discovery returns actual node registration IDs. `RosAction` accepts:
 | Port | Meaning |
 | --- | --- |
 | `action_name` | Absolute ROS action server name |
-| `action_type` | ROS action interface, e.g. `genesis_manipulator_interfaces/action/MoveEndEffector` |
+| `action_type` | ROS action interface, e.g. `control_msgs/action/FollowJointTrajectory` |
 | `goal` | JSON object string from a blackboard port reference |
 | `goal_b64` | Base64 UTF-8 JSON object; use for literal XML goals |
 | `timeout` | Deadline in seconds, greater than zero and at most 3600 |
@@ -174,20 +174,15 @@ behaviors. Its native action behavior can be combined with PortsMixin in such
 a module. BT.CPP ROS2 plugins can likewise register native middleware behaviors.
 Both workers isolate session blackboards and propagate native exceptions.
 
-## Genesis and tests
-
-The trees these tests run are in `e2e/fixtures/behavior_trees`; Genesis has more in
-its examples directory. Genesis's `docker-compose.bt.yml` overlay supplies an
-optional ROS executor sidecar, using its existing ROS action servers and shared
-interface overlay. Its guide documents how to avoid duplicate endpoints.
+## Tests
 
 ```sh
-./scripts/test-native-bt-genesis.sh
+./scripts/test-native-bt.sh
 ```
 
-This builds both real libraries, generates Genesis action interfaces, launches
-Genesis's deterministic mock API, its real ROS action bridge, rosbridge and the
-native host runner in an isolated container. It exercises both backends through
+This needs only Docker. It builds the ROS image with both real libraries and adds a fake arm
+(`infra/ros/fake_arm.py`): real ROS action servers that take time, report progress, can be cancelled and fail when a tree
+calls them in the wrong order. The trees are in `e2e/fixtures/behavior_trees`. The tests exercise both types through
 actual ROS command/event topics: discovery, native validation/loading,
 RUNNING/success/failure, live action feedback/results, cancellation, reset/rerun,
 and reconnect. Native worker tests also exercise backend-specific control flow,
@@ -196,19 +191,14 @@ subtrees/scripting, invalid XML, missing nodes, crashes and stale commands.
 For browser integration against this image:
 
 ```sh
-docker run --rm -p 9091:9090 --name robo-boy-genesis-bt-browser \
-  robo-boy-genesis-bt:test sleep infinity
-ROBOBOY_BT_E2E_URL=ws://localhost:9091 npm run e2e -- e2e/native-bt-genesis.spec.ts --project=chromium --workers=1
+docker run --rm -p 9091:9090 --name robo-boy-bt-browser \
+  robo-boy-bt:test sleep infinity
+ROBOBOY_BT_E2E_URL=ws://localhost:9091 npm run e2e -- e2e/native-bt.spec.ts --project=chromium --workers=1
 ```
 
 When the frontend is served from `127.0.0.1`, `localhost` selects the direct-host
 route; same-host connections normally use the deployment proxy.
 
 The regular frontend suite tests format preservation and remote state
-synchronization without a ROS installation. Real Genesis physics can use the
-same XML and optional Compose overlay; mock validation does not prove collision
-planning or GPU rendering behavior.
-
-The simulation tests use Genesis's mock backend; actual GPU physics, collision
-planning and rendering have not been validated. CI runs the native/ROS suite
-and Chromium workflows in its native BT job.
+synchronization without a ROS installation. CI runs the native, ROS and Chromium tests in its native behavior tree job.
+The fake arm has no physics: motion planning, collisions and rendering need a simulator or a robot.

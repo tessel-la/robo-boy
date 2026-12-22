@@ -401,8 +401,6 @@ Every push to `main`, including a development promotion or merged Release Please
 
 ## Native Behavior Tree integration tests
 
-`./scripts/test-native-bt-genesis.sh` builds real BehaviorTree.CPP and py_trees
-executors and tests them through ROS topics against Genesis's deterministic mock
-action bridge. The sibling Genesis repository supplies its ROS interfaces and API
-as a read-only Docker build context. See [the runtime guide](behavior-trees/runtime.md)
-for opt-in browser tests and deployment with actual Genesis physics.
+`./scripts/test-native-bt.sh` builds real BehaviorTree.CPP and py_trees
+executors and tests them through ROS topics against a fake arm. It needs only Docker.
+See [the runtime guide](behavior-trees/runtime.md) for the browser tests.

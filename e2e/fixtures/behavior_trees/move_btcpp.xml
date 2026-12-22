@@ -2,8 +2,8 @@
   <BehaviorTree ID="Move">
     <Sequence name="Move and settle">
       <RosAction name="Move 1 cm" action_name="/arm_1/move_end_effector"
-        action_type="genesis_manipulator_interfaces/action/MoveEndEffector"
-        goal_b64="eyJ4IjowLjAxLCJ0cmFuc2xhdGlvbl9mcmFtZSI6IndvcmxkIiwiZHVyYXRpb24iOjAuNCwidGltZW91dCI6NS4wfQ=="
+        action_type="robo_boy_test_interfaces/action/ArmTask"
+        goal_b64="eyJmcmFtZSI6IndvcmxkIiwieCI6MC4wMSwiZHVyYXRpb24iOjAuNH0="
         timeout="8" result="{motion_result}"/>
       <Wait name="Settle" seconds="0.2"/>
     </Sequence>

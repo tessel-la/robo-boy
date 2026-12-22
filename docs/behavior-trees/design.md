@@ -244,9 +244,8 @@ backend-specific semantics), lifecycle (RUNNING, success, failure, exceptions,
 halt, reset/rerun), manager correlation/concurrency and unavailable runtimes.
 Test client synchronization, stale sessions, timeout/disconnection/reconnect,
 XML preservation and panel controls. Run real ROS/rosbridge integration using
-Genesis action servers with equivalent XML examples for each backend. Package
-a reproducible Genesis mock stack for machines without a GPU; document actual
-physics validation separately if the GPU simulation cannot run here.
+a fake arm's action servers with equivalent XML examples for each backend. The fake
+arm has no physics; document validation on a simulator or robot separately.
 
 ## Sources reviewed
 
@@ -278,4 +277,4 @@ Host setup for external monitoring:
 
 An empty editor automatically watches the first running external tree. **On this robot** in the shared menu selects other observed trees. **Back to editor** restores the untouched document and suppresses automatic watching for that panel session. External trees have no Run/Stop/Reset controls. The tree type switches enable or disable monitoring without affecting the independently executing application. Telemetry loss retains the last graph and displays **Telemetry lost**, never implying that the robot stopped. A publisher restart replaces its source identity and automatically refreshes the view. Read-only instance XML is available for Groot2; it cannot be imported back as an editable execution definition through this mode.
 
-Independent example applications are `infra/ros/bt_cpp/external_tree.cpp` (installed as `robo-boy-external-btcpp`) and `infra/ros/external_py_tree.py`. Both repeatedly run approach/inspection subtrees and alternate success/failure. They do not use robo-boy's lifecycle protocol. The isolated Genesis integration suite (`scripts/test-native-bt-genesis.sh`) runs these processes and verifies discovery, statuses, feedback, results, monitor disabling, telemetry loss and process restart. Browser integration also verifies automatic watching, native subtree navigation, draft preservation and desktop/mobile layout. Run it with `ROBOBOY_BT_E2E_URL` and `ROBOBOY_BT_E2E_CONTAINER` set to an isolated test host.
+Independent example applications are `infra/ros/bt_cpp/external_tree.cpp` (installed as `robo-boy-external-btcpp`) and `infra/ros/external_py_tree.py`. Both repeatedly run approach/inspection subtrees and alternate success/failure. They do not use robo-boy's lifecycle protocol. The isolated integration suite (`scripts/test-native-bt.sh`) runs these processes and verifies discovery, statuses, feedback, results, monitor disabling, telemetry loss and process restart. Browser integration also verifies automatic watching, native subtree navigation, draft preservation and desktop/mobile layout. Run it with `ROBOBOY_BT_E2E_URL` and `ROBOBOY_BT_E2E_CONTAINER` set to an isolated test host.

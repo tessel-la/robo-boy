@@ -135,8 +135,8 @@ class ObservationContracts(unittest.TestCase):
         self.assertNotIn('0', manager.observations)
 
 
-if os.environ.get('GENESIS_BT_E2E') == '1':
-    from test_genesis_bt_e2e import RosRuntimeHarness
+if os.environ.get('BT_ROS_E2E') == '1':
+    from test_bt_ros_e2e import RosRuntimeHarness
     class ExternalExecutorE2E(RosRuntimeHarness):
         observed = {}
 

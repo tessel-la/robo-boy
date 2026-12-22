@@ -1,0 +1,17 @@
+# One goal type for every task of the fake arm in ../../fake_arm.py; each task reads the fields it needs.
+string object_id
+bool skip_approach
+# Relative translation in metres, in the "world" frame unless another is named.
+string frame
+float64 x
+float64 y
+float64 z
+# Seconds; 0 uses the server's default.
+float64 duration
+---
+bool success
+string message
+string object_id
+---
+float32 progress
+string state

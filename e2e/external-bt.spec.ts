@@ -37,7 +37,7 @@ async function panel(page: Page) {
 
 test.describe('independent robot executors through real ROS telemetry', () => {
   test.describe.configure({ mode: 'serial' });
-  test.skip(!endpoint || !container, 'Requires task-owned isolated Genesis container and rosbridge URL.');
+  test.skip(!endpoint || !container, 'Requires a container of the image of scripts/test-native-bt.sh and its rosbridge URL.');
   for (const runtime of ['btcpp', 'py_trees']) {
     test(`${runtime}: automatically watch, inspect, lose telemetry, reconnect and preserve editor`, async ({
       page,

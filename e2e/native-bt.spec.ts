@@ -43,9 +43,9 @@ async function importTree(page: Page, runtime: string, source: string) {
   ).toHaveAttribute('aria-pressed', 'true');
 }
 
-test.describe('native runtimes against Genesis ROS host', () => {
+test.describe('native runtimes on a real ROS host', () => {
   test.describe.configure({ mode: 'serial' });
-  test.skip(!endpoint, 'Start the isolated Genesis BT image and set ROBOBOY_BT_E2E_URL.');
+  test.skip(!endpoint, 'Start the image of scripts/test-native-bt.sh and set ROBOBOY_BT_E2E_URL.');
   for (const runtime of ['btcpp', 'py_trees'] as const) {
     test(`${runtime}: visually build, compose repository subtrees, edit ports and execute`, async ({ page }, info) => {
       test.setTimeout(90000);
@@ -245,9 +245,9 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await panel(page);
       // Make RUNNING observable even on a busy browser/CI host.
       const moving = Buffer.from(
-        JSON.stringify({ x: 0.01, translation_frame: 'world', duration: 1.2, timeout: 5 })
+        JSON.stringify({ x: 0.01, frame: 'world', duration: 1.2 })
       ).toString('base64');
-      const source = readFileSync(`e2e/fixtures/behavior_trees/genesis_${runtime}.xml`, 'utf8')
+      const source = readFileSync(`e2e/fixtures/behavior_trees/move_${runtime}.xml`, 'utf8')
         .replace(/goal_b64="[^"]*"/, `goal_b64="${moving}"`)
         .replace('seconds="0.2"', 'seconds="0.8"');
       await importTree(page, runtime, source);
@@ -329,7 +329,7 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await menuAction(page, 'Reset');
       await expect(page.getByTestId('bt-runtime-state')).toHaveAttribute('data-state', 'loaded');
       await menuAction(page, 'XML source');
-      const encoded = Buffer.from(JSON.stringify({ x: 0.01, duration: 6, timeout: 8 })).toString('base64');
+      const encoded = Buffer.from(JSON.stringify({ x: 0.01, duration: 6 })).toString('base64');
       const slow = source.replace(/goal_b64="[^"]*"/, `goal_b64="${encoded}"`);
       await page.getByLabel('Tree XML').fill(slow);
       await page.getByRole('button', { name: 'Close inspector', exact: true }).click();
@@ -379,7 +379,7 @@ test.describe('native runtimes against Genesis ROS host', () => {
         await page.goto('/');
         await connect(page);
         await panel(page);
-        const source = readFileSync(`e2e/fixtures/behavior_trees/genesis_${variant}_${runtime}.xml`, 'utf8');
+        const source = readFileSync(`e2e/fixtures/behavior_trees/${variant}_${runtime}.xml`, 'utf8');
         await importTree(page, runtime, source);
         await page.getByTestId('bt-palette-toggle').click();
         await page.getByRole('button', { name: 'View subtree Pick', exact: true }).click();
