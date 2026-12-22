@@ -1,3 +1,4 @@
+import { controlSessionFor } from '../../robotControl/ControlSession';
 import { v4 as uuidv4 } from 'uuid';
 import ROSLIB, { Ros, Topic } from 'roslib';
 import {
@@ -316,8 +317,22 @@ export class RemoteTreeRuntime {
         this.resyncing = false;
       });
   }
+  /** The gateway drops refused commands without a reply, so say why at once instead of waiting for the timeout. */
+  private refusal(command: string): string | undefined {
+    if (command === 'discover' || command === 'status') return;
+    const status = controlSessionFor(this.ros)?.getSnapshot();
+    if (!status || status.enabled === false) return;
+    if (status.owner !== status.selfId)
+      return status.adoptable
+        ? 'Select Manage running tree in the control menu first. Then you can stop it.'
+        : 'Request control in the top bar first.';
+    if (status.managing && command !== 'stop' && command !== 'cancel')
+      return 'You are managing a running tree. Stop it or let it finish first.';
+  }
   private request(command: string, fields: Record<string, unknown> = {}): Promise<RuntimeEvent> {
     if (this.disposed || !this.ros.isConnected) return Promise.reject(new Error('Connect to ROS first.'));
+    const refusal = this.refusal(command);
+    if (refusal) return Promise.reject(new Error(refusal));
     const requestId = uuidv4();
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {

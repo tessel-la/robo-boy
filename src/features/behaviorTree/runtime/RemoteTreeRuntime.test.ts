@@ -28,6 +28,10 @@ vi.mock('roslib', () => ({
     },
   },
 }));
+const control = vi.hoisted(() => ({ status: null as Record<string, unknown> | null }));
+vi.mock('../../robotControl/ControlSession', () => ({
+  controlSessionFor: () => ({ getSnapshot: () => control.status }),
+}));
 let client: RemoteTreeRuntime;
 const ros = {
   isConnected: true,
@@ -72,6 +76,7 @@ beforeEach(() => {
   fake.topics.length = 0;
   fake.listeners.clear();
   seq = 0;
+  control.status = null;
   ros.isConnected = true;
   client = new RemoteTreeRuntime(ros as unknown as Ros);
 });
@@ -109,6 +114,23 @@ describe('common ROS runtime client', () => {
       reply();
       await control;
     }
+  });
+  it('explains at once why the gateway would drop a command', async () => {
+    event({ session });
+    const sent = () => fake.topics[0].publish.mock.calls.length;
+    control.status = { selfId: 'me', owner: 'other' };
+    await expect(client.stop()).rejects.toThrow('Request control');
+    control.status = { selfId: 'me', owner: null, adoptable: true };
+    await expect(client.stop()).rejects.toThrow('Manage running tree');
+    control.status = { selfId: 'me', owner: 'me', managing: true };
+    await expect(client.reset()).rejects.toThrow('managing a running tree');
+    expect(sent()).toBe(0);
+    void client.stop().catch(() => undefined);
+    control.status = { selfId: 'me', owner: null, enabled: false };
+    void client.start().catch(() => undefined);
+    control.status = { selfId: 'me', owner: 'other' };
+    void client.discover().catch(() => undefined);
+    expect(sent()).toBe(3);
   });
   it('synchronizes live nodes, feedback and terminal results; ignores stale snapshots', () => {
     event({ session });
