@@ -70,14 +70,17 @@ class Worker:
         if self.closed:
             return
         self.closed = True
-        if self.process.poll() is None:
-            self.process.terminate()
-            try:
-                self.process.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-                self.process.wait(timeout=2)
-        self.process.stdin.close()
+        # Both workers halt the tree, shut ROS down and exit when their input ends.
+        # A signal would not do: rclpy handles SIGTERM without leaving the read loop.
+        try:
+            self.process.stdin.close()
+        except OSError:
+            pass  # A crashed worker cannot take the buffered input.
+        try:
+            self.process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait(timeout=2)
         self.process.stdout.close()
         self.stderr.close()
 
