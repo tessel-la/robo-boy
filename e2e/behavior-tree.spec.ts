@@ -1038,4 +1038,40 @@ test.describe('Behavior Tree panel', () => {
     await expect(page.getByTestId('behavior-tree-panel')).toHaveCount(1);
     await expect(page.locator('.bt-node').filter({ hasText: 'Navigate' })).not.toHaveClass(/status-running/);
   });
+
+  test('leaves room in the top bar to add a panel while a tree runs', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBehaviorTree(page);
+    await seedRunningActionTree(page);
+    await page.getByTestId('bt-menu-button').click();
+    await page.locator('.bt-menu-tree-row').filter({ hasText: 'Long Action Tree' }).click();
+    await page.getByRole('button', { name: 'Run' }).click();
+    const island = page.locator('.workspace-bt-execution-island');
+    const add = page.locator('.workspace-add-control > button');
+    await expect(island).toBeVisible();
+
+    for (const width of [768, 600, 461, 390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(add).toBeVisible();
+      const boxes = await Promise.all(
+        [page.locator('.top-bar > .connection-tabs'), island, add, page.locator('.top-bar > .status-controls')].map(item => item.boundingBox())
+      );
+      boxes.slice(1).forEach((box, index) => {
+        const previous = boxes[index]!;
+        expect(box!.x, `item ${index + 1} at ${width} px`).toBeGreaterThanOrEqual(previous.x + previous.width);
+      });
+      expect(boxes[3]!.x + boxes[3]!.width).toBeLessThanOrEqual(width);
+      await expect(page.getByRole('button', { name: 'Stop behavior tree' })).toBeInViewport({ ratio: 1 });
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await add.click();
+    const menu = page.locator('.workspace-add-control .workspace-add-menu');
+    const box = (await menu.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    await menu.getByRole('button', { name: '3D panel', exact: true }).click();
+    await expect(page.getByRole('region', { name: '3D view' })).toBeVisible();
+    await expect(page.locator('.bt-node').filter({ hasText: 'Navigate' })).toHaveClass(/status-running/);
+  });
 });
