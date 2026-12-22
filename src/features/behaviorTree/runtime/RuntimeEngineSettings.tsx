@@ -71,7 +71,7 @@ export default function RuntimeEngineSettings({ runtime }: { runtime: ReturnType
           </label>
         );
       })}
-      <p className="bt-menu-hint">Turning a type off stops the tree robo-boy is running with it.</p>
+      <p className="bt-menu-hint">Turning a type off stops the tree robo-boy is running with it and hides its trees on the robot.</p>
       {(error || state.error) && (
         <p role="alert" className="bt-native-error">
           {error || state.error}

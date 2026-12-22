@@ -59,7 +59,8 @@ the panel.
 
 **Tree types on this robot** in the menu has one switch for each native type, with its version or the reason it cannot
 run. Turning a type off stops the tree robo-boy runs with it, requests cancellation of its ROS goals, closes its worker,
-and hides its icon and its robot trees. The open document stays. The switches belong to the connected host and last
+and hides its icon and its robot trees. While a type is off, **Trees on robot** says that its running trees are hidden.
+The open document stays. The switches belong to the connected host and last
 until its executor restarts. The refresh button looks for the types again. A missing type is never replaced by the other.
 
 A lost ROS connection leaves the remote tree unchanged. The panel reports that it can no longer see the tree and does

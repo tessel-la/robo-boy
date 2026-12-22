@@ -99,6 +99,18 @@ describe('tree types', () => {
     expect(screen.queryByRole('group', { name: 'Tree type' })).not.toBeInTheDocument();
   });
 
+  it('says when a type is off, because its running trees are hidden', () => {
+    const hint = 'py_trees is off, so its running trees are hidden. Turn it on below to see them.';
+    const { rerender } = render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    openMenu();
+    expect(screen.queryByText('Trees on robot')).not.toBeInTheDocument();
+    runtime.state.runtimes = [engine('btcpp'), engine('py_trees', false)];
+    rerender(<BehaviorTreePanel ros={null} isConnected={false} isActive={false} />);
+    expect(screen.getByText('Trees on robot')).toBeInTheDocument();
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(screen.queryByText(/BehaviorTree\.CPP is off/)).not.toBeInTheDocument();
+  });
+
   it('leaves a watched robot tree for the editor of the chosen type', () => {
     runtime.state.observations = [
       {

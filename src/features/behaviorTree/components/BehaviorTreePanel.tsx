@@ -3273,6 +3273,8 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   const typeEnabled = (type: TreeType | null) =>
     nativeRuntime.state.runtimes.find(runtime => runtime.id === type)?.enabled !== false;
   const robotTrees = nativeRuntime.state.observations?.filter(item => typeEnabled(item.runtime)) || [];
+  // The robot does not look for the trees of a type that is off, so an empty list would read as "nothing runs".
+  const typesOff = replay || !nativeRuntime.state.connected ? [] : treeTypes.filter(({ id }) => !typeEnabled(id));
 
   return (
     <div className="behavior-tree-panel" data-testid="behavior-tree-panel">
@@ -3330,7 +3332,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
         runDisabled={replay}
         runtimeSettings={
           <>
-            {(watched || robotTrees.length > 0) && (
+            {(watched || robotTrees.length > 0 || typesOff.length > 0) && (
               <div className="bt-menu-section">
                 <span className="bt-menu-label">{replay ? 'Recorded trees' : 'Trees on robot'}</span>
                 {robotTrees.map(item => (
@@ -3361,6 +3363,11 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
                     <span className="bt-menu-row-label">Back to editor</span>
                   </button>
                 )}
+                {typesOff.map(({ id, label }) => (
+                  <p className="bt-menu-hint" key={id}>
+                    {label} is off, so its running trees are hidden. Turn it on below to see them.
+                  </p>
+                ))}
               </div>
             )}
             <RuntimeEngineSettings runtime={nativeRuntime} />
