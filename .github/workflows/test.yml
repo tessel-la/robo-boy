@@ -494,7 +494,8 @@ jobs:
 
   native-bt:
     name: Native behavior trees
-    runs-on: ubuntu-latest
+    # Same runner as the E2E job: Playwright 1.57 has no Chromium for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.native_bt == 'true'
     timeout-minutes: 45
@@ -506,7 +507,7 @@ jobs:
       run: ./scripts/test-native-bt.sh
     - uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '22'
         cache: 'npm'
     - name: Prepare native runtime browser tests
       run: |
