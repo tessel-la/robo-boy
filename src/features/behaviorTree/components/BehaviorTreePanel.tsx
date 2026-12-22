@@ -2155,15 +2155,26 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
 
   // Native sessions are host-owned and can be recovered even when the editor
   // reopened with a blank JSON document. One transport serves discovery and UI.
+  // A tree opened this way and left unedited keeps following what the robot runs next.
+  const followedHostTree = useRef<{ tree: BehaviorTree; sessionId: string } | null>(null);
   useEffect(() => {
     const session = nativeRuntime.state.session;
-    if (watched || watchDismissed || !session || session.state !== 'running' || currentTree?.nativeDocument || isExecuting || currentTree?.nodes.length) return;
+    if (watched || !session || session.state !== 'running') return;
+    const followed = followedHostTree.current;
+    if (currentTree?.nativeDocument) {
+      const untouched =
+        rootTree?.id === followed?.tree.id && rootTree?.name === followed?.tree.name &&
+        rootTree?.nativeDocument?.xml === followed?.tree.nativeDocument?.xml && !rootTree?.nativeDocument?.editor;
+      if (!followed || followed.sessionId === session.id || !untouched) return;
+    } else if (watchDismissed || isExecuting || currentTree?.nodes.length) return;
     try {
-      loadRootTree(nativeTreeFromXml(session.xml, session.runtime, 'Host tree', session.mainTreeId));
+      const tree = nativeTreeFromXml(session.xml, session.runtime, 'Host tree', session.mainTreeId);
+      followedHostTree.current = { tree, sessionId: session.id };
+      loadRootTree(tree);
     } catch (error) {
       showSaveNotice({ type: 'error', title: 'Host tree unavailable', message: String(error) });
     }
-  }, [nativeRuntime.state.session, currentTree?.nativeDocument, isExecuting, loadRootTree, showSaveNotice, watched, watchDismissed]);
+  }, [nativeRuntime.state.session, currentTree, rootTree, isExecuting, loadRootTree, showSaveNotice, watched, watchDismissed]);
 
   // Losing ROS ends whatever was running; another connection (maybe another robot) starts with nothing recorded.
   const executionRosRef = useRef(ros);

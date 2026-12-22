@@ -19,7 +19,8 @@ attributes and distinctive built-ins are py_trees. XML that both can read, for e
 ## Run a tree
 
 1. Connect to the ROS host and [request control](../robot-control.md).
-2. Open a tree with **Open file**, **Open folder** or **Saved trees**, or start one with **New**.
+2. Open a tree with **Open file**, **Open folder**, **Examples** or **Saved trees**, or start one with **New**.
+   [Examples](../../examples/behavior_trees/README.md) has the same trees for both native types.
 3. If a document contains several trees, choose the **Tree to run** in the menu. One tree needs no choice.
 4. Press **Run**. robo-boy loads the current XML on the host and starts it. **Check tree** in the menu validates on
    the host without running.
@@ -29,7 +30,8 @@ attributes and distinctive built-ins are py_trees. XML that both can read, for e
 The canvas shows idle, running, success and failure live for both native types. The graph stays collapsed, and
 subtree nodes show the state of their own instance. Double-click a subtree node to open that instance and its running
 leaves; **Parent** goes back one level. Loading, reset and rerun keep the current view. Zooming or panning turns
-**Follow** off. Click a node for its ports, native status and execution details. Nodes keep their last observed result
+**Follow** off. A second device with an empty panel opens the running tree and follows the next runs too, until someone
+edits or opens a tree there. Click a node for its ports, native status and execution details. Nodes keep their last observed result
 when native controls reset them to idle within a tick. The chip beside **Run** shows the state; hover it for the reason.
 
 ## Edit a native tree

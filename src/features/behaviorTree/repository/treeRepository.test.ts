@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { localRepositoryFiles } from './treeRepository';
+import { exampleFiles, localRepositoryFiles } from './treeRepository';
 import { treeFormats } from '../runtime/xml';
 
 const signal = () => new AbortController().signal;
 describe('repository documents', () => {
+  it('ships every example in both native types, each opening as the type its name says', async () => {
+    const names = exampleFiles.map(file => file.path);
+    expect(names.length).toBeGreaterThanOrEqual(10);
+    for (const file of exampleFiles) {
+      const runtime = file.path.includes('btcpp') ? 'btcpp' : 'py_trees';
+      expect((await file.load(signal())).nativeDocument?.runtime).toBe(runtime);
+      const pair = runtime === 'btcpp' ? file.path.replace('btcpp', 'py_trees') : file.path.replace('py_trees', 'btcpp');
+      expect(names).toContain(pair);
+    }
+  });
   it.each(treeFormats)('loads $id XML from a local repository and preserves source', async format => {
     const file = new File([format.template], 'tree.xml');
     Object.defineProperty(file, 'webkitRelativePath', { value: 'repo/examples/tree.xml' });

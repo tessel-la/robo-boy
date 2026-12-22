@@ -142,4 +142,34 @@ describe('tree types', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add subtrees' }));
     expect(screen.queryByLabelText('Prefix')).not.toBeInTheDocument();
   });
+
+  it('follows the next run of the robot until its tree is edited', () => {
+    const run = (id: string, runtimeId: 'btcpp' | 'py_trees', mainTreeId: string) => {
+      runtime.state = {
+        ...runtime.state,
+        session: { id, runtime: runtimeId, xml: blankXml(runtimeId).replace(/Main/g, mainTreeId), mainTreeId, state: 'running', result: null, error: null, nodes: [] },
+      };
+    };
+    run('one', 'btcpp', 'First');
+    const { rerender } = render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    expect(type('BehaviorTree.CPP')).toHaveAttribute('aria-pressed', 'true');
+    run('two', 'py_trees', 'Second');
+    rerender(<BehaviorTreePanel ros={null} isConnected={false} isActive={false} />);
+    expect(type('py_trees')).toHaveAttribute('aria-pressed', 'true');
+    runtime.state = { ...runtime.state, session: { ...(runtime.state.session as object), state: 'completed' } };
+    rerender(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    rename('Mine now');
+    run('three', 'btcpp', 'Third');
+    rerender(<BehaviorTreePanel ros={null} isConnected={false} isActive={false} />);
+    expect(treeName()).toContain('Mine now');
+    expect(type('py_trees')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('opens an example with its own type', async () => {
+    render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    openMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Examples/go2_patrol_py_trees.xml' }));
+    await waitFor(() => expect(type('py_trees')).toHaveAttribute('aria-pressed', 'true'));
+  });
 });

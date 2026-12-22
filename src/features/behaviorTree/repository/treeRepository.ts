@@ -34,3 +34,13 @@ export function localRepositoryFiles(files: File[]): RepositoryTreeFile[] {
     }))
     .sort((a, b) => a.path.localeCompare(b.path));
 }
+
+/** The sample trees shipped with robo-boy (examples/behavior_trees), read when opened. */
+export const exampleFiles: RepositoryTreeFile[] = Object.entries(
+  import.meta.glob<string>('../../../../examples/behavior_trees/*.xml', { query: '?raw', import: 'default' })
+)
+  .map(([source, read]) => {
+    const name = source.split('/').pop()!;
+    return { path: `Examples/${name}`, format: format(name), load: async () => parseBehaviorTreeFile(await read(), name) };
+  })
+  .sort((a, b) => a.path.localeCompare(b.path));

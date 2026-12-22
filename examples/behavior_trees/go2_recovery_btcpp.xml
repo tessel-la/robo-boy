@@ -1,0 +1,22 @@
+<!-- btcpp: Go2 recovery. The first goal is inside a shelf, so it runs out of time and the tree falls back. -->
+<root BTCPP_format="4" main_tree_to_execute="Main">
+  <BehaviorTree ID="Main">
+    <Sequence name="Inspect or recover">
+      <Fallback name="Reach an inspection spot">
+        <RosAction name="Try the blocked shelf" action_name="/navigate_to_pose" action_type="nav2_msgs/action/NavigateToPose" goal_b64="eyJwb3NlIjp7ImhlYWRlciI6eyJmcmFtZV9pZCI6Im1hcCJ9LCJwb3NlIjp7InBvc2l0aW9uIjp7IngiOjQuNSwieSI6MS44fSwib3JpZW50YXRpb24iOnsieiI6MC4wLCJ3IjoxLjB9fX19" timeout="12"/>
+        <SubTree ID="Recover" name="Back off and use the aisle"/>
+      </Fallback>
+      <RosAction name="Return home" action_name="/navigate_to_pose" action_type="nav2_msgs/action/NavigateToPose" goal_b64="eyJwb3NlIjp7ImhlYWRlciI6eyJmcmFtZV9pZCI6Im1hcCJ9LCJwb3NlIjp7InBvc2l0aW9uIjp7IngiOjAuMCwieSI6MC4wfSwib3JpZW50YXRpb24iOnsieiI6MC4wLCJ3IjoxLjB9fX19" timeout="90"/>
+    </Sequence>
+  </BehaviorTree>
+  <BehaviorTree ID="Recover">
+    <Sequence name="Recover">
+      <Wait name="Let navigation stop" seconds="1.5"/>
+      <RosAction name="Back up 30 cm" action_name="/backup" action_type="nav2_msgs/action/BackUp" goal_b64="eyJ0YXJnZXQiOnsieCI6MC4zfSwic3BlZWQiOjAuMTUsInRpbWVfYWxsb3dhbmNlIjp7InNlYyI6MTB9fQ==" timeout="20"/>
+      <RosAction name="Look for a way" action_name="/spin" action_type="nav2_msgs/action/Spin" goal_b64="eyJ0YXJnZXRfeWF3IjowLjgsInRpbWVfYWxsb3dhbmNlIjp7InNlYyI6MTV9fQ==" timeout="30"/>
+      <RetryUntilSuccessful name="Try the aisle twice" num_attempts="2">
+        <RosAction name="Go to the open aisle" action_name="/navigate_to_pose" action_type="nav2_msgs/action/NavigateToPose" goal_b64="eyJwb3NlIjp7ImhlYWRlciI6eyJmcmFtZV9pZCI6Im1hcCJ9LCJwb3NlIjp7InBvc2l0aW9uIjp7IngiOjEuNSwieSI6MC4wfSwib3JpZW50YXRpb24iOnsieiI6MC4wLCJ3IjoxLjB9fX19" timeout="90"/>
+      </RetryUntilSuccessful>
+    </Sequence>
+  </BehaviorTree>
+</root>

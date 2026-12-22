@@ -124,7 +124,8 @@ Enable **Keep running** before pressing Run when execution must continue after t
 
 The same panel edits and runs native **BehaviorTree.CPP** and **py_trees** XML trees. The icons in the toolbar switch
 between robo-boy, BehaviorTree.CPP and py_trees; each keeps its own open tree, so switching never loses an edit. The
-same icons mark saved trees and files. **Open file** and **Open folder** in the tree menu load JSON and XML.
+same icons mark saved trees and files. **Open file** and **Open folder** in the tree menu load JSON and XML. **Examples** has
+ready-made trees for the Go2 and manipulator simulators.
 **Tree types on this robot** has a switch for each native type: turning one off stops the tree robo-boy runs with it.
 The ROS host owns native runs, so they survive closing the browser. See
 [Behavior Tree runtimes](behavior-trees/runtime.md) for editing, XML semantics and installation.

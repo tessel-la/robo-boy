@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiFolder, FiPlus } from 'react-icons/fi';
+import { FiBookOpen, FiFolder, FiPlus } from 'react-icons/fi';
 import { BehaviorTree } from '../types';
 import { TreeType, TreeTypeIcon, treeTypeOf } from '../runtime/treeTypes';
-import { localRepositoryFiles, RepositoryTreeFile } from './treeRepository';
+import { exampleFiles, localRepositoryFiles, RepositoryTreeFile } from './treeRepository';
 
 const MAX_SHOWN = 100;
 
@@ -26,6 +26,7 @@ export default function TreeRepositoryBrowser({
   useEffect(() => () => request.current?.abort(), []);
   const [types, setTypes] = useState<Record<string, TreeType | null>>({});
   const shown = files.filter(file => file.path.toLowerCase().includes(filter.toLowerCase())).slice(0, MAX_SHOWN + 1);
+  const examples = files === exampleFiles;
   const listed = shown.slice(0, MAX_SHOWN);
   const unread = listed.find(file => !(file.path in types));
   // The type is in the file, so read the listed ones, one at a time.
@@ -41,6 +42,13 @@ export default function TreeRepositoryBrowser({
     );
     return () => controller.abort();
   }, [unread]);
+  const show = (name: string, found: RepositoryTreeFile[]) => {
+    setFiles(found);
+    setTypes({});
+    setFolderName(name);
+    setFilter('');
+    setError(null);
+  };
   const open = async (file: RepositoryTreeFile, add = false) => {
     request.current?.abort();
     const controller = new AbortController();
@@ -72,12 +80,22 @@ export default function TreeRepositoryBrowser({
       <button
         type="button"
         className="bt-menu-row"
-        title={folderName ? 'Choose another folder' : undefined}
+        title={folderName && !examples ? 'Choose another folder' : undefined}
         disabled={disabled || busy}
         onClick={() => folder.current?.click()}
       >
         <FiFolder aria-hidden="true" />
-        <span className="bt-menu-row-label">{folderName || 'Open folder'}</span>
+        <span className="bt-menu-row-label">{folderName && !examples ? folderName : 'Open folder'}</span>
+      </button>
+      <button
+        type="button"
+        className="bt-menu-row"
+        aria-pressed={examples}
+        disabled={disabled || busy}
+        onClick={() => show('Examples', exampleFiles)}
+      >
+        <FiBookOpen aria-hidden="true" />
+        <span className="bt-menu-row-label">Examples</span>
       </button>
       <input
         ref={folder}
@@ -89,11 +107,7 @@ export default function TreeRepositoryBrowser({
         onChange={event => {
           const selected = Array.from(event.target.files || []);
           if (!selected.length) return;
-          setFiles(localRepositoryFiles(selected));
-          setTypes({});
-          setFolderName(selected[0].webkitRelativePath.split('/')[0] || 'Selected folder');
-          setFilter('');
-          setError(null);
+          show(selected[0].webkitRelativePath.split('/')[0] || 'Selected folder', localRepositoryFiles(selected));
           event.target.value = '';
         }}
       />
