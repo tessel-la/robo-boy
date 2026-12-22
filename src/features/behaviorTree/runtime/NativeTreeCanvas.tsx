@@ -1,4 +1,3 @@
-import { FiX } from 'react-icons/fi';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactFlow, {
   Background,
@@ -13,6 +12,7 @@ import ReactFlow, {
   useStore,
 } from 'reactflow';
 import type { NodeProps } from 'reactflow';
+import { NodeInspector, SourceInspector } from './NativeInspector';
 import type { RuntimeNode } from './types';
 import type { NativeTreeController } from './useNativeTreeController';
 import type { SourceNode } from './projection';
@@ -21,7 +21,6 @@ import { arrangeBehaviorTree } from '../layoutUtils';
 import { ORDERED_EDGE_STYLE } from '../orderUtils';
 import SubtreeParentButton, { useSubtreeReturnAnchor } from '../components/SubtreeParentButton';
 import '../components/nodes/NodeStyles.css';
-import '../components/execution/ExecutionDetails.css';
 import './NativeTreeCanvas.css';
 
 function NativeNode({ data, selected }: NodeProps<RuntimeNode>) {
@@ -66,75 +65,6 @@ function NativeNode({ data, selected }: NodeProps<RuntimeNode>) {
         isConnectableStart={(data as SourceNode).childrenPolicy !== 'none'}
       />
     </div>
-  );
-}
-function NativeNodeEditor({ node, controller }: { node: SourceNode; controller: NativeTreeController }) {
-  const [attributes, setAttributes] = useState(node.attributes);
-  const [port, setPort] = useState('');
-  const [value, setValue] = useState('');
-  useEffect(() => setAttributes(node.attributes), [node.attributes]);
-  const commit = (next: Record<string, string>) => controller.setAttributes(node.editId!, next);
-  return (
-    <>
-      <p className="bt-menu-hint">
-        {'{key}'} reads a value from the blackboard.
-      </p>
-      {Object.entries(attributes).map(([name, entry]) => (
-        <label className="bt-native-field" key={name}>
-          <span>{name}</span>
-          <input
-            aria-label={`Node attribute ${name}`}
-            value={entry}
-            onChange={event => setAttributes({ ...attributes, [name]: event.target.value })}
-            onBlur={() => commit(attributes)}
-            onKeyDown={event => {
-              if (event.key === 'Enter') event.currentTarget.blur();
-            }}
-          />
-          <button
-            type="button"
-            className="ui-close"
-            aria-label={`Remove attribute ${name}`}
-            onClick={() => {
-              const next = { ...attributes };
-              delete next[name];
-              setAttributes(next);
-              commit(next);
-            }}
-          >
-            <FiX aria-hidden="true" />
-          </button>
-        </label>
-      ))}
-      <form
-        className="bt-native-port-form"
-        onSubmit={event => {
-          event.preventDefault();
-          if (!port.trim()) return;
-          const next = { ...attributes, [port.trim()]: value };
-          setAttributes(next);
-          commit(next);
-          setPort('');
-          setValue('');
-        }}
-      >
-        <input
-          aria-label="New attribute or port"
-          placeholder="Port or attribute"
-          value={port}
-          onChange={event => setPort(event.target.value)}
-        />
-        <input
-          aria-label="New port value"
-          placeholder="Value or {key}"
-          value={value}
-          onChange={event => setValue(event.target.value)}
-        />
-        <button className="ui-action" type="submit">
-          Add port
-        </button>
-      </form>
-    </>
   );
 }
 const nodeTypes = { native: NativeNode };
@@ -277,7 +207,6 @@ function NativeCanvasContent({
     });
   }, [controller.nodes, controller.viewKey, edges, setNodes]);
   const selected = controller.nodes.find(node => node.id === inspectedId);
-  const attributes = selected && ((selected as SourceNode).attributes || selected.ports || {});
   const nodeLogs = !controller.observed && selected?.runtimeId ? state.logs.filter(log => log.id === selected.runtimeId) : [];
   return (
     <div
@@ -403,114 +332,12 @@ function NativeCanvasContent({
           </button>
         </div>
       )}
-      {(controller.sourceOpen || selected) && (
-        <aside
-          className="bt-exec-card bt-native-inspector"
-          aria-label={controller.sourceOpen ? 'XML source editor' : 'Node details'}
-        >
-          <div className="bt-native-inspector-header">
-            <strong>{controller.sourceOpen ? 'XML source' : selected!.label}</strong>
-            <button
-              className="ui-close"
-              aria-label="Close inspector"
-              onClick={() => {
-                controller.setSourceOpen(false);
-                setInspectedId(null);
-              }}
-            >
-              <FiX aria-hidden="true" />
-            </button>
-          </div>
-          <div className="bt-native-inspector-body">
-            {controller.sourceOpen ? (
-              <>
-                <p className="bt-menu-hint">
-                  {controller.observed ? "View only." : "Editing here drops unconnected nodes and the layout. Save first to keep them."}
-                </p>
-                <textarea
-                  aria-label="Tree XML"
-                  spellCheck={false}
-                  value={controller.sourceXml || ''}
-                  readOnly={controller.locked}
-                  onChange={event => controller.changeDocument({ xml: event.target.value, mainTreeId: undefined })}
-                />
-              </>
-            ) : (
-              <>
-                <p>
-                  {selected!.type} · {selected!.nativeStatus}
-                  {selected!.lastResult ? ` · Last result: ${selected!.lastResult}` : ''}
-                </p>
-                {(selected as SourceNode).subtreeId && (
-                  <button
-                    className="ui-action"
-                    onClick={() => controller.openSubtree((selected as SourceNode).subtreeView!)}
-                  >
-                    Open subtree
-                  </button>
-                )}
-                <h4>Ports and attributes</h4>
-                {controller.editable && selected!.editId ? (
-                  <NativeNodeEditor key={selected!.editId} node={selected!} controller={controller} />
-                ) : (
-                  <dl>
-                    {Object.entries(attributes!).map(([name, value]) => (
-                      <React.Fragment key={name}>
-                        <dt>{name}</dt>
-                        <dd>{value}</dd>
-                      </React.Fragment>
-                    ))}
-                  </dl>
-                )}
-                {!Object.keys(attributes!).length && <p>No configured ports.</p>}
-                {controller.editable && selected!.editId && (
-                  <div className="bt-native-edit-actions">
-                    <button className="ui-action" onClick={() => controller.reorder(selected!.editId!, -1)}>
-                      Earlier
-                    </button>
-                    <button className="ui-action" onClick={() => controller.reorder(selected!.editId!, 1)}>
-                      Later
-                    </button>
-                    <button
-                      className="ui-action"
-                      disabled={!selected!.parentId}
-                      onClick={() => controller.disconnect(selected!.editId!)}
-                    >
-                      Detach node
-                    </button>
-                    <button
-                      className="ui-action"
-                      onClick={() => {
-                        controller.remove(selected!.editId!);
-                        setInspectedId(null);
-                      }}
-                    >
-                      Delete branch
-                    </button>
-                  </div>
-                )}
-                {selected!.feedback && <p>{selected!.feedback}</p>}
-                {nodeLogs.length > 0 && (
-                  <details>
-                    <summary>Execution details</summary>
-                    {nodeLogs.map((log, index) => (
-                      <div key={index}>
-                        <strong>{log.type}</strong>
-                        {(log.message || log.error) && <p>{log.message || log.error}</p>}
-                        {(log.feedback !== undefined || log.result !== undefined) && (
-                          <pre>{JSON.stringify(log.feedback ?? log.result, null, 2)}</pre>
-                        )}
-                      </div>
-                    ))}
-                  </details>
-                )}
-                {controller.sourceXml && <button className="ui-action" onClick={() => controller.setSourceOpen(true)}>
-                  {controller.observed ? "View XML source" : "Edit XML source"}
-                </button>}
-              </>
-            )}
-          </div>
-        </aside>
+      {controller.sourceOpen ? (
+        <SourceInspector controller={controller} onClose={() => controller.setSourceOpen(false)} />
+      ) : (
+        selected && (
+          <NodeInspector node={selected} logs={nodeLogs} controller={controller} onClose={() => setInspectedId(null)} />
+        )
       )}
     </div>
   );

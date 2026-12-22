@@ -129,6 +129,7 @@ export const generateThemeCss = (theme: CustomTheme): string => {
       --background-secondary: ${lightenDarkenColor(background, isColorDark(background) ? 5 : -5)}; /* Slightly lighter/darker bg */
       --text-color: ${text};
       --text-secondary: ${lightenDarkenColor(text, isColorDark(text) ? 20 : -20)}; /* Adjust secondary text */
+      --text-color-secondary: var(--text-secondary); /* The alias that index.css defines per theme */
       --border-color: ${border};
       --card-bg: ${cardBg};
       --card-border: ${lightenDarkenColor(border, isColorDark(border) ? 10 : -10)}; /* Slightly adjust card border */

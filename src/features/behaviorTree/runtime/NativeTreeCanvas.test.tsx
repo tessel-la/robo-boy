@@ -2,7 +2,9 @@ import { act, createEvent, fireEvent, render, screen, within } from '@testing-li
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import NodePalette from '../components/NodePalette';
+import { NodeInspector } from './NativeInspector';
 import NativeTreeCanvas from './NativeTreeCanvas';
+import type { SourceNode } from './projection';
 import type { RuntimeObservation } from './types';
 import { useNativeTreeController, type NativeTreeController } from './useNativeTreeController';
 import type { useRemoteTreeRuntime } from './useRemoteTreeRuntime';
@@ -47,7 +49,7 @@ function Editor({ observed }: { observed?: RuntimeObservation }) {
   );
 }
 const canvas = () => screen.getByTestId('bt-canvas');
-const node = (label: string) => within(canvas()).getByTitle(label).closest('.bt-node')!;
+const node = (label: string) => within(canvas()).getByText(label, { selector: '.bt-node-label' }).closest('.bt-node')!;
 /** A keyboard or assistive click has no click count, so it inspects at once. */
 const inspect = (label: string) => fireEvent.click(node(label));
 const button = (name: string) => screen.getByRole('button', { name });
@@ -75,7 +77,7 @@ describe('native tree canvas', () => {
     expect(controller.document!.xml).not.toContain('seconds="2.5"');
     fireEvent.blur(seconds);
     expect(controller.document!.xml).toContain('seconds="2.5"');
-    fireEvent.click(button('Add port'));
+    expect(button('Add port')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('New attribute or port'), { target: { value: ' _skipIf ' } });
     fireEvent.change(screen.getByLabelText('New port value'), { target: { value: 'done' } });
     fireEvent.click(button('Add port'));
@@ -143,10 +145,38 @@ describe('native tree canvas', () => {
     expect(controller.actionError).toContain('Drop a node or a subtree of this tree type');
   });
 
+  it.each([
+    [{ status: 'running', nativeStatus: 'RUNNING' }, 'Running'],
+    [{ status: 'success', nativeStatus: 'SUCCESS' }, 'Succeeded'],
+    [{ status: 'failure', nativeStatus: 'FAILURE' }, 'Failed'],
+    [{ status: 'idle', nativeStatus: 'SKIPPED', lastResult: 'success' }, 'Skipped'],
+    [{ status: 'idle', nativeStatus: 'IDLE', lastResult: 'success' }, 'Last run succeeded'],
+    [{ status: 'idle', nativeStatus: 'IDLE' }, 'Idle'],
+    [{ status: 'idle', nativeStatus: 'unavailable' }, 'State unknown'],
+  ])('describes %o as %s', (state, text) => {
+    const node = { id: '1', parentId: null, type: 'Drive', label: 'Drive', feedback: '', ...state } as unknown as SourceNode;
+    render(<NodeInspector node={node} logs={[]} controller={{ editable: false } as NativeTreeController} onClose={() => {}} />);
+    // The type is not repeated under a node that has no name of its own.
+    expect(screen.getByRole('complementary').textContent).toBe(`${text}Drive`);
+  });
+
+  it('shows what the action behind a node reported', () => {
+    const node = { id: '1', parentId: null, type: 'RosAction', label: 'Drive', feedback: '', status: 'failure', nativeStatus: 'FAILURE' } as unknown as SourceNode;
+    const logs = [
+      { type: 'feedback', id: '1', feedback: { progress: 0.2 } },
+      { type: 'feedback', id: '1', feedback: { progress: 0.7 } },
+      { type: 'result', id: '1', result: { reached: false }, error: 'Goal aborted' },
+    ];
+    render(<NodeInspector node={node} logs={logs} controller={{ editable: false } as NativeTreeController} onClose={() => {}} />);
+    expect(screen.getByRole('region', { name: 'What went wrong' })).toHaveTextContent('Goal aborted');
+    expect(screen.getByRole('region', { name: 'Feedback' })).toHaveTextContent('0.7');
+    expect(screen.getByRole('region', { name: 'Feedback' })).not.toHaveTextContent('0.2');
+    expect(screen.getByRole('region', { name: 'Result' })).toHaveTextContent('reached');
+  });
+
   it('edits the XML source and closes it with Escape', () => {
     render(<Editor />);
-    inspect('First');
-    fireEvent.click(button('Edit XML source'));
+    act(() => controller.setSourceOpen(true));
     fireEvent.change(screen.getByLabelText('Tree XML'), { target: { value: xml.replace('"First"', '"Renamed"') } });
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.queryByLabelText('Tree XML')).not.toBeInTheDocument();
@@ -163,10 +193,11 @@ describe('native tree canvas', () => {
     expect(node('Drive')).toHaveTextContent('Last result: failure');
     expect(node('Drive')).toHaveTextContent('goal: {dock}');
     inspect('Drive');
+    expect(screen.getByRole('complementary')).toHaveTextContent('Last run failed');
     expect(screen.getByRole('complementary')).toHaveTextContent('No path');
     expect(screen.queryByRole('button', { name: 'Delete branch' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Node attribute goal')).not.toBeInTheDocument();
-    fireEvent.click(button('View XML source'));
+    act(() => controller.setSourceOpen(true));
     expect(screen.getByLabelText('Tree XML')).toHaveAttribute('readonly');
   });
 });

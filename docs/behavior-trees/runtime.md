@@ -39,7 +39,7 @@ when native controls reset them to idle within a tick. The chip beside **Run** s
 ## Edit a native tree
 
 Drag nodes from the palette, or tap one to append it under the root. Connect the bottom handle of a parent to the top
-handle of a child, click a node to edit its ports, and use **Earlier** and **Later** to change child order. Braced
+handle of a child, click a node to edit its ports, and use the arrows in its popup to change child order. Braced
 values such as `{target}` read from the native blackboard. Undo and redo work from the toolbar or with
 Ctrl/Cmd+Z. Editing is locked while the tree runs: an edit takes effect at the next **Run**. Layout-only
 edits leave the executable XML unchanged. AI generation and pause are unavailable for native trees.

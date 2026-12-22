@@ -73,8 +73,7 @@
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--border-color, #e0e0e0);
-  border-top: 3px solid var(--exec-tone);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--card-bg, #ffffff);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
   color: var(--text-color, #333333);
@@ -90,8 +89,11 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 11px 12px 9px;
-  border-bottom: 1px solid var(--border-color, #e0e0e0);
+  padding: 12px;
+}
+
+.bt-exec-card-header .ui-close {
+  margin: -6px -6px 0 0;
 }
 
 .bt-exec-card-heading {
@@ -148,7 +150,7 @@
   display: grid;
   gap: 10px;
   min-height: 0;
-  padding: 10px 12px 12px;
+  padding: 0 12px 12px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;

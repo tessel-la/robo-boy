@@ -324,9 +324,8 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await page.locator('.bt-native-node').filter({ hasText: 'Move 1 cm' }).click();
       const details = page.getByLabel('Node details', { exact: true });
       await expect(details).toContainText('action_name');
-      await details.getByText('Execution details', { exact: true }).click();
       await expect(details).toContainText('progress');
-      await expect(details).toContainText('result');
+      await expect(details).toContainText('Result');
       await page.getByRole('button', { name: 'Close inspector', exact: true }).click();
       await menuAction(page, 'Reset');
       await expect(page.getByTestId('bt-runtime-state')).toHaveAttribute('data-state', 'loaded');
