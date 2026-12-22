@@ -219,16 +219,21 @@ function NativeCanvasContent({
   const [edgeChild, setEdgeChild] = useState<string | null>(null);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const inspectTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(inspectTimer.current), [controller.viewKey]);
-  useEffect(() => {
+  const pendingClick = useRef<string | null>(null);
+  const clearPendingClick = () => {
     clearTimeout(inspectTimer.current);
+    pendingClick.current = null;
+  };
+  useEffect(() => clearPendingClick, [controller.viewKey]);
+  useEffect(() => {
+    clearPendingClick();
     setInspectedId(null);
   }, [controller.viewKey, controller.sourceOpen]);
   useEffect(() => {
     if (!controller.sourceOpen && !inspectedId) return;
     const close = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        clearTimeout(inspectTimer.current);
+        clearPendingClick();
         controller.setSourceOpen(false);
         setInspectedId(null);
       }
@@ -323,7 +328,7 @@ function NativeCanvasContent({
           );
         }}
         onEdgeClick={(_, edge) => {
-          clearTimeout(inspectTimer.current);
+          clearPendingClick();
           setInspectedId(null);
           setEdgeChild(controller.nodes.find(node => node.id === edge.target)?.editId || null);
         }}
@@ -331,25 +336,29 @@ function NativeCanvasContent({
         panOnDrag={interactionMode === 'pan'}
         selectionOnDrag={interactionMode === 'select'}
         onNodeClick={(event, node) => {
-          clearTimeout(inspectTimer.current);
+          const second = pendingClick.current === node.id;
+          clearPendingClick();
           setEdgeChild(null);
-          // Let a subtree double-click finish before an inspector can cover it.
-          if (node.data.subtreeView && event.detail)
-            inspectTimer.current = setTimeout(() => setInspectedId(node.id), 400);
-          else setInspectedId(node.id);
+          const path = node.data.subtreeView;
+          if (!path || !event.detail) setInspectedId(node.id);
+          // Counted here because Firefox sends no double-click for two taps.
+          else if (second) controller.openSubtree(path);
+          else {
+            // Wait for a second click before an inspector can cover the node.
+            pendingClick.current = node.id;
+            inspectTimer.current = setTimeout(() => {
+              pendingClick.current = null;
+              setInspectedId(node.id);
+            }, 400);
+          }
         }}
         onPaneClick={() => {
-          clearTimeout(inspectTimer.current);
+          clearPendingClick();
           setInspectedId(null);
           setEdgeChild(null);
         }}
         onMoveStart={event => {
           if (event) onManualNavigation();
-        }}
-        onNodeDoubleClick={(_, node) => {
-          clearTimeout(inspectTimer.current);
-          const path = (node.data as SourceNode).subtreeView;
-          if (path) controller.openSubtree(path);
         }}
         minZoom={0.05}
         maxZoom={2}

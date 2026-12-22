@@ -116,7 +116,10 @@ jobs:
           echo "| Frontend, unit, build | ${{ steps.filter.outputs.frontend }} | $([ '${{ steps.filter.outputs.frontend }}' = 'true' ] && echo 'Run' || echo 'Skip unless manually triggered') |"
           echo "| E2E | ${{ steps.filter.outputs.e2e }} | $([ '${{ steps.filter.outputs.frontend }}' = 'true' ] || [ '${{ steps.filter.outputs.e2e }}' = 'true' ] && echo 'Run' || echo 'Skip unless manually triggered') |"
           echo "| ROS host services | ${{ steps.filter.outputs.ros }} | $([ '${{ steps.filter.outputs.ros }}' = 'true' ] && echo 'Run' || echo 'Skip unless manually triggered') |"
-          echo "| Native BT and Genesis | ${{ steps.filter.outputs.native_bt }} | $([ '${{ steps.genesis.outputs.available }}' != 'true' ] && echo 'Skip: GENESIS_SIM_TOKEN is not set' || { [ '${{ steps.filter.outputs.native_bt }}' = 'true' ] && echo 'Run' || echo 'Skip unless manually triggered'; }) |"
+          if [ '${{ steps.genesis.outputs.available }}' != 'true' ]; then native_plan='Skip: GENESIS_SIM_TOKEN is not set'
+          elif [ '${{ steps.filter.outputs.native_bt }}' = 'true' ]; then native_plan='Run'
+          else native_plan='Skip unless manually triggered'; fi
+          echo "| Native BT and Genesis | ${{ steps.filter.outputs.native_bt }} | $native_plan |"
         } >> "$GITHUB_STEP_SUMMARY"
 
   test:
