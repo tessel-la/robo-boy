@@ -553,6 +553,10 @@ const blankTree = (type: TreeType | null): BehaviorTree => {
   return { id: uuidv4(), name, nodes: [], edges: [], createdAt: now, updatedAt: now };
 };
 
+/** A native tree exactly as `blankTree` made it. */
+const isUntouched = ({ nativeDocument }: BehaviorTree) =>
+  !!nativeDocument?.runtime && !nativeDocument.editor && nativeDocument.xml === blankXml(nativeDocument.runtime);
+
 const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   ros,
   isConnected,
@@ -592,6 +596,8 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   const [rootTree, setRootTree] = useState<BehaviorTree | null>(null);
   // The tree left behind in each type, so switching back returns to it.
   const drafts = useRef(new Map<TreeType, BehaviorTree>());
+  // The types left while editing, not while watching the robot or with an untouched blank tree.
+  const leftInEditor = useRef(new Set<TreeType>());
   const [treePath, setTreePath] = useState<string[]>([]);
   const blackboardVariables = useMemo(() => listBlackboardVariables({
     nodes,
@@ -1736,7 +1742,16 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   }, [edges, loadRootTree, nodes, pushUndoSnapshot]);
 
   const handleTypeChange = (type: TreeType) => {
-    setWatched(null);
+    if (type === treeType) return;
+    // Return to what was open under this type. Where that is no work of the user, show what the robot runs.
+    if (treeType) {
+      if (watched || !currentTree || isUntouched(currentTree)) leftInEditor.current.delete(treeType);
+      else leftInEditor.current.add(treeType);
+    }
+    const onRobot = robotTrees.filter(item => item.runtime === type && item.connected);
+    setWatched(
+      leftInEditor.current.has(type) ? null : (onRobot.find(item => item.state === 'running') ?? onRobot[0] ?? null)
+    );
     setWatchDismissed(true);
     // XML that both native types can read becomes the chosen one, in place.
     if (currentTree?.nativeDocument?.runtime === null && type !== 'json') {

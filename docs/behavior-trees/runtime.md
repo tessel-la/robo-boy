@@ -8,9 +8,11 @@ files in a folder.
 ## Switch between tree types
 
 The icons in the toolbar choose the type. Each type keeps its own open tree, so choosing another one never
-discards your edits, and choosing the first one again brings them back with their undo history. The first time you
-choose a type, the panel opens your most recently saved tree of that type, or a blank one. Open drafts last until
-the panel closes; use **Save** to keep a tree. A type cannot be changed while a tree runs from the panel.
+discards your edits, and choosing the first one again brings them back with their undo history. Where you have no open
+tree of a type yet, its icon shows the tree of that type that the robot runs by itself. **Back to editor** in the menu
+leaves it for the editor. If the robot runs none, the panel opens your most recently saved tree of that type, or a blank
+one. Open drafts last until the panel closes; use **Save** to keep a tree. A type cannot be changed while a tree runs
+from the panel.
 
 XML selects its type when its syntax identifies it: `BTCPP_format="4"` is BehaviorTree.CPP; `memory` or `policy`
 attributes and distinctive built-ins are py_trees. XML that both can read, for example a lone custom `Wait`, shows

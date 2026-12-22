@@ -133,6 +133,48 @@ describe('tree types', () => {
     expect(type('robo-boy')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('shows the running robot tree of a type when its icon is chosen', () => {
+    const observe = (runtimeId: string, name: string, state = 'running') => ({
+      id: name, runtime: runtimeId, name, source: name, connected: true, updatedAt: 1, state, result: null, error: null, nodes: [],
+    });
+    runtime.state.observations = [
+      observe('py_trees', 'Python mission'),
+      observe('btcpp', 'Idle mission', 'loaded'),
+      observe('btcpp', 'Cpp mission'),
+    ];
+    render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    expect(treeName()).toContain('Python mission');
+    fireEvent.click(type('BehaviorTree.CPP'));
+    expect(treeName()).toContain('Cpp mission');
+    fireEvent.click(type('BehaviorTree.CPP'));
+    expect(treeName()).toContain('Cpp mission');
+    openMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to editor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
+    expect(treeName()).toContain('Untitled');
+    expect(type('BehaviorTree.CPP')).toHaveAttribute('aria-pressed', 'true');
+    // An untouched blank tree is nothing to return to.
+    fireEvent.click(type('py_trees'));
+    expect(treeName()).toContain('Python mission');
+    fireEvent.click(type('BehaviorTree.CPP'));
+    expect(treeName()).toContain('Cpp mission');
+  });
+
+  it('returns to a tree being edited even while the robot runs one of its type', async () => {
+    render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    openMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Examples/go2_patrol_btcpp.xml' }));
+    await waitFor(() => expect(type('BehaviorTree.CPP')).toHaveAttribute('aria-pressed', 'true'));
+    const editing = treeName();
+    runtime.state.observations = [
+      { id: 'robot', runtime: 'btcpp', name: 'Cpp mission', source: 'groot', connected: true, updatedAt: 1, state: 'running', result: null, error: null, nodes: [] },
+    ];
+    fireEvent.click(type('py_trees'));
+    fireEvent.click(type('BehaviorTree.CPP'));
+    expect(treeName()).toBe(editing);
+  });
+
   it('asks for a prefix only when subtree names clash', async () => {
     render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
     fireEvent.click(type('BehaviorTree.CPP'));
