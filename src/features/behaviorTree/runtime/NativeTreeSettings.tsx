@@ -116,26 +116,30 @@ export default function NativeTreeSettings({
           />
         </div>
       )}
-      <button
-        type="button"
-        className="bt-menu-row"
-        title="Check on the robot without running"
-        disabled={controller.locked || !controller.ready || !!preview.error}
-        onClick={controller.validate}
-      >
-        <FiCheckCircle aria-hidden="true" />
-        <span className="bt-menu-row-label">Check tree</span>
-      </button>
-      <button
-        type="button"
-        className="bt-menu-row"
-        title="Clear the results of the last run"
-        disabled={controller.locked || !controller.ready || !controller.session}
-        onClick={controller.reset}
-      >
-        <FiRotateCcw aria-hidden="true" />
-        <span className="bt-menu-row-label">Reset</span>
-      </button>
+      {controller.ready && !preview.error && (
+        <button
+          type="button"
+          className="bt-menu-row"
+          title="Check on the robot without running"
+          disabled={controller.locked}
+          onClick={controller.validate}
+        >
+          <FiCheckCircle aria-hidden="true" />
+          <span className="bt-menu-row-label">Check tree</span>
+        </button>
+      )}
+      {controller.ready && controller.session && (
+        <button
+          type="button"
+          className="bt-menu-row"
+          title="Clear the results of the last run"
+          disabled={controller.locked}
+          onClick={controller.reset}
+        >
+          <FiRotateCcw aria-hidden="true" />
+          <span className="bt-menu-row-label">Reset</span>
+        </button>
+      )}
       {source}
       {controller.differentHostTree && (
         <button

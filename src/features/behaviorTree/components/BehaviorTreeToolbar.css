@@ -541,14 +541,6 @@
   background-color: var(--text-color-secondary, #aaaaaa);
 }
 
-.bt-menu-empty {
-  padding: 28px 16px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-color-secondary, #888888);
-  line-height: 1.6;
-}
-
 .bt-menu-tree-row {
   display: flex;
   align-items: center;
@@ -1050,8 +1042,7 @@
   text-align: left;
   cursor: pointer;
 }
-.bt-menu-section > .bt-menu-row,
-.bt-menu-tree-item {
+.bt-menu-section > .bt-menu-row {
   width: calc(100% + 16px);
   margin: 0 -8px;
 }
@@ -1112,6 +1103,11 @@
 .bt-type-row input:checked + .bt-persistent-toggle-track span {
   transform: translateX(12px);
 }
+/* Beside the section's name, not across from it. */
+.bt-menu-section-top > .bt-menu-note {
+  flex: 1;
+  margin-left: 12px;
+}
 .bt-menu-refresh {
   margin: -8px -8px -8px 0;
 }
@@ -1119,10 +1115,9 @@
   width: 16px;
   height: 16px;
 }
-.bt-menu-tree-item {
-  display: flex;
-  align-items: center;
-  min-width: 0;
+/* Below the switch of its type, in line with that type's name. */
+.bt-type-row ~ .bt-robot-tree {
+  padding-left: 38px;
 }
 @media (max-width: 600px) {
   .bt-menu-row {
@@ -1140,47 +1135,18 @@ fieldset.bt-menu-actions {
   padding: 0;
   min-width: 0;
 }
+fieldset.bt-menu-actions:disabled,
+.bt-menu-name-input:disabled {
+  opacity: 0.5;
+}
+fieldset.bt-menu-actions:disabled .bt-menu-action-btn {
+  pointer-events: none;
+}
 .bt-menu-hint {
   color: var(--text-color-secondary, #666);
   font-size: 12px;
   line-height: 1.5;
   margin: 8px 0;
-}
-.bt-repository-browser input:not([type='file']) {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 8px 10px;
-  background: var(--input-bg, var(--card-bg));
-  color: var(--text-color);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-}
-.bt-repository-files {
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-  padding: 0;
-  margin: 8px 0 0;
-}
-.bt-folder-file-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.bt-folder-file-info strong,
-.bt-folder-file-info small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bt-folder-file-info strong {
-  font-size: 12px;
-  font-weight: 600;
-}
-.bt-folder-file-info small {
-  color: var(--text-color-secondary);
-  font-size: 11px;
 }
 .bt-runtime-chip {
   display: block;

@@ -11,7 +11,6 @@ import {
   importBehaviorTree,
 } from '../storage/treeStorage';
 import './BehaviorTreeToolbar.css';
-import TreeRepositoryBrowser from '../repository/TreeRepositoryBrowser';
 import { SubtreeNameConflict } from '../runtime/authoring';
 import { TreeTypeIcon, treeTypeOf } from '../runtime/treeTypes';
 
@@ -21,6 +20,8 @@ interface Props {
   nodeCount: number;
   onSave: () => void;
   onLoad: (tree: BehaviorTree) => void;
+  /** Opens a tree read from a file. */
+  onImport: (tree: BehaviorTree) => void;
   onNew: () => void;
   onImportLibrary?: (tree: BehaviorTree, prefix?: string) => void;
   /** Rows about the open tree, shown under the file actions. */
@@ -37,6 +38,7 @@ export default function BehaviorTreeDocumentMenu({
   nodeCount,
   onSave,
   onLoad,
+  onImport,
   onNew,
   onImportLibrary,
   treeSettings,
@@ -152,10 +154,10 @@ export default function BehaviorTreeDocumentMenu({
       setImportError(null);
       const tree = await importBehaviorTree(file);
       if (tree) {
-        onLoad(tree);
+        onImport(tree);
         closeMenu();
       } else {
-        setImportError('Could not open this file. Choose a robo-boy JSON tree or self-contained BehaviorTree XML.');
+        setImportError('Not a behavior tree. Choose robo-boy JSON or self-contained BehaviorTree XML.');
       }
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -184,7 +186,7 @@ export default function BehaviorTreeDocumentMenu({
     setImportError(null);
     try {
       const tree = await importBehaviorTree(file);
-      if (!tree) throw new Error('Could not read this file. Choose self-contained BehaviorTree XML.');
+      if (!tree) throw new Error('Not a behavior tree. Choose self-contained BehaviorTree XML.');
       importLibrary(tree);
     } catch (error) {
       setImportError((error as Error).message);
@@ -237,8 +239,7 @@ export default function BehaviorTreeDocumentMenu({
       </div>
 
       <div className="bt-menu-section">
-        <label className="bt-menu-label">Actions</label>
-        <fieldset className="bt-menu-actions" disabled={isEditingLocked}>
+        <fieldset className="bt-menu-actions" aria-label="Tree file" disabled={isEditingLocked}>
           <button className="bt-menu-action-btn" onClick={() => handleNew()}>
             <svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor">
               <path d="M2 0h7l5 5v11H2V0z" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -259,19 +260,19 @@ export default function BehaviorTreeDocumentMenu({
             </svg>
             Save
           </button>
+          <button className="bt-menu-action-btn" onClick={handleImport}>
+            <svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor">
+              <path d="M7 11V2M3 6l4-5 4 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+              <path d="M1 12v3h12v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+            </svg>
+            Import
+          </button>
           <button className="bt-menu-action-btn" onClick={onExport}>
             <svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor">
               <path d="M7 1v9M3 7l4 5 4-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
               <path d="M1 12v3h12v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
             </svg>
             Export
-          </button>
-          <button className="bt-menu-action-btn" onClick={handleImport}>
-            <svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor">
-              <path d="M7 11V2M3 6l4-5 4 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-              <path d="M1 12v3h12v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-            </svg>
-            Open file
           </button>
         </fieldset>
       </div>
@@ -287,7 +288,7 @@ export default function BehaviorTreeDocumentMenu({
               onClick={() => libraryInput.current?.click()}
             >
               <FiFilePlus aria-hidden="true" />
-              <span className="bt-menu-row-label">Add subtrees from a file</span>
+              <span className="bt-menu-row-label">Import subtrees</span>
             </button>
           )}
           <input
@@ -301,16 +302,14 @@ export default function BehaviorTreeDocumentMenu({
         </div>
       )}
 
-      <div className="bt-menu-tree-section">
-        <label className="bt-menu-label">
-          Saved trees
-          {savedTrees.length > 0 && <span className="bt-menu-count">{savedTrees.length}</span>}
-        </label>
-        <div className="bt-menu-tree-list">
-          {savedTrees.length === 0 ? (
-            <div className="bt-menu-empty">No saved trees yet</div>
-          ) : (
-            savedTrees.map(({ tree }) => (
+      {savedTrees.length > 0 && (
+        <div className="bt-menu-tree-section">
+          <label className="bt-menu-label">
+            Saved trees
+            <span className="bt-menu-count">{savedTrees.length}</span>
+          </label>
+          <div className="bt-menu-tree-list">
+            {savedTrees.map(({ tree }) => (
               <div
                 key={tree.id}
                 className={`bt-menu-tree-row${tree.id === currentTree?.id ? ' active' : ''}`}
@@ -337,20 +336,12 @@ export default function BehaviorTreeDocumentMenu({
                   <FiX aria-hidden="true" />
                 </button>
               </div>
-            ))
-          )}
+              ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {children}
-      <TreeRepositoryBrowser
-        disabled={isEditingLocked}
-        onImportLibrary={onImportLibrary ? importLibrary : undefined}
-        onLoad={tree => {
-          onLoad(tree);
-          closeMenu();
-        }}
-      />
 
       {importError && (
         <div className="bt-save-toast error" role="alert">

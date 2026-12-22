@@ -293,7 +293,9 @@ test.describe('Behavior Tree panel', () => {
 
     await page.getByTestId('bt-menu-button').click();
     await expect(page.getByTestId('bt-menu-panel')).toBeVisible();
-    await expect(page.getByTestId('bt-menu-panel').getByText('Saved trees', { exact: true })).toBeVisible();
+    // Nothing is saved yet, so there is no list to show.
+    await expect(page.getByTestId('bt-menu-panel').getByRole('button', { name: 'Import', exact: true })).toBeVisible();
+    await expect(page.getByTestId('bt-menu-panel').getByText('Saved trees', { exact: true })).toHaveCount(0);
   });
 
   test('renames and saves a tree into localStorage', async ({ page }) => {
@@ -312,6 +314,9 @@ test.describe('Behavior Tree panel', () => {
       return JSON.parse(stored).map((item: { tree: { name: string } }) => item.tree.name);
     });
     expect(savedTreeNames).toContain('Inspection Tree');
+    const savedTrees = page.getByTestId('bt-menu-panel').locator('.bt-menu-tree-section');
+    await expect(savedTrees.getByText(/^Saved trees/)).toBeVisible();
+    await expect(savedTrees.getByText('Inspection Tree', { exact: true })).toBeVisible();
   });
 
   test('searches loaded nodes by ROS name and focuses the result', async ({ page }) => {

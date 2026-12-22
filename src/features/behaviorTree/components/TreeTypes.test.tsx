@@ -28,12 +28,18 @@ const rename = (name: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
 };
 const file = (name: string, text: string) => new File([text], name, { type: 'application/xml' });
+const importXml = (text: string, name = 'tree.xml') => {
+  openMenu();
+  const input = document.querySelector('input[type="file"][accept=".json,.xml"]')!;
+  fireEvent.change(input, { target: { files: [file(name, text)] } });
+};
 
 describe('tree types', () => {
   beforeEach(() => {
     window.localStorage.clear();
     runtime.client.setEnabled.mockClear();
     Object.assign(runtime.state, {
+      connected: true,
       runtimes: [engine('btcpp'), engine('py_trees')],
       observations: [],
       session: null,
@@ -99,16 +105,58 @@ describe('tree types', () => {
     expect(screen.queryByRole('group', { name: 'Tree type' })).not.toBeInTheDocument();
   });
 
-  it('says when a type is off, because its running trees are hidden', () => {
-    const hint = 'py_trees is off, so its running trees are hidden. Turn it on below to see them.';
+  const mission = (runtimeId: string, name: string) => ({
+    id: name, runtime: runtimeId, name, source: name, connected: true, updatedAt: 1, state: 'running', result: null, error: null, nodes: [],
+  });
+  const typeRow = (name: string) => screen.getByRole('switch', { name: `Use ${name}` }).closest('label') as HTMLElement;
+
+  it('lists the running trees of the robot under their type, and says when they are hidden', () => {
+    runtime.state.observations = [mission('btcpp', 'Cpp mission'), mission('py_trees', 'Python mission')];
     const { rerender } = render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
     openMenu();
-    expect(screen.queryByText('Trees on robot')).not.toBeInTheDocument();
+    const menu = within(screen.getByTestId('bt-menu-panel'));
+    const python = menu.getByRole('button', { name: /Python mission/ });
+    expect(typeRow('py_trees').nextElementSibling).toBe(python);
+    expect(typeRow('py_trees').textContent).toBe('py_trees');
+    fireEvent.click(python);
+    expect(treeName()).toContain('Python mission');
     runtime.state.runtimes = [engine('btcpp'), engine('py_trees', false)];
     rerender(<BehaviorTreePanel ros={null} isConnected={false} isActive={false} />);
-    expect(screen.getByText('Trees on robot')).toBeInTheDocument();
-    expect(screen.getByText(hint)).toBeInTheDocument();
-    expect(screen.queryByText(/BehaviorTree\.CPP is off/)).not.toBeInTheDocument();
+    expect(menu.queryByRole('button', { name: /Python mission/ })).not.toBeInTheDocument();
+    expect(typeRow('py_trees')).toHaveTextContent('Trees hidden');
+    expect(typeRow('BehaviorTree.CPP')).not.toHaveTextContent('Trees hidden');
+  });
+
+  it('warns on the switch only while turning it off would stop a run', () => {
+    runtime.state.session = { id: 'one', runtime: 'btcpp', xml: blankXml('btcpp'), state: 'running', result: null, error: null, nodes: [] };
+    render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    openMenu();
+    expect(typeRow('BehaviorTree.CPP')).toHaveTextContent('Off stops its run');
+    expect(typeRow('py_trees').textContent).toBe('py_trees');
+  });
+
+  it('keeps the switches in view while the robot does not answer', () => {
+    Object.assign(runtime.state, { connected: false, runtimes: [] });
+    render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    openMenu();
+    expect(screen.getByText('No answer')).toBeInTheDocument();
+    for (const name of ['BehaviorTree.CPP', 'py_trees'])
+      expect(screen.getByRole('switch', { name: `Use ${name}` })).toBeDisabled();
+    expect(typeRow('py_trees').textContent).toBe('py_trees');
+    expect(screen.getByRole('button', { name: 'Look for tree types again' })).toBeEnabled();
+  });
+
+  it('offers to look again only when the robot lacks a type', () => {
+    const { rerender } = render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    openMenu();
+    expect(screen.queryByRole('button', { name: 'Look for tree types again' })).not.toBeInTheDocument();
+    runtime.state.runtimes = [engine('btcpp'), { ...engine('py_trees'), available: false, reason: 'No module named py_trees' }];
+    rerender(<BehaviorTreePanel ros={null} isConnected={false} isActive={false} />);
+    expect(typeRow('py_trees')).toHaveTextContent('Not installed');
+    expect(typeRow('py_trees')).toHaveAttribute('title', 'No module named py_trees');
+    expect(screen.getByRole('switch', { name: 'Use py_trees' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Look for tree types again' }));
+    expect(runtime.client.discover).toHaveBeenCalled();
   });
 
   it('leaves a watched robot tree for the editor of the chosen type', () => {
@@ -162,9 +210,7 @@ describe('tree types', () => {
 
   it('returns to a tree being edited even while the robot runs one of its type', async () => {
     render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
-    openMenu();
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Open Examples/go2_patrol_btcpp.xml' }));
+    importXml(blankXml('btcpp').replace('</BehaviorTree>', '<!-- mine --></BehaviorTree>'));
     await waitFor(() => expect(type('BehaviorTree.CPP')).toHaveAttribute('aria-pressed', 'true'));
     const editing = treeName();
     runtime.state.observations = [
@@ -219,11 +265,44 @@ describe('tree types', () => {
     expect(type('py_trees')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('opens an example with its own type', async () => {
+  it('imports a file as the type it is', async () => {
     render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
-    openMenu();
-    fireEvent.click(screen.getByRole('button', { name: 'Examples' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Open Examples/go2_patrol_py_trees.xml' }));
+    importXml(blankXml('py_trees'));
     await waitFor(() => expect(type('py_trees')).toHaveAttribute('aria-pressed', 'true'));
+    importXml(blankXml('btcpp'));
+    await waitFor(() => expect(type('BehaviorTree.CPP')).toHaveAttribute('aria-pressed', 'true'));
+  });
+
+  describe('XML that both native types can read', () => {
+    const shared = '<root><BehaviorTree ID="Main"><Wait seconds="1"/></BehaviorTree></root>';
+
+    it('takes the type in use', async () => {
+      render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+      fireEvent.click(type('py_trees'));
+      importXml(shared);
+      await waitFor(() => expect(treeName()).toContain('tree'));
+      expect(type('py_trees')).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('takes the only type that the robot can run', async () => {
+      runtime.state.runtimes = [engine('btcpp'), engine('py_trees', false)];
+      render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+      importXml(shared);
+      await waitFor(() => expect(type('BehaviorTree.CPP')).toHaveAttribute('aria-pressed', 'true'));
+    });
+
+    it('asks when either would do', async () => {
+      render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+      importXml(shared);
+      await waitFor(() => expect(screen.getByTestId('bt-runtime-state')).toHaveTextContent('Choose type'));
+    });
+  });
+
+  it('says so when a file is not a tree', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<BehaviorTreePanel ros={null} isConnected={false} isActive />);
+    importXml('{"configuration":true}', 'config.json');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not a behavior tree');
+    vi.restoreAllMocks();
   });
 });

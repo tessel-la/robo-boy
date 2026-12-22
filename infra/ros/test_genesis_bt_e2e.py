@@ -73,7 +73,7 @@ class RosRuntimeHarness(unittest.TestCase):
 
 class GenesisRuntimeE2E(RosRuntimeHarness):
     def source(self, runtime, goal=None):
-        source = Path('/examples/behavior_trees/genesis_' + ('btcpp' if runtime == 'btcpp' else 'py_trees') + '.xml').read_text()
+        source = Path('/fixtures/behavior_trees/genesis_' + ('btcpp' if runtime == 'btcpp' else 'py_trees') + '.xml').read_text()
         if goal is not None:
             import re
             source = re.sub(r'goal_b64="[^"]*"', 'goal_b64="' + base64.b64encode(json.dumps(goal).encode()).decode() + '"', source)
@@ -141,7 +141,7 @@ class GenesisRuntimeE2E(RosRuntimeHarness):
         for runtime in ('btcpp', 'py_trees'):
             for variant in ('transfer', 'recovery'):
                 with self.subTest(runtime=runtime, variant=variant):
-                    source = Path(f'/examples/behavior_trees/genesis_{variant}_{runtime}.xml').read_text()
+                    source = Path(f'/fixtures/behavior_trees/genesis_{variant}_{runtime}.xml').read_text()
                     self.command('validate', runtime=runtime, xml=source, mainTreeId='Main')
                     loaded = self.load(runtime, source, 'Main')
                     for run in range(2):

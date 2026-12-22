@@ -2,8 +2,7 @@
 
 robo-boy runs its own JSON trees, **BehaviorTree.CPP 4** trees and **py_trees 2.6** trees in one panel, with
 the same menu, toolbar, palette and canvas. An icon tells the types apart: a gamepad for robo-boy, C++ for
-BehaviorTree.CPP and the Python mark for py_trees. The same icon marks saved trees, trees on the robot and
-files in a folder.
+BehaviorTree.CPP and the Python mark for py_trees. The same icon marks saved trees and trees on the robot.
 
 ## Switch between tree types
 
@@ -15,14 +14,14 @@ one. Open drafts last until the panel closes; use **Save** to keep a tree. A typ
 from the panel.
 
 XML selects its type when its syntax identifies it: `BTCPP_format="4"` is BehaviorTree.CPP; `memory` or `policy`
-attributes and distinctive built-ins are py_trees. XML that both can read, for example a lone custom `Wait`, shows
+attributes and distinctive built-ins are py_trees. XML that both can read, for example a lone custom `Wait`, takes the
+native type you are using, or else the only one that is on and installed on the robot. If either would do, the panel shows
 **Choose type** until you pick an icon. robo-boy never translates a tree from one type to another.
 
 ## Run a tree
 
 1. Connect to the ROS host and [request control](../robot-control.md).
-2. Open a tree with **Open file**, **Open folder**, **Examples** or **Saved trees**, or start one with **New**.
-   [Examples](../../examples/behavior_trees/README.md) has the same trees for both native types.
+2. Open a tree with **Import** (robo-boy JSON or native XML) or from **Saved trees**, or start one with **New**.
 3. If a document contains several trees, choose the **Tree to run** in the menu. One tree needs no choice.
 4. Press **Run**. robo-boy loads the current XML on the host and starts it. **Check tree** in the menu validates on
    the host without running.
@@ -44,8 +43,7 @@ values such as `{target}` read from the native blackboard. Undo and redo work fr
 Ctrl/Cmd+Z. Editing is locked while the tree runs: an edit takes effect at the next **Run**. Layout-only
 edits leave the executable XML unchanged. AI generation and pause are unavailable for native trees.
 
-**Add subtrees from a file** in the menu, or **+** beside an XML file in an open folder, adds all of that file's
-definitions, nested dependencies and port metadata to the palette. The file must be of the same type and self-contained,
+**Import subtrees** in the menu adds all of a file's definitions, nested dependencies and port metadata to the palette. The file must be of the same type and self-contained,
 with includes inlined. If a name already exists, nothing is changed and robo-boy asks for a prefix. The prefix renames
 the added definitions and their references; Python subtree namespaces may change.
 
@@ -54,16 +52,13 @@ definition needs one connected root and valid control and decorator arity. **XML
 canvas; editing it there replaces the visual draft, so save first to keep unconnected nodes. The host owns the
 ports and arity of custom nodes; **Check tree** verifies them.
 
-**Open folder** lists the JSON and XML trees of a folder or checked-out repository. GitHub browsing is not part of
-the panel.
-
 ## Choose what this robot runs
 
-**Tree types on this robot** in the menu has one switch for each native type, with its version or the reason it cannot
-run. Turning a type off stops the tree robo-boy runs with it, requests cancellation of its ROS goals, closes its worker,
-and hides its icon and its robot trees. While a type is off, **Trees on robot** says that its running trees are hidden.
+**On this robot** in the menu has one switch for each native type, with the trees that the robot runs by itself below it.
+Hover a type for its version, or for the reason it cannot run. Turning a type off stops the tree robo-boy runs with it, requests cancellation of its ROS goals, closes its worker,
+and hides its icon and its robot trees. While a type is off, its row says **Trees hidden**.
 The open document stays. The switches belong to the connected host and last
-until its executor restarts. The refresh button looks for the types again. A missing type is never replaced by the other.
+until its executor restarts. If a type is missing, a refresh button looks for it again. A missing type is never replaced by the other.
 
 A lost ROS connection leaves the remote tree unchanged. The panel reports that it can no longer see the tree and does
 not claim that it stopped. After you reconnect, **Open the tree on the robot** opens a tree that differs from the one
@@ -181,8 +176,8 @@ Both workers isolate session blackboards and propagate native exceptions.
 
 ## Genesis and tests
 
-Equivalent native examples live in `examples/behavior_trees` and in Genesis's
-examples directory. Genesis's `docker-compose.bt.yml` overlay supplies an
+The trees these tests run are in `e2e/fixtures/behavior_trees`; Genesis has more in
+its examples directory. Genesis's `docker-compose.bt.yml` overlay supplies an
 optional ROS executor sidecar, using its existing ROS action servers and shared
 interface overlay. Its guide documents how to avoid duplicate endpoints.
 

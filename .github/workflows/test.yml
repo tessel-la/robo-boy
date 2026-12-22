@@ -83,7 +83,7 @@ jobs:
             - 'infra/docker/genesis_bt_test_entrypoint.sh'
             - 'infra/docker/ros_entrypoint.sh'
             - 'src/features/behaviorTree/**'
-            - 'examples/behavior_trees/**'
+            - 'e2e/fixtures/behavior_trees/**'
             - 'scripts/test-native-bt-genesis.sh'
             - 'e2e/native-bt-genesis.spec.ts'
             - 'e2e/external-bt-genesis.spec.ts'

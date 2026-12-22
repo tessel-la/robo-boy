@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 
 // Opt-in live integration. No ROS/WebSocket or action mocks are installed.
@@ -119,21 +118,21 @@ test.describe('native runtimes against Genesis ROS host', () => {
       await page.getByTestId('bt-redo').click();
       await expect(page.locator('.react-flow__edge')).toHaveCount(0);
       await connectHandles();
-      const folder = info.outputPath('subtree-library');
-      mkdirSync(folder, { recursive: true });
       const source = `<root ${runtime === 'btcpp' ? 'BTCPP_format="4"' : ''}>
         <!-- reusable library -->
         <BehaviorTree ID="Task" ${runtime === 'py_trees' ? 'delay="0.2"' : ''}><Sequence ${runtime === 'py_trees' ? 'memory="true"' : ''}><SubTree ID="WaitPhase" seconds="{delay}"/></Sequence></BehaviorTree>
         <BehaviorTree ID="WaitPhase"><Wait name="Library wait" seconds="{seconds}"/></BehaviorTree>
         <TreeNodesModel><SubTree ID="Task"><input_port name="delay" default="0.2"/></SubTree></TreeNodesModel>
       </root>`;
-      writeFileSync(resolve(folder, 'tasks.xml'), source);
+      const addSubtrees = () =>
+        page
+          .getByLabel('Subtree library file')
+          .setInputFiles({ name: 'tasks.xml', mimeType: 'application/xml', buffer: Buffer.from(source) });
       await page.getByTestId('bt-menu-button').click();
-      await page.locator('input[webkitdirectory]').setInputFiles(folder);
-      await page.getByRole('button', { name: /Add subtrees from .*tasks\.xml$/ }).click();
+      await addSubtrees();
       await expect(page.getByLabel('Main XML tree')).toHaveValue('Main');
       // Collision errors do not replace or partially modify the current document.
-      await page.getByRole('button', { name: /Add subtrees from .*tasks\.xml$/ }).click();
+      await addSubtrees();
       await expect(page.getByRole('alert')).toContainText('already exists');
       await page.getByLabel('Prefix', { exact: true }).fill('extra');
       await page.getByRole('button', { name: 'Add subtrees', exact: true }).click();
@@ -248,7 +247,7 @@ test.describe('native runtimes against Genesis ROS host', () => {
       const moving = Buffer.from(
         JSON.stringify({ x: 0.01, translation_frame: 'world', duration: 1.2, timeout: 5 })
       ).toString('base64');
-      const source = readFileSync(`examples/behavior_trees/genesis_${runtime}.xml`, 'utf8')
+      const source = readFileSync(`e2e/fixtures/behavior_trees/genesis_${runtime}.xml`, 'utf8')
         .replace(/goal_b64="[^"]*"/, `goal_b64="${moving}"`)
         .replace('seconds="0.2"', 'seconds="0.8"');
       await importTree(page, runtime, source);
@@ -380,7 +379,7 @@ test.describe('native runtimes against Genesis ROS host', () => {
         await page.goto('/');
         await connect(page);
         await panel(page);
-        const source = readFileSync(`examples/behavior_trees/genesis_${variant}_${runtime}.xml`, 'utf8');
+        const source = readFileSync(`e2e/fixtures/behavior_trees/genesis_${variant}_${runtime}.xml`, 'utf8');
         await importTree(page, runtime, source);
         await page.getByTestId('bt-palette-toggle').click();
         await page.getByRole('button', { name: 'View subtree Pick', exact: true }).click();

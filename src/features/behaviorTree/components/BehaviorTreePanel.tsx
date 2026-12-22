@@ -4,7 +4,7 @@ import NativeTreeCanvas from '../runtime/NativeTreeCanvas';
 import NativeTreeSettings, { NativeTreeStatus } from '../runtime/NativeTreeSettings';
 import { useNativeTreeController } from '../runtime/useNativeTreeController';
 import { RuntimeObservation } from '../runtime/types';
-import RuntimeEngineSettings from '../runtime/RuntimeEngineSettings';
+import RobotTrees from '../runtime/RobotTrees';
 import { TreeType, TreeTypeIcon, TreeTypePicker, treeTypeOf, treeTypes } from '../runtime/treeTypes';
 import { blankXml, nativeTreeFromXml, newXmlTemplate, resolveTreeRuntime } from '../runtime/xml';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
@@ -1741,6 +1741,18 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
     loadRootTree(tree);
   }, [edges, loadRootTree, nodes, pushUndoSnapshot]);
 
+  // XML that both native types can read takes the type in use, or else the only one that this robot can run.
+  const handleImport = (tree: BehaviorTree) => {
+    const resolved = resolveTreeRuntime(tree);
+    const runnable = nativeRuntime.state.runtimes.filter(item => item.available && item.enabled !== false);
+    const runtime =
+      treeType && treeType !== 'json' ? treeType : runnable.length === 1 ? runnable[0].id : null;
+    handleLoad(
+      resolved.nativeDocument && !resolved.nativeDocument.runtime && runtime
+        ? { ...resolved, nativeDocument: { ...resolved.nativeDocument, runtime } }
+        : resolved
+    );
+  };
   const handleTypeChange = (type: TreeType) => {
     if (type === treeType) return;
     // Return to what was open under this type. Where that is no work of the user, show what the robot runs.
@@ -3288,8 +3300,6 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   const typeEnabled = (type: TreeType | null) =>
     nativeRuntime.state.runtimes.find(runtime => runtime.id === type)?.enabled !== false;
   const robotTrees = nativeRuntime.state.observations?.filter(item => typeEnabled(item.runtime)) || [];
-  // The robot does not look for the trees of a type that is off, so an empty list would read as "nothing runs".
-  const typesOff = replay || !nativeRuntime.state.connected ? [] : treeTypes.filter(({ id }) => !typeEnabled(id));
 
   return (
     <div className="behavior-tree-panel" data-testid="behavior-tree-panel">
@@ -3312,12 +3322,13 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
                 showSaveNotice({
                   type: ok ? 'success' : 'error',
                   title: ok ? 'Tree saved' : 'Save failed',
-                  message: ok ? 'The tree, layout and draft connections were saved.' : 'Could not save tree.',
+                  message: ok ? `"${currentTree!.name}" is stored locally.` : 'The tree could not be saved. Please try again.',
                 });
               }
             : handleSave
         }
         onLoad={handleLoad}
+        onImport={handleImport}
         onNew={handleNew}
         onImportLibrary={!watched && nativeDocument ? native.importLibrary : undefined}
         typePicker={
@@ -3329,7 +3340,10 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
           />
         }
         treeSettings={
-          nativeDocument ? closeMenu => <NativeTreeSettings controller={native} onClose={closeMenu} /> : undefined
+          // A watched tree has only its source to offer, and not every robot publishes that.
+          nativeDocument && (!watched || native.sourceXml)
+            ? closeMenu => <NativeTreeSettings controller={native} onClose={closeMenu} />
+            : undefined
         }
         runtimeStatus={
           nativeDocument ? <NativeTreeStatus controller={native} state={nativeRuntime.state} /> : undefined
@@ -3346,47 +3360,16 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
         }
         runDisabled={replay}
         runtimeSettings={
-          <>
-            {(watched || robotTrees.length > 0 || typesOff.length > 0) && (
-              <div className="bt-menu-section">
-                <span className="bt-menu-label">{replay ? 'Recorded trees' : 'Trees on robot'}</span>
-                {robotTrees.map(item => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="bt-menu-row"
-                    aria-pressed={watched?.id === item.id}
-                    disabled={isExecuting}
-                    title={item.source}
-                    onClick={() => setWatched(item)}
-                  >
-                    <TreeTypeIcon type={item.runtime} />
-                    <span className="bt-menu-row-label">{item.name}</span>
-                    <small>{item.connected && nativeRuntime.state.connected ? item.state : 'disconnected'}</small>
-                  </button>
-                ))}
-                {watched && (
-                  <button
-                    type="button"
-                    className="bt-menu-row"
-                    onClick={() => {
-                      setWatched(null);
-                      setWatchDismissed(true);
-                    }}
-                  >
-                    <FiArrowLeft aria-hidden="true" />
-                    <span className="bt-menu-row-label">Back to editor</span>
-                  </button>
-                )}
-                {typesOff.map(({ id, label }) => (
-                  <p className="bt-menu-hint" key={id}>
-                    {label} is off, so its running trees are hidden. Turn it on below to see them.
-                  </p>
-                ))}
-              </div>
-            )}
-            <RuntimeEngineSettings runtime={nativeRuntime} />
-          </>
+          <RobotTrees
+            runtime={nativeRuntime}
+            replay={replay}
+            watched={watched}
+            disabled={isExecuting}
+            onWatch={tree => {
+              setWatched(tree);
+              if (!tree) setWatchDismissed(true);
+            }}
+          />
         }
         onExecute={nativeDocument ? native.run : handleExecute}
         onPause={handlePause}

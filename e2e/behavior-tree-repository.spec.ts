@@ -17,7 +17,7 @@ async function openPanel(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('behavior-tree-panel')).toBeVisible();
 }
 
-test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtrees and engine selection', async ({
+test('uses one shell for repeated JSON, C++ and py_trees imports, subtrees and engine selection', async ({
   page,
 }, info) => {
   await openPanel(page);
@@ -29,7 +29,7 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
       document.querySelector('[aria-label="Tree type"]'),
     ];
   });
-  const folder = info.outputPath('tree-repository');
+  const folder = info.outputPath('trees');
   mkdirSync(folder, { recursive: true });
   const now = Date.now();
   writeFileSync(
@@ -40,11 +40,10 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
     })
   );
   for (const id of ['btcpp', 'py_trees'])
-    writeFileSync(resolve(folder, `${id}.xml`), readFileSync(`examples/behavior_trees/genesis_transfer_${id}.xml`));
+    writeFileSync(resolve(folder, `${id}.xml`), readFileSync(`e2e/fixtures/behavior_trees/genesis_transfer_${id}.xml`));
   for (const name of ['visual.json', 'btcpp.xml', 'py_trees.xml', 'btcpp.xml', 'visual.json', 'py_trees.xml']) {
     await page.getByTestId('bt-menu-button').click();
-    await page.locator('input[webkitdirectory]').setInputFiles(folder);
-    await page.locator('.bt-repository-files .bt-menu-row').filter({ hasText: name }).click();
+    await page.locator('input[type="file"][accept=".json,.xml"]').setInputFiles(resolve(folder, name));
     await expect
       .poll(() =>
         page.evaluate(() => {
@@ -102,7 +101,7 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
         )
         .toBe(id);
       await page.getByRole('button', { name: 'XML source', exact: true }).click();
-      const source = readFileSync(`examples/behavior_trees/genesis_transfer_${id}.xml`, 'utf8');
+      const source = readFileSync(`e2e/fixtures/behavior_trees/genesis_transfer_${id}.xml`, 'utf8');
       await expect(page.getByLabel('Tree XML')).toHaveValue(source);
       await engineButton(id === 'btcpp' ? 'py_trees' : 'btcpp').click();
       // Each type keeps its own open tree; coming back finds this one untouched.
@@ -172,34 +171,24 @@ test('uses one shell for repeated JSON, C++ and py_trees repository loads, subtr
   await page.screenshot({ path: info.outputPath('xml-menu-mobile.png'), animations: 'disabled' });
 });
 
-test('folder imports have clear names and paths without GitHub controls', async ({ page }, info) => {
+test('the menu has one way in and out for files, and lists only what applies', async ({ page }) => {
   await openPanel(page);
   await page.getByTestId('bt-menu-button').click();
-  await expect(page.getByLabel('GitHub repository', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Browse repository', exact: true })).toHaveCount(0);
-  const folder = info.outputPath('tasks');
-  mkdirSync(resolve(folder, 'pick'), { recursive: true });
-  writeFileSync(resolve(folder, 'pick', 'approach.xml'), readFileSync('examples/behavior_trees/genesis_btcpp.xml'));
-  writeFileSync(resolve(folder, 'notes.txt'), 'ignored');
-  await page.locator('input[webkitdirectory]').setInputFiles(folder);
-  const list = page.getByRole('list', { name: 'Folder tree files' });
-  await expect(list.getByRole('listitem')).toHaveCount(1);
-  const file = list.getByRole('button', { name: 'Open tasks/pick/approach.xml', exact: true });
-  await expect(file).toContainText('approach.xml');
-  await expect(file).toContainText('pick');
-  await page.getByLabel('Search repository trees').fill('missing');
-  await expect(page.getByText('No matching tree files.', { exact: true })).toBeVisible();
-  await page.getByLabel('Search repository trees').fill('approach');
-  await file.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath('folder-list.png'), animations: 'disabled' });
-  await file.click();
+  const menu = page.getByTestId('bt-menu-panel');
+  await expect(menu.getByRole('group', { name: 'Tree file' }).getByRole('button')).toHaveText(['New', 'Save', 'Import', 'Export']);
+  await expect(menu.getByText(/Examples|folder|No saved trees/i)).toHaveCount(0);
+  await expect(page.locator('input[webkitdirectory]')).toHaveCount(0);
+  // Rows that need a native tree or a robot appear only with one.
+  await expect(menu.getByRole('button', { name: /Check tree|Reset|Import subtrees/ })).toHaveCount(0);
+  await page.locator('input[type="file"][accept=".json,.xml"]').setInputFiles('e2e/fixtures/behavior_trees/genesis_btcpp.xml');
   await expect(
-    page
-      .getByRole('group', { name: 'Tree type' })
-      .getByRole('button', { name: 'BehaviorTree.CPP', exact: true })
+    page.getByRole('group', { name: 'Tree type' }).getByRole('button', { name: 'BehaviorTree.CPP', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Load on host', exact: true })).toHaveCount(0);
-  await expect(page.locator('.bt-runtime-status')).toHaveCount(0);
+  await page.getByTestId('bt-menu-button').click();
+  await expect(menu.getByRole('button', { name: 'Import subtrees', exact: true })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await menu.getByRole('button', { name: 'Export', exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.xml$/);
 });
 
 test.describe('native mobile navigation and settings', () => {

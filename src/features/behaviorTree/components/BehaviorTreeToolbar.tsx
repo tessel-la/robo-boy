@@ -22,6 +22,7 @@ interface BehaviorTreeToolbarProps {
   persistentExecution: boolean;
   onSave: () => void;
   onLoad: (tree: BehaviorTree) => void;
+  onImport: (tree: BehaviorTree) => void;
   onNew: () => void;
   onImportLibrary?: (tree: BehaviorTree, prefix?: string) => void;
   runtimeSettings?: React.ReactNode;
@@ -68,6 +69,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
   persistentExecution,
   onSave,
   onLoad,
+  onImport,
   onNew,
   onImportLibrary,
   runtimeSettings,
@@ -103,6 +105,7 @@ const BehaviorTreeToolbar: React.FC<BehaviorTreeToolbarProps> = ({
         nodeCount={nodeCount}
         onSave={onSave}
         onLoad={onLoad}
+        onImport={onImport}
         onNew={onNew}
         onImportLibrary={onImportLibrary}
         treeSettings={treeSettings}
