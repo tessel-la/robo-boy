@@ -13,8 +13,7 @@
      def __init__(self, service_name: str) -> None:
          Exception.__init__(self, f"Service {service_name} does not exist")
  
-@@ -160,11 +164,14 @@
-         node_handle.get_logger().warning(f"More than one service type detected: {service_types}")
+@@ -161,9 +165,12 @@
      service_type = service_types[0]
  
 -    service_class = get_service_class(service_type)
@@ -32,7 +31,6 @@
 +        raise ServiceNotStarted(str(exc)) from exc
  
      # Create the client on the executor thread; concurrent client creation /
-     # destruction from worker threads races with the executor's wait-set
 --- a/capabilities/call_service.py
 +++ b/capabilities/call_service.py
 @@ -38,7 +38,7 @@
