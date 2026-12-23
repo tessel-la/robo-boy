@@ -1,0 +1,26 @@
+.bt-native-node { width: 180px; }
+.bt-native-error { color: var(--error-color); }
+.bt-native-node { transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
+.bt-native-edge-actions { position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%); z-index: 5; }
+
+.bt-native-alert {
+  position: absolute;
+  bottom: 12px;
+  left: 64px;
+  right: 220px;
+  z-index: 5;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--error-color);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 640px) {
+  .bt-native-alert {
+    left: 12px;
+    right: 12px;
+    bottom: 8px;
+  }
+}

@@ -122,7 +122,15 @@ The behavior-tree editor provides sequence, selector, and parallel control nodes
 
 Enable **Keep running** before pressing Run when execution must continue after the browser is closed or disconnected. The ROS stack owns that run, publishes live status, and lets robo-boy reattach after login. A running-tree control appears in the app chrome; use it to jump back to the session or stop it. Leave the toggle off for the original browser-owned, session-only execution mode.
 
-Trees are stored in the current browser and can be imported or exported as JSON.
+The same panel edits and runs native **BehaviorTree.CPP** and **py_trees** XML trees. The icons in the toolbar switch
+between robo-boy, BehaviorTree.CPP and py_trees; each keeps its own open tree, so switching never loses an edit. The
+same icons mark saved trees. **Import** in the tree menu opens JSON and XML, and **Export** writes the format of the open tree.
+**On this robot** lists the trees the robot runs by itself and has a switch for each native type: turning one off stops the tree robo-boy runs with it.
+The ROS host owns native runs, so they survive closing the browser. See
+[Behavior Tree runtimes](behavior-trees/runtime.md) for editing, XML semantics and installation.
+
+Trees are stored in the current browser. Visual trees import/export JSON; native
+trees preserve and export original XML. XML that both types can read opens as the type you are using.
 
 ### Plotting
 

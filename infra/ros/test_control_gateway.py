@@ -17,7 +17,7 @@ import tornado.testing
 import tornado.web
 import tornado.websocket
 
-from control_gateway import Authority, application, monitor_runner, parse_args, BT_COMMAND, BT_STATUS, STATUS_TOPIC, EXTERNAL_STATE, EXTERNAL_PREFIX
+from control_gateway import Authority, application, monitor_runner, parse_args, BT_COMMAND, BT_STATUS, NATIVE_BT_COMMAND, STATUS_TOPIC, EXTERNAL_STATE, EXTERNAL_PREFIX
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -97,6 +97,170 @@ class AuthorityTests(unittest.TestCase):
         for action in ('status', 'folders', 'start', 'stop'):
             self.command(self.b, topic='/roboboy/recorder/command', msg=dict(data=json.dumps(dict(version=1, id=action, action=action))))
         self.assertEqual([json.loads(message['msg']['data'])['action'] for message in self.forwarded[self.b]], ['status', 'folders'])
+
+    def native_status(self, state=None, work=0, request=None, host='native', **extra):
+        sequence = getattr(self, 'native_sequence', 0) + 1
+        self.native_sequence = sequence
+        event = dict(protocolVersion=2, hostId=host, sequence=sequence, activeWork=work,
+                     type=extra.pop('type', 'response' if request else 'snapshot'), **extra)
+        if state is not None:
+            event['session'] = dict(id='native-session', state=state)
+        if request:
+            event.update(requestId=request, ok=True)
+        self.authority.native_status(event)
+        return event
+
+    def native_command(self, command, request='native-request', **extra):
+        self.command(self.a, topic=NATIVE_BT_COMMAND, msg=dict(data=json.dumps(dict(
+            protocolVersion=2, requestId=request, command=command, sessionId='native-session', **extra))))
+
+    def finish_barriers(self):
+        for (client, id), message in list(self.authority.pending.items()):
+            if id.startswith('control-barrier-'):
+                self.authority.upstream(client, dict(op='service_response', id=id, result=True))
+
+    def test_native_commands_require_discovery_and_reserve_before_acknowledgement(self):
+        self.control(self.a, 'acquire')
+        self.native_command('start')
+        self.assertFalse(self.forwarded[self.a])
+        self.native_status('loaded')
+        self.native_command('start')
+        self.assertTrue(self.authority.native_pending)
+        self.control(self.a, 'transfer', target=self.b)
+        self.assertEqual(self.authority.owner, self.a)
+        self.authority.disconnect(self.a)
+        self.finish_barriers()
+        self.runner()
+        self.control(self.b, 'acquire')
+        self.assertIsNone(self.authority.owner)
+        self.assertTrue(self.authority.draining)
+        self.native_status('running', request='native-request')
+        self.assertTrue(self.authority.native_busy)
+        self.native_status('completed')
+        self.control(self.b, 'acquire')
+        self.assertEqual(self.authority.owner, self.b)
+
+    def test_native_release_stops_tree_and_waits_for_terminal_ros_goals(self):
+        stopped = []
+        self.authority.runner_send = stopped.append
+        self.native_status('loaded')
+        self.control(self.a, 'acquire')
+        self.native_command('start')
+        self.native_status('running', request='native-request')
+        self.control(self.a, 'release')
+        self.finish_barriers()
+        self.assertTrue(any(message.get('topic') == NATIVE_BT_COMMAND and
+            json.loads(message['msg']['data'])['command'] == 'stop' for message in stopped))
+        self.native_status('stopped', work=1)
+        self.runner()
+        self.control(self.b, 'acquire')
+        self.assertIsNone(self.authority.owner)
+        self.assertTrue(self.authority.work_busy)
+        self.native_status('stopped', work=0)
+        self.control(self.b, 'acquire')
+        self.assertEqual(self.authority.owner, self.b)
+
+    def test_native_start_acknowledged_after_release_is_stopped(self):
+        stopped = []
+        self.authority.runner_send = stopped.append
+        self.native_status('loaded')
+        self.control(self.a, 'acquire')
+        self.native_command('start')
+        self.control(self.a, 'release')
+        self.finish_barriers()
+        self.assertFalse(stopped)
+        self.native_status('running', request='native-request')
+        self.assertEqual(json.loads(stopped[-1]['msg']['data'])['command'], 'stop')
+        self.native_status('stopped', work=1)
+        count = len(stopped)
+        self.native_status('stopped', work=1)
+        self.assertEqual(len(stopped), count)  # No response/stop feedback loop.
+        self.assertTrue(self.authority.draining)
+        self.native_status('stopped')
+        self.assertFalse(self.authority.draining)
+
+    def test_disconnected_native_run_can_be_adopted_only_to_stop_it(self):
+        stopped = []
+        self.authority.runner_send = stopped.append
+        self.native_status('loaded')
+        self.control(self.a, 'acquire')
+        self.native_command('start')
+        self.native_status('running', request='native-request')
+        self.authority.disconnect(self.a)
+        self.finish_barriers()
+        self.assertFalse(stopped)  # Host ownership survives browser closure.
+        self.control(self.b, 'acquire')
+        self.assertIsNone(self.authority.owner)
+        self.assertTrue(self.authority.adoptable())
+        self.control(self.b, 'adopt')
+        self.command(self.b, topic='/cmd_vel', msg={})
+        self.assertFalse(self.forwarded[self.b])
+        self.command(self.b, topic=NATIVE_BT_COMMAND, msg=dict(data=json.dumps(dict(
+            protocolVersion=2, requestId='stop', command='stop', sessionId='native-session'))))
+        self.assertEqual(self.forwarded[self.b][-1]['topic'], NATIVE_BT_COMMAND)
+        self.native_status('stopped', work=1, request='stop')
+        self.assertTrue(self.authority.managing)
+        self.native_status('stopped')
+        self.assertFalse(self.authority.managing)
+
+    def test_native_runner_loss_restart_and_replay_cannot_release_work(self):
+        self.native_status('running', work=1)
+        old = self.native_status('stopped', work=1)
+        self.native_status('running')
+        self.authority.native_status({**old, 'activeWork': 0})
+        self.assertTrue(self.authority.native_busy)
+        self.now += 11
+        self.authority.tick_expiry()
+        self.runner()
+        self.assertFalse(self.authority.adoptable())
+        self.control(self.b, 'acquire')
+        self.assertIsNone(self.authority.owner)
+        self.native_status(host='new-native')
+        self.assertIn('runner restarted', self.authority.fault)
+        self.control(self.b, 'acquire')
+        self.assertIsNone(self.authority.owner)
+
+    def test_native_observation_and_malformed_status_cannot_clear_a_run(self):
+        self.native_status('running')
+        self.native_status(type='observation')
+        self.assertTrue(self.authority.native_busy)
+        for work in (-1, True, None, '0'):
+            self.authority.native_status(dict(protocolVersion=2, hostId='native', sequence=100, activeWork=work))
+        self.assertTrue(self.authority.native_busy)
+
+    def test_native_status_cannot_be_forged_by_public_clients(self):
+        self.control(self.a, 'acquire')
+        for client in (self.a, self.b):
+            for operation in ('advertise', 'unadvertise', 'publish'):
+                self.command(client, op=operation, topic='/robo_boy/bt/events', msg=dict(data='{}'))
+            self.assertFalse(self.forwarded[client])
+
+    def test_native_replayed_mutation_is_rejected(self):
+        self.native_status('loaded')
+        self.control(self.a, 'acquire')
+        self.native_command('start')
+        self.native_status('completed', request='native-request')
+        count = len(self.forwarded[self.a])
+        self.native_command('start')
+        self.assertEqual(len(self.forwarded[self.a]), count)
+
+    def test_robot_side_switch_stops_native_runs_and_reserves_cancelling_goals(self):
+        self.reset(external_lock=True)
+        self.authority.external_state(dict(version=1, controllerId='robot', sequence=1, allowControl=True))
+        stopped = []
+        self.authority.runner_send = stopped.append
+        self.native_status('running', work=1)
+        self.authority.external_state(dict(version=1, controllerId='robot', sequence=2, allowControl=False))
+        self.assertEqual(json.loads(stopped[-1]['msg']['data'])['command'], 'stop')
+        self.native_status('stopped', work=1)
+        self.assertTrue(self.authority.draining)
+        self.native_status('stopped')
+        self.assertFalse(self.authority.draining)
+
+    def test_observers_can_read_native_tree_runtimes_without_commanding_them(self):
+        for command in ('discover', 'status', 'validate', 'load', 'start', 'set_enabled'):
+            self.command(self.b, topic=NATIVE_BT_COMMAND, msg=dict(data=json.dumps(dict(protocolVersion=2, requestId=command, command=command))))
+        self.assertEqual([json.loads(message['msg']['data'])['command'] for message in self.forwarded[self.b]], ['discover', 'status'])
 
     def test_native_parameter_reads_are_observer_safe_even_without_a_ready_runner(self):
         self.authority.runner_ready = False
@@ -856,6 +1020,62 @@ class AuthorityTests(unittest.TestCase):
         self.assertEqual(self.authority.snapshot(self.b)['work'][0]['name'], 'Dock')
         self.clear(self.b)
         self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+
+    def test_native_tree_is_clearable_only_after_it_was_stopped(self):
+        commands = []
+        self.authority.runner_send = lambda message: commands.append(json.loads(message['msg']['data'])['command'])
+        self.native_status('loaded')
+        self.control(self.a, 'acquire')
+        self.native_status('running', work=1)
+        self.authority.disconnect(self.a)
+        self.now = 9
+        self.runner()
+        self.native_status('running', work=1)
+        self.now = 10
+        self.assertFalse(self.authority.snapshot(self.b)['work'][0]['clearable'])
+        self.assertIsNone(self.authority.snapshot(self.b)['clearId'])
+        self.control(self.b, 'adopt')
+        self.control(self.b, 'release')
+        self.now = 18
+        self.runner()
+        self.native_status('stopped', work=1)
+        self.now = 20
+        self.clear(self.b)
+        self.assertEqual(commands[-1], 'abandon')
+        self.assertTrue(self.authority.draining)
+        self.native_status('stopped', work=0)
+        self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+
+    def test_unanswered_native_command_can_be_cleared(self):
+        self.native_status('loaded')
+        self.control(self.a, 'acquire')
+        self.native_command('start')
+        self.assertTrue(self.authority.native_pending)
+        self.control(self.a, 'release')
+        for message in list(self.authority.pending):
+            self.authority.upstream(message[0], dict(op='service_response', id=message[1], result=True))
+        self.now = 10
+        self.runner()
+        self.native_status('loaded')
+        self.clear(self.b)
+        self.assertEqual(self.authority.snapshot(self.b)['state'], 'available')
+
+    def test_interrupted_native_tree_is_listed_after_a_restart(self):
+        for cause in ('runner', 'stack'):
+            with self.subTest(cause=cause), tempfile.TemporaryDirectory() as directory:
+                marker = Path(directory) / 'unconfirmed'
+                self.reset(marker=marker)
+                self.native_status('loaded')
+                self.control(self.a, 'acquire')
+                self.native_status('running', work=1)
+                self.assertTrue(marker.exists())
+                if cause == 'runner':
+                    self.native_status(host='new-native')
+                else:
+                    self.reset(marker=marker)
+                self.assertEqual([w['name'] for w in self.authority.snapshot(self.b)['work']], ['Native tree'])
+                self.clear(self.b)
+                self.assertFalse(marker.exists())
 
     def test_sessions_cannot_tell_the_runner_to_abandon_work(self):
         self.control(self.a, 'acquire')

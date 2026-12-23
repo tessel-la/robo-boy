@@ -124,6 +124,7 @@ for (const kind of ['pad', 'behaviorTree'] as const) for (const mobile of [false
     // The app's own inspection/status probes use publishers; those are not robot execution.
     if (command.topic === '/roboboy/inspection/request') return false;
     if (command.topic === '/robo_boy/behavior_tree/command' && JSON.parse(command.msg.data).command === 'status') return false;
+    if (command.topic === '/robo_boy/bt/command' && ['discover', 'status'].includes(JSON.parse(command.msg.data).command)) return false;
     return true;
   })).toEqual([]);
 });

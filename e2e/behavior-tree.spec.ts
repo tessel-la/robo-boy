@@ -17,7 +17,7 @@ async function connectWithMockRos(page: Page) {
 }
 
 async function openBehaviorTree(page: Page) {
-  if (await page.getByTestId('behavior-tree-panel').count() === 0) {
+  if (await page.locator('.workspace-card-behaviorTree').count() === 0) {
     await page.getByLabel('Add workspace panel').first().click();
     await page.getByRole('button', { name: 'Behavior tree', exact: true }).click();
   }
@@ -239,7 +239,7 @@ async function seedOrderedSequenceTree(page: Page) {
 
 async function importTreeFromMenu(page: Page, tree: Record<string, unknown>) {
   await page.getByTestId('bt-menu-button').click();
-  const input = page.locator('input[type="file"]');
+  const input = page.locator('input[type="file"][accept=".json,.xml"]');
   await input.setInputFiles({
     name: 'imported-tree.json',
     mimeType: 'application/json',
@@ -293,7 +293,9 @@ test.describe('Behavior Tree panel', () => {
 
     await page.getByTestId('bt-menu-button').click();
     await expect(page.getByTestId('bt-menu-panel')).toBeVisible();
-    await expect(page.getByTestId('bt-menu-panel').getByText('Saved trees', { exact: true })).toBeVisible();
+    // Nothing is saved yet, so there is no list to show.
+    await expect(page.getByTestId('bt-menu-panel').getByRole('button', { name: 'Import', exact: true })).toBeVisible();
+    await expect(page.getByTestId('bt-menu-panel').getByText('Saved trees', { exact: true })).toHaveCount(0);
   });
 
   test('renames and saves a tree into localStorage', async ({ page }) => {
@@ -312,6 +314,9 @@ test.describe('Behavior Tree panel', () => {
       return JSON.parse(stored).map((item: { tree: { name: string } }) => item.tree.name);
     });
     expect(savedTreeNames).toContain('Inspection Tree');
+    const savedTrees = page.getByTestId('bt-menu-panel').locator('.bt-menu-tree-section');
+    await expect(savedTrees.getByText(/^Saved trees/)).toBeVisible();
+    await expect(savedTrees.getByText('Inspection Tree', { exact: true })).toBeVisible();
   });
 
   test('searches loaded nodes by ROS name and focuses the result', async ({ page }) => {
@@ -465,7 +470,7 @@ test.describe('Behavior Tree panel', () => {
     await page.locator('.bt-menu-name-input').fill('Collision Tree');
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Save' }).click();
-    await page.getByRole('button', { name: 'New' }).click();
+    await page.getByRole('button', { name: 'New', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Create new tree?' })).toBeVisible();
     await page.getByRole('button', { name: 'Create new tree' }).click();
 
@@ -644,7 +649,7 @@ test.describe('Behavior Tree panel', () => {
     await expect(page.locator('.react-flow__node').filter({ hasText: 'Sequence' })).toHaveCount(1);
 
     await page.getByTestId('bt-menu-button').click();
-    await page.getByRole('button', { name: 'New' }).click();
+    await page.getByRole('button', { name: 'New', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Create new tree?' })).toBeVisible();
     await page.getByRole('button', { name: 'Create new tree' }).click();
     await expect(page.locator('.react-flow__node')).toHaveCount(0);
@@ -1037,5 +1042,41 @@ test.describe('Behavior Tree panel', () => {
     await page.getByTestId('bt-stop').click();
     await expect(page.getByTestId('behavior-tree-panel')).toHaveCount(1);
     await expect(page.locator('.bt-node').filter({ hasText: 'Navigate' })).not.toHaveClass(/status-running/);
+  });
+
+  test('leaves room in the top bar to add a panel while a tree runs', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBehaviorTree(page);
+    await seedRunningActionTree(page);
+    await page.getByTestId('bt-menu-button').click();
+    await page.locator('.bt-menu-tree-row').filter({ hasText: 'Long Action Tree' }).click();
+    await page.getByRole('button', { name: 'Run' }).click();
+    const island = page.locator('.workspace-bt-execution-island');
+    const add = page.locator('.workspace-add-control > button');
+    await expect(island).toBeVisible();
+
+    for (const width of [768, 600, 461, 390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(add).toBeVisible();
+      const boxes = await Promise.all(
+        [page.locator('.top-bar > .connection-tabs'), island, add, page.locator('.top-bar > .status-controls')].map(item => item.boundingBox())
+      );
+      boxes.slice(1).forEach((box, index) => {
+        const previous = boxes[index]!;
+        expect(box!.x, `item ${index + 1} at ${width} px`).toBeGreaterThanOrEqual(previous.x + previous.width);
+      });
+      expect(boxes[3]!.x + boxes[3]!.width).toBeLessThanOrEqual(width);
+      await expect(page.getByRole('button', { name: 'Stop behavior tree' })).toBeInViewport({ ratio: 1 });
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await add.click();
+    const menu = page.locator('.workspace-add-control .workspace-add-menu');
+    const box = (await menu.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    await menu.getByRole('button', { name: '3D panel', exact: true }).click();
+    await expect(page.getByRole('region', { name: '3D view' })).toBeVisible();
+    await expect(page.locator('.bt-node').filter({ hasText: 'Navigate' })).toHaveClass(/status-running/);
   });
 });

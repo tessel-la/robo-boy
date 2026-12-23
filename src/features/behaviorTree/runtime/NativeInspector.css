@@ -1,0 +1,81 @@
+/* The node popup of a native tree. Its shell, header and sections come from ExecutionDetails.css. */
+
+/* Native trees have no node search under the toolbar. */
+@container (min-width: 1000px) {
+  .bt-native-inspector { top: 64px; max-height: calc(100% - 76px); }
+}
+
+/* A bottom sheet: keep Close above the assistant button, which floats over the bottom-right corner. */
+@container (max-width: 600px) {
+  .bt-native-inspector { min-height: 136px; }
+}
+
+/* Name, value, and in an editable tree a button: one grid, so that every row lines up. */
+.bt-native-ports {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-size: 12px;
+}
+.bt-native-ports > span,
+.bt-native-ports dt {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+}
+.bt-native-ports input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: var(--panel-control-size);
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--toolbar-control-radius);
+  background: var(--background-color);
+  color: var(--text-color);
+  font: inherit;
+}
+.bt-native-ports input:focus-visible,
+.bt-native-inspector textarea:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 1px;
+}
+.bt-native-ports .ui-close:disabled,
+.bt-native-inspector-tools .ui-close:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.bt-native-ports.is-readonly {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  align-items: baseline;
+}
+.bt-native-ports dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.bt-native-inspector-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.bt-native-inspector-tools { display: flex; gap: 2px; }
+.bt-native-inspector-tools .is-danger:hover:not(:disabled) { color: var(--error-color); }
+
+.bt-native-inspector textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 330px;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--toolbar-control-radius);
+  background: var(--background-color);
+  color: var(--text-color);
+  font: 12px/1.6 var(--font-family-ui);
+  resize: vertical;
+}

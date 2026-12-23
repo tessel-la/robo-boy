@@ -108,6 +108,7 @@ describe('themeUtils', () => {
       const css = generateThemeCss(theme)
 
       expect(css).toContain('--text-color: #333333')
+      expect(css).toContain('--text-color-secondary: var(--text-secondary)')
     })
 
     it('should respect provided border color', () => {

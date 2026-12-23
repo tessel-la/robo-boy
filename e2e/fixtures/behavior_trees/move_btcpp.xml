@@ -1,0 +1,11 @@
+<root BTCPP_format="4" main_tree_to_execute="Move">
+  <BehaviorTree ID="Move">
+    <Sequence name="Move and settle">
+      <RosAction name="Move 1 cm" action_name="/arm_1/move_end_effector"
+        action_type="robo_boy_test_interfaces/action/ArmTask"
+        goal_b64="eyJmcmFtZSI6IndvcmxkIiwieCI6MC4wMSwiZHVyYXRpb24iOjAuNH0="
+        timeout="8" result="{motion_result}"/>
+      <Wait name="Settle" seconds="0.2"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

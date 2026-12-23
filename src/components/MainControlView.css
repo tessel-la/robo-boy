@@ -935,10 +935,6 @@
     flex-basis: min(96px, 28vw);
   }
 
-  .top-bar.bt-running.workspace-active .workspace-add-control {
-    display: none;
-  }
-
   .top-bar.bt-running .view-toggle {
     gap: 1px;
   }
@@ -2409,6 +2405,17 @@ body.no-scroll {
     position: absolute;
     top: calc(4px + var(--safe-area-top));
     left: calc(50% - var(--toolbar-control-height) / 2);
+  }
+
+  /* A running tree sits beside the add button instead of under it, and gives up its text first. */
+  .top-bar.bt-running.workspace-active .layout-controls,
+  .top-bar.bt-running.workspace-active .workspace-bt-execution-island {
+    flex: 0 1 auto;
+  }
+
+  .top-bar.bt-running.workspace-active .workspace-add-control {
+    position: static;
+    flex: none;
   }
 
   .top-bar.workspace-active .status-controls {

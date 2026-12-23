@@ -1,5 +1,14 @@
+import { useRemoteTreeRuntime } from '../runtime/useRemoteTreeRuntime';
+import { useRecordedTreeRuntime } from '../runtime/recordedTrees';
+import NativeTreeCanvas from '../runtime/NativeTreeCanvas';
+import NativeTreeSettings, { NativeTreeStatus } from '../runtime/NativeTreeSettings';
+import { useNativeTreeController } from '../runtime/useNativeTreeController';
+import { RuntimeObservation } from '../runtime/types';
+import RobotTrees from '../runtime/RobotTrees';
+import { TreeType, TreeTypeIcon, TreeTypePicker, treeTypeOf, treeTypes } from '../runtime/treeTypes';
+import { blankXml, nativeTreeFromXml, newXmlTemplate, resolveTreeRuntime } from '../runtime/xml';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { FiX } from 'react-icons/fi';
+import { FiArrowLeft, FiX } from 'react-icons/fi';
 import ReactFlow, {
   Background,
   Controls,
@@ -27,7 +36,6 @@ import {
   FaEdit,
   FaExpandArrowsAlt,
   FaFolderOpen,
-  FaLevelUpAlt,
   FaObjectGroup,
   FaSave,
   FaTrash,
@@ -37,6 +45,7 @@ import { nodeTypes } from './nodes/nodeTypes';
 import NodePalette from './NodePalette';
 import NodeSearch from './NodeSearch';
 import BehaviorTreeToolbar from './BehaviorTreeToolbar';
+import SubtreeParentButton, { useSubtreeReturnAnchor } from './SubtreeParentButton';
 import type { BehaviorTreeInteractionMode } from './BehaviorTreeToolbar';
 import NodeNameEditor from './NodeNameEditor';
 import ActionParameterEditor from './ActionParameterEditor';
@@ -60,6 +69,7 @@ import { arrangeBehaviorTree } from '../layoutUtils';
 import { listBlackboardVariables } from '../blackboard';
 import {
   exportBehaviorTree,
+  listBehaviorTrees,
   saveBehaviorTree,
   syncBehaviorTreeReferences,
 } from '../storage/treeStorage';
@@ -122,6 +132,8 @@ interface BehaviorTreePanelProps {
    * replaces the old embedded BehaviorTreeAgentPanel entirely; see docs/ai-assistant.md. */
   onOpenAssistant?: (context: { panelId: string }) => void;
   onRegisterAssistantBridge?: (panelId: string, bridge: BehaviorTreeAssistantBridge | null) => void;
+  /** `ros` replays a recording: show the recorded trees read-only instead of a host runtime. */
+  replay?: boolean;
 }
 
 export interface BehaviorTreeExecutionSnapshot {
@@ -133,6 +145,7 @@ export interface BehaviorTreeExecutionSnapshot {
   status?: ExecutionStatus | 'paused' | 'completed' | 'stopped' | 'error';
   startedAt?: number;
   isPersistent?: boolean;
+  isReadOnly?: boolean;
 }
 
 export interface BehaviorTreeExecutionControls {
@@ -267,6 +280,9 @@ const createViewportRect = (left: number, top: number, right: number, bottom: nu
 } as DOMRect);
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
+const sameIds = (first: Set<string>, second: Set<string>) =>
+  first.size === second.size && [...first].every(id => second.has(id));
 
 const isFinitePoint = (position: { x: number; y: number }) =>
   Number.isFinite(position.x) && Number.isFinite(position.y);
@@ -530,6 +546,17 @@ const IterationLimitEditor: React.FC<IterationLimitEditorProps> = ({ node, onSav
   );
 };
 
+const blankTree = (type: TreeType | null): BehaviorTree => {
+  const name = 'Untitled behavior tree';
+  if (type !== 'json') return nativeTreeFromXml(type ? blankXml(type) : newXmlTemplate, type, name);
+  const now = Date.now();
+  return { id: uuidv4(), name, nodes: [], edges: [], createdAt: now, updatedAt: now };
+};
+
+/** A native tree exactly as `blankTree` made it. */
+const isUntouched = ({ nativeDocument }: BehaviorTree) =>
+  !!nativeDocument?.runtime && !nativeDocument.editor && nativeDocument.xml === blankXml(nativeDocument.runtime);
+
 const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   ros,
   isConnected,
@@ -539,19 +566,46 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   panelId = 'primary',
   onOpenAssistant,
   onRegisterAssistantBridge,
+  replay = false,
 }) => {
+  const liveRuntime = useRemoteTreeRuntime(replay ? null : ros, !replay && isConnected);
+  const recordedRuntime = useRecordedTreeRuntime(replay ? ros : null);
+  const nativeRuntime: ReturnType<typeof useRemoteTreeRuntime> = replay ? recordedRuntime : liveRuntime;
   const [nodes, setNodes] = useState<BehaviorTreeNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [currentTree, setCurrentTree] = useState<BehaviorTree | null>(null);
+  const [nativeArrange, setNativeArrange] = useState(0);
+  const [isExecuting, setIsExecuting] = useState(false);
+  const [watched, setWatched] = useState<RuntimeObservation | null>(null);
+  const [watchDismissed, setWatchDismissed] = useState(false);
+  useEffect(() => { setWatched(null); setWatchDismissed(false); }, [ros]);
+  useEffect(() => {
+    if (watched) {
+      const latest = nativeRuntime.state.observations?.find(item => item.id === watched.id || item.source === watched.source);
+      if (latest && latest !== watched) setWatched(latest);
+      else if (!latest && nativeRuntime.state.connected && watched.connected) setWatched({ ...watched, connected: false, error: 'This tree is no longer reported by the ROS host.' });
+    } else if (!isExecuting && !watchDismissed && nativeRuntime.state.connected && !currentTree?.nativeDocument && !currentTree?.nodes.length && nativeRuntime.state.session?.state !== 'running') {
+      const observations = nativeRuntime.state.observations || [];
+      // A recording can be opened at any cursor; show its tree even where it is not running.
+      const running = observations.find(item => item.connected && item.state === 'running') || (replay ? observations[0] : undefined);
+      if (running) setWatched(running);
+    }
+  }, [watched, watchDismissed, nativeRuntime.state, currentTree, isExecuting, replay]);
+  const treeType = watched?.runtime || (currentTree ? treeTypeOf(currentTree) : 'json');
+  const panelTree = useMemo(() => watched ? { id: watched.id, name: watched.name, nodes: [], edges: [], createdAt: watched.updatedAt, updatedAt: watched.updatedAt } : currentTree, [watched, currentTree]);
   const [rootTree, setRootTree] = useState<BehaviorTree | null>(null);
+  // The tree left behind in each type, so switching back returns to it.
+  const drafts = useRef(new Map<TreeType, BehaviorTree>());
+  // The types left while editing, not while watching the robot or with an untouched blank tree.
+  const leftInEditor = useRef(new Set<TreeType>());
   const [treePath, setTreePath] = useState<string[]>([]);
   const blackboardVariables = useMemo(() => listBlackboardVariables({
     nodes,
     blackboardDefaults: currentTree?.blackboardDefaults,
   }), [nodes, currentTree?.blackboardDefaults]);
-  const [isExecuting, setIsExecuting] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isPaletteCollapsed, setIsPaletteCollapsed] = useState(true);
+  const [paletteDragging, setPaletteDragging] = useState(false);
   const [agentPreviewTree, setAgentPreviewTree] = useState<BehaviorTree | null>(null);
   const [agentPreviewDimensions, setAgentPreviewDimensions] = useState<
     Record<string, { width: number; height: number }>
@@ -578,7 +632,6 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   const [editingConfigNodeId, setEditingConfigNodeId] = useState<string | null>(null);
   const [liveBlackboard, setLiveBlackboard] = useState<Record<string, unknown>>({});
   const [orderingParentId, setOrderingParentId] = useState<string | null>(null);
-  const [subtreeReturnAnchor, setSubtreeReturnAnchor] = useState<{ x: number; y: number } | null>(null);
   const [saveNotice, setSaveNotice] = useState<SaveNotice | null>(null);
   const [executionSnapshot, setExecutionSnapshot] = useState<BehaviorTreeExecutionSnapshot>({
     isExecuting: false,
@@ -614,7 +667,6 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   const boxSelectionEndPendingRef = useRef(false);
   const customBoxSelectionGestureRef = useRef<CustomBoxSelectionGesture | null>(null);
   const customBoxSelectionRectRef = useRef<DOMRect | null>(null);
-  const subtreeReturnAnchorFrameRef = useRef<number | null>(null);
   const manualEdgeSelectionRef = useRef<ManualEdgeSelection | null>(null);
   const nodeMultiSelectSnapshotRef = useRef<Set<string> | null>(null);
   const isFollowModeRef = useRef(false);
@@ -779,7 +831,8 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   }, []);
 
   const pushUndoSnapshot = useCallback(() => {
-    if (isRestoringHistory.current || !rootTreeRef.current) return;
+    // Native trees keep their own history.
+    if (isRestoringHistory.current || !rootTreeRef.current || rootTreeRef.current.nativeDocument) return;
     const snapshot = createHistorySnapshot();
     if (!snapshot) return;
 
@@ -908,7 +961,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
       executionStore.clear();
       setInspectedExecution(null);
       const hydrated: BehaviorTree = {
-        ...tree,
+        ...resolveTreeRuntime(tree),
         nodes: resetTransientNodeState(tree.nodes),
         edges: resetTransientEdgeState(tree.edges),
       };
@@ -976,15 +1029,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   // Initialize with empty tree
   useEffect(() => {
     if (!rootTree) {
-      const newTree: BehaviorTree = {
-        id: uuidv4(),
-        name: 'Untitled behavior tree',
-        nodes: [],
-        edges: [],
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      };
-      loadRootTree(newTree);
+      loadRootTree(blankTree('json'));
     }
   }, [loadRootTree, rootTree]);
 
@@ -1335,6 +1380,14 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
         : new Set(selectedFlowEdges.map((edge) => edge.id));
 
       if (shouldIgnoreRecentBoxSelectionReduction(selectedNodeIds, selectedEdgeIds)) return;
+      // React Flow repeats the selection whenever this callback changes, which is on every node update.
+      // Committing an unchanged selection rewrites every node, which changes this callback again.
+      if (
+        sameIds(selectedNodeIds, selectedNodeIdsRef.current) &&
+        sameIds(selectedEdgeIds, selectedEdgeIdsRef.current)
+      ) {
+        return;
+      }
       commitSelectionState(selectedNodeIds, selectedEdgeIds);
     },
     [
@@ -1671,28 +1724,68 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   }, [edges, nodes, showSaveNotice, syncRootTreeAndEditor]);
 
   const handleLoad = useCallback((tree: BehaviorTree) => {
-    pushUndoSnapshot();
+    const active = currentTreeRef.current;
+    const nextType = treeTypeOf(resolveTreeRuntime(tree));
+    const type = active && treeTypeOf(active);
+    if (active && type && type !== nextType) {
+      // Another type: set this tree aside, edits included, until its type is chosen again.
+      const edited = active.nativeDocument ? active : { ...active, nodes: nodes as BehaviorTreeNode[], edges };
+      const path = treePathRef.current;
+      drafts.current.set(
+        type,
+        path.length === 0 || !rootTreeRef.current
+          ? edited
+          : updateTreeAtPath(rootTreeRef.current, path, () => edited)
+      );
+    } else if (nextType === 'json') pushUndoSnapshot();
     loadRootTree(tree);
-  }, [loadRootTree, pushUndoSnapshot]);
+  }, [edges, loadRootTree, nodes, pushUndoSnapshot]);
+
+  // XML that both native types can read takes the type in use, or else the only one that this robot can run.
+  const handleImport = (tree: BehaviorTree) => {
+    const resolved = resolveTreeRuntime(tree);
+    const runnable = nativeRuntime.state.runtimes.filter(item => item.available && item.enabled !== false);
+    const runtime =
+      treeType && treeType !== 'json' ? treeType : runnable.length === 1 ? runnable[0].id : null;
+    handleLoad(
+      resolved.nativeDocument && !resolved.nativeDocument.runtime && runtime
+        ? { ...resolved, nativeDocument: { ...resolved.nativeDocument, runtime } }
+        : resolved
+    );
+  };
+  const handleTypeChange = (type: TreeType) => {
+    if (type === treeType) return;
+    // Return to what was open under this type. Where that is no work of the user, show what the robot runs.
+    if (treeType) {
+      if (watched || !currentTree || isUntouched(currentTree)) leftInEditor.current.delete(treeType);
+      else leftInEditor.current.add(treeType);
+    }
+    const onRobot = robotTrees.filter(item => item.runtime === type && item.connected);
+    setWatched(
+      leftInEditor.current.has(type) ? null : (onRobot.find(item => item.state === 'running') ?? onRobot[0] ?? null)
+    );
+    setWatchDismissed(true);
+    // XML that both native types can read becomes the chosen one, in place.
+    if (currentTree?.nativeDocument?.runtime === null && type !== 'json') {
+      native.assignRuntime(type);
+      return;
+    }
+    if (currentTree && treeTypeOf(currentTree) === type) return;
+    const saved = listBehaviorTrees()
+      .map(item => resolveTreeRuntime(item.tree))
+      .filter(tree => treeTypeOf(tree) === type)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+    handleLoad(drafts.current.get(type) ?? saved[0] ?? blankTree(type));
+  };
 
   const handleNew = useCallback(() => {
-    pushUndoSnapshot();
-
-    const newTree: BehaviorTree = {
-      id: uuidv4(),
-      name: 'Untitled behavior tree',
-      nodes: [],
-      edges: [],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    loadRootTree(newTree);
+    handleLoad(blankTree(currentTreeRef.current ? treeTypeOf(currentTreeRef.current) : 'json'));
     showSaveNotice({
       type: 'success',
       title: 'New tree created',
       message: 'A blank behavior tree is ready.',
     });
-  }, [loadRootTree, pushUndoSnapshot, showSaveNotice]);
+  }, [handleLoad, showSaveNotice]);
 
   const handleExport = useCallback(() => {
     if (!currentTree) return;
@@ -2075,6 +2168,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
 
   useEffect(() => {
     if (!ros || !isConnected || typeof (ros as any).callOnConnection !== 'function') return;
+    if (watched || currentTree?.nativeDocument) return;
     const client = new PersistentBehaviorTreeExecutor(ros);
     persistentExecutorRef.current = client;
     const unsubscribe = client.subscribe(handlePersistentStatus);
@@ -2084,7 +2178,30 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
       if (persistentExecutorRef.current === client) persistentExecutorRef.current = null;
       // Deliberately do not send stop here: the ROS runner owns persistent sessions.
     };
-  }, [handlePersistentStatus, isConnected, ros]);
+  }, [handlePersistentStatus, isConnected, ros, !!currentTree?.nativeDocument, !!watched]);
+
+  // Native sessions are host-owned and can be recovered even when the editor
+  // reopened with a blank JSON document. One transport serves discovery and UI.
+  // A tree opened this way and left unedited keeps following what the robot runs next.
+  const followedHostTree = useRef<{ tree: BehaviorTree; sessionId: string } | null>(null);
+  useEffect(() => {
+    const session = nativeRuntime.state.session;
+    if (watched || !session || session.state !== 'running') return;
+    const followed = followedHostTree.current;
+    if (currentTree?.nativeDocument) {
+      const untouched =
+        rootTree?.id === followed?.tree.id && rootTree?.name === followed?.tree.name &&
+        rootTree?.nativeDocument?.xml === followed?.tree.nativeDocument?.xml && !rootTree?.nativeDocument?.editor;
+      if (!followed || followed.sessionId === session.id || !untouched) return;
+    } else if (watchDismissed || isExecuting || currentTree?.nodes.length) return;
+    try {
+      const tree = nativeTreeFromXml(session.xml, session.runtime, 'Host tree', session.mainTreeId);
+      followedHostTree.current = { tree, sessionId: session.id };
+      loadRootTree(tree);
+    } catch (error) {
+      showSaveNotice({ type: 'error', title: 'Host tree unavailable', message: String(error) });
+    }
+  }, [nativeRuntime.state.session, currentTree, rootTree, isExecuting, loadRootTree, showSaveNotice, watched, watchDismissed]);
 
   // Losing ROS ends whatever was running; another connection (maybe another robot) starts with nothing recorded.
   const executionRosRef = useRef(ros);
@@ -2179,8 +2296,9 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   }, [pushUndoSnapshot, restoreRootTreeSnapshot]);
 
   useEffect(() => {
+    if (watched || currentTree?.nativeDocument) return;
     onExecutionChange?.(executionSnapshot);
-  }, [executionSnapshot, onExecutionChange]);
+  }, [executionSnapshot, onExecutionChange, !!currentTree?.nativeDocument, !!watched]);
 
   // Ctrl/Cmd+I used to open a tiny canvas-anchored micro-form; the global assistant is now a
   // lightweight, non-modal, always-reachable panel, so this shortcut simply opens/focuses it with
@@ -2190,6 +2308,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   }, [onOpenAssistant, panelId]);
 
   useEffect(() => {
+    if (watched || currentTree?.nativeDocument) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
       const isEditableTarget =
@@ -2220,12 +2339,13 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleRedo, handleUndo, isActive, isExecuting, openInlineAgentPrompt]);
+  }, [handleRedo, handleUndo, isActive, isExecuting, openInlineAgentPrompt, !!currentTree?.nativeDocument, !!watched]);
 
   useEffect(() => {
+    if (watched || currentTree?.nativeDocument) return;
     onExecutionControlsChange?.({ stop: handleStop });
     return () => onExecutionControlsChange?.(null);
-  }, [handleStop, onExecutionControlsChange]);
+  }, [handleStop, onExecutionControlsChange, !!currentTree?.nativeDocument, !!watched]);
 
   const updateCustomBoxSelection = useCallback(
     (gesture: CustomBoxSelectionGesture) => {
@@ -2315,9 +2435,6 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
       boxSelectionEndedAtRef.current = 0;
       boxSelectionPointerDownRef.current = false;
       boxSelectionEndPendingRef.current = false;
-      if (subtreeReturnAnchorFrameRef.current !== null) {
-        window.cancelAnimationFrame(subtreeReturnAnchorFrameRef.current);
-      }
       if (followExecutionFrameRef.current !== null) {
         window.cancelAnimationFrame(followExecutionFrameRef.current);
       }
@@ -2467,6 +2584,10 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   // panel rendering its own chat UI; all diff/canvas-overlay/accept-mode logic below is unchanged.
   useEffect(() => {
     if (!onRegisterAssistantBridge) return;
+    if (watched || currentTree?.nativeDocument) {
+      onRegisterAssistantBridge(panelId, null);
+      return; // JSON graph proposals cannot change executable native XML.
+    }
     const bridge: BehaviorTreeAssistantBridge = {
       panelId,
       label: currentTree?.name ?? 'Behavior Tree',
@@ -2501,6 +2622,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
     restoreAgentCheckpoint,
     selectedTreeContext,
     showSaveNotice,
+    watched,
   ]);
 
   const displayedEdges = useMemo(() => {
@@ -2614,66 +2736,9 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
     window.requestAnimationFrame(() => centerTreeInView());
   }, [addNodeAtPosition, agentPreviewTree, centerTreeInView, clearAgentPreview, persistEditorTree, screenToFlowPosition]);
 
-  const updateSubtreeReturnAnchor = useCallback(() => {
-    if (treePathRef.current.length === 0) {
-      setSubtreeReturnAnchor(null);
-      return;
-    }
-
-    const canvas = reactFlowWrapper.current;
-    if (!canvas) return;
-
-    const canvasRect = canvas.getBoundingClientRect();
-    const nodeElements = Array.from(canvas.querySelectorAll<HTMLElement>('.react-flow__node'));
-
-    if (nodeElements.length === 0) {
-      setSubtreeReturnAnchor({ x: 16, y: 64 });
-      return;
-    }
-
-    const bounds = nodeElements.reduce(
-      (acc, element) => {
-        const rect = element.getBoundingClientRect();
-        if (rect.width <= 0 && rect.height <= 0) return acc;
-        return {
-          left: Math.min(acc.left, rect.left),
-          top: Math.min(acc.top, rect.top),
-          right: Math.max(acc.right, rect.right),
-          bottom: Math.max(acc.bottom, rect.bottom),
-        };
-      },
-      { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
-    );
-
-    if (!Number.isFinite(bounds.left)) {
-      setSubtreeReturnAnchor({ x: 16, y: 64 });
-      return;
-    }
-
-    const x = Math.min(Math.max(bounds.left - canvasRect.left - 2, 8), Math.max(canvasRect.width - 132, 8));
-    const aboveY = bounds.top - canvasRect.top - 46;
-    const y =
-      aboveY >= 8
-        ? aboveY
-        : Math.min(Math.max(bounds.bottom - canvasRect.top + 10, 8), Math.max(canvasRect.height - 40, 8));
-
-    setSubtreeReturnAnchor({ x, y });
-  }, []);
-
-  const scheduleSubtreeReturnAnchorUpdate = useCallback(() => {
-    if (subtreeReturnAnchorFrameRef.current !== null) {
-      window.cancelAnimationFrame(subtreeReturnAnchorFrameRef.current);
-    }
-
-    subtreeReturnAnchorFrameRef.current = window.requestAnimationFrame(() => {
-      subtreeReturnAnchorFrameRef.current = null;
-      updateSubtreeReturnAnchor();
-    });
-  }, [updateSubtreeReturnAnchor]);
-
-  useEffect(() => {
-    scheduleSubtreeReturnAnchorUpdate();
-  }, [nodes, scheduleSubtreeReturnAnchorUpdate, treePath]);
+  const subtreeReturnAnchor = useSubtreeReturnAnchor(
+    reactFlowWrapper, treePath.length > 0, treePath, nodes
+  );
 
   const orderingParent = useMemo(() => {
     const parent = behaviorNodes.find((node) => node.id === orderingParentId);
@@ -3207,47 +3272,129 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
     [applySelectionState, getZoom, isActive, setCenter]
   );
 
+  const native = useNativeTreeController(
+    currentTree?.nativeDocument ? currentTree : null,
+    nativeRuntime,
+    loadRootTree,
+    onExecutionChange,
+    onExecutionControlsChange,
+    watched
+  );
+
+  useEffect(() => {
+    if (watched || !currentTree?.nativeDocument || !isActive) return;
+    const keyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (!native.locked && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) native.redo(); else native.undo();
+      }
+    };
+    window.addEventListener('keydown', keyDown);
+    return () => window.removeEventListener('keydown', keyDown);
+  }, [!!currentTree?.nativeDocument, isActive, native.locked, native.undo, native.redo]);
+  const nativeDocument = !!watched || !!currentTree?.nativeDocument;
+  const executing = nativeDocument ? native.running : isExecuting;
+  const editingLocked = nativeDocument ? native.locked : isExecuting;
+  const typeEnabled = (type: TreeType | null) =>
+    nativeRuntime.state.runtimes.find(runtime => runtime.id === type)?.enabled !== false;
+  const robotTrees = nativeRuntime.state.observations?.filter(item => typeEnabled(item.runtime)) || [];
+
   return (
     <div className="behavior-tree-panel" data-testid="behavior-tree-panel">
       <BehaviorTreeToolbar
-        currentTree={currentTree}
-        isExecuting={isExecuting}
+        currentTree={panelTree}
+        isExecuting={executing}
         isPaused={isPaused}
-        isEditingLocked={isExecuting}
+        isEditingLocked={editingLocked}
         isPaletteCollapsed={isPaletteCollapsed}
-        nodeCount={nodes.length}
-        canUndo={canUndo}
-        canRedo={canRedo}
+        nodeCount={nativeDocument ? native.nodes.length : nodes.length}
+        canUndo={nativeDocument ? native.canUndo : canUndo}
+        canRedo={nativeDocument ? native.canRedo : canRedo}
         interactionMode={canvasInteractionMode}
         isFollowMode={isFollowMode}
-        persistentExecution={persistentExecution}
-        onSave={handleSave}
+        persistentExecution={nativeDocument || persistentExecution}
+        onSave={
+          nativeDocument
+            ? () => {
+                const ok = saveBehaviorTree(currentTree!);
+                showSaveNotice({
+                  type: ok ? 'success' : 'error',
+                  title: ok ? 'Tree saved' : 'Save failed',
+                  message: ok ? `"${currentTree!.name}" is stored locally.` : 'The tree could not be saved. Please try again.',
+                });
+              }
+            : handleSave
+        }
         onLoad={handleLoad}
+        onImport={handleImport}
         onNew={handleNew}
-        onExecute={handleExecute}
+        onImportLibrary={!watched && nativeDocument ? native.importLibrary : undefined}
+        typePicker={
+          <TreeTypePicker
+            types={treeTypes.filter(({ id }) => typeEnabled(id))}
+            value={treeType}
+            disabled={!watched && editingLocked}
+            onChange={handleTypeChange}
+          />
+        }
+        treeSettings={
+          // A watched tree has only its source to offer, and not every robot publishes that.
+          nativeDocument && (!watched || native.sourceXml)
+            ? closeMenu => <NativeTreeSettings controller={native} onClose={closeMenu} />
+            : undefined
+        }
+        runtimeStatus={
+          nativeDocument ? <NativeTreeStatus controller={native} state={nativeRuntime.state} /> : undefined
+        }
+        nativeControls={
+          nativeDocument
+            ? {
+                ready: !!native.ready && !native.preview.error,
+                busy: native.busy,
+                canControl: !watched && !!native.session && nativeRuntime.state.connected,
+                observing: !!watched,
+              }
+            : undefined
+        }
+        runDisabled={replay}
+        runtimeSettings={
+          <RobotTrees
+            runtime={nativeRuntime}
+            replay={replay}
+            watched={watched}
+            disabled={isExecuting}
+            onWatch={tree => {
+              setWatched(tree);
+              if (!tree) setWatchDismissed(true);
+            }}
+          />
+        }
+        onExecute={nativeDocument ? native.run : handleExecute}
         onPause={handlePause}
         onResume={handleResume}
-        onStop={handleStop}
-        onExport={handleExport}
-        onArrange={handleArrange}
-        onTogglePalette={() => setIsPaletteCollapsed((collapsed) => !collapsed)}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
+        onStop={nativeDocument ? native.stop : handleStop}
+        onExport={nativeDocument ? () => { const exported = native.exportTree(); if (exported) exportBehaviorTree(exported); } : handleExport}
+        onArrange={nativeDocument ? () => setNativeArrange(value => value + 1) : handleArrange}
+        onTogglePalette={() => setIsPaletteCollapsed(collapsed => !collapsed)}
+        onUndo={nativeDocument ? native.undo : handleUndo}
+        onRedo={nativeDocument ? native.redo : handleRedo}
         onInteractionModeChange={setCanvasInteractionMode}
         onToggleFollowMode={() =>
-          setIsFollowMode((enabled) => {
+          setIsFollowMode(enabled => {
             const nextEnabled = !enabled;
             isFollowModeRef.current = nextEnabled;
             return nextEnabled;
           })
         }
-        onPersistentExecutionChange={(enabled) => {
+        onPersistentExecutionChange={enabled => {
           setPersistentExecution(enabled);
           savePersistentExecutionPreference(enabled);
         }}
         onOpenAgent={() => onOpenAssistant?.({ panelId })}
         onRename={handleRename}
-        blackboardValues={isExecuting ? liveBlackboard : (currentTree?.blackboardDefaults || {})}
+        blackboardValues={isExecuting ? liveBlackboard : currentTree?.blackboardDefaults || {}}
         blackboardTypes={currentTree?.blackboardTypes || {}}
         onBlackboardDefaultsChange={handleBlackboardDefaultsChange}
       />
@@ -3272,12 +3419,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
               </svg>
             ) : (
               <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                <path
-                  d="M1.5 1.5l10 10M11.5 1.5l-10 10"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
+                <path d="M1.5 1.5l10 10M11.5 1.5l-10 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
             )}
           </div>
@@ -3285,21 +3427,24 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
             <div className="bt-save-toast-title">{saveNotice.title}</div>
             <div className="bt-save-toast-message">{saveNotice.message}</div>
           </div>
-          <button
-            className="bt-save-toast-close"
-            onClick={dismissSaveNotice}
-            aria-label="Dismiss notification"
-          >
+          <button className="bt-save-toast-close" onClick={dismissSaveNotice} aria-label="Dismiss notification">
             ×
           </button>
         </div>
       )}
 
-      <div className="bt-content">
+      <div className="bt-content"
+        onDragStartCapture={event => {
+          if ((event.target as HTMLElement).closest('.node-palette')) setPaletteDragging(true);
+        }}
+        onDragEndCapture={() => setPaletteDragging(false)}
+        onDropCapture={() => setPaletteDragging(false)}
+      >
         {!isPaletteCollapsed && (
           <button
             type="button"
             className="bt-palette-backdrop"
+            style={paletteDragging ? { pointerEvents: 'none' } : undefined}
             onClick={() => setIsPaletteCollapsed(true)}
             aria-label="Close node palette"
           />
@@ -3308,11 +3453,37 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
           ros={ros}
           isConnected={isConnected}
           isCollapsed={isPaletteCollapsed}
-          isDisabled={isExecuting}
-          onToggleCollapse={() => setIsPaletteCollapsed((collapsed) => !collapsed)}
+          isDisabled={!!watched || (!nativeDocument && editingLocked)}
+          onToggleCollapse={() => setIsPaletteCollapsed(collapsed => !collapsed)}
           onAddNode={handleAddNode}
+          nativeCatalog={
+            !watched && currentTree?.nativeDocument?.runtime
+              ? {
+                  runtime: currentTree.nativeDocument.runtime,
+                  locked: editingLocked || native.descriptor?.enabled === false,
+                  descriptor: native.descriptor,
+                  trees: native.preview.trees.map(tree => ({
+                    id: tree.getAttribute('ID')!,
+                    label: tree.getAttribute('ID')!,
+                    onOpen: () => native.selectTree(tree.getAttribute('ID')!),
+                  })),
+                  onAdd: (tag, attributes) => native.addNode(tag, attributes),
+                  onAddSaved: native.addSaved,
+                }
+              : undefined
+          }
         />
 
+        {nativeDocument ? (
+          <NativeTreeCanvas
+            controller={native}
+            state={nativeRuntime.state}
+            interactionMode={canvasInteractionMode}
+            follow={isFollowMode}
+            onManualNavigation={() => setIsFollowMode(false)}
+            arrange={nativeArrange}
+          />
+        ) : (
         <div
           className="bt-canvas"
           ref={reactFlowWrapper}
@@ -3339,7 +3510,6 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
             onSelectionChange={onSelectionChange}
             onSelectionStart={handleSelectionStart}
             onSelectionEnd={handleSelectionEnd}
-            onMove={scheduleSubtreeReturnAnchorUpdate}
             nodeTypes={nodeTypes}
             connectionMode={ConnectionMode.Loose}
             selectionMode={SelectionMode.Partial}
@@ -3387,23 +3557,8 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
             />
           )}
           <NodeSearch nodes={behaviorNodes} onSelectNode={handleSearchSelect} />
-          {treePath.length > 0 && subtreeReturnAnchor && (
-            <button
-              type="button"
-              className="bt-subtree-parent-action"
-              style={{ left: subtreeReturnAnchor.x, top: subtreeReturnAnchor.y }}
-              onMouseDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation();
-                handleNavigateUp();
-              }}
-              title="Back to parent tree"
-              aria-label="Back to parent tree"
-              data-testid="bt-subtree-parent"
-            >
-              <FaLevelUpAlt aria-hidden="true" />
-              <span>Parent</span>
-            </button>
+          {subtreeReturnAnchor && (
+            <SubtreeParentButton anchor={subtreeReturnAnchor} onNavigate={handleNavigateUp} />
           )}
           {!isExecuting &&
             selectionActionAnchor &&
@@ -3557,8 +3712,8 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
             </div>
           )}
         </div>
+        )}
       </div>
-
 
       {editingAction && (
         <ActionParameterEditor
@@ -3611,7 +3766,7 @@ const BehaviorTreePanelInner: React.FC<BehaviorTreePanelProps> = ({
   );
 };
 
-const BehaviorTreePanel: React.FC<BehaviorTreePanelProps> = (props) => (
+const BehaviorTreePanel: React.FC<BehaviorTreePanelProps> = props => (
   <ReactFlowProvider>
     <BehaviorTreePanelInner {...props} />
   </ReactFlowProvider>

@@ -1,0 +1,19 @@
+# The native behavior tree tests: the ROS image they test, plus a fake arm. Build the runtime image first.
+ARG BT_RUNTIME_IMAGE=robo-boy-bt-runtime:test
+FROM ${BT_RUNTIME_IMAGE}
+SHELL ["/bin/bash", "-c"]
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ros-${ROS_DISTRO}-ament-cmake ros-${ROS_DISTRO}-rosidl-default-generators && rm -rf /var/lib/apt/lists/*
+COPY infra/ros/bt_test_interfaces /tmp/interfaces
+RUN source /opt/ros/${ROS_DISTRO}/setup.bash && \
+    cmake -S /tmp/interfaces -B /tmp/interfaces/build -DCMAKE_INSTALL_PREFIX=/opt/robo-boy-test && \
+    cmake --build /tmp/interfaces/build -j2 && cmake --install /tmp/interfaces/build && rm -rf /tmp/interfaces
+ENV BT_ROS_E2E=1 REQUIRE_BT_RUNTIMES=1 \
+    ROS_DOMAIN_ID=87 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
+    RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+COPY infra/ros/fake_arm.py infra/ros/external_py_tree.py \
+    infra/ros/test_bt_ros_bridge.py infra/ros/test_native_bt_runtime.py \
+    infra/ros/test_bt_ros_e2e.py infra/ros/test_external_bt.py /ros_ws/
+COPY e2e/fixtures/behavior_trees /fixtures/behavior_trees
+COPY infra/docker/bt_test_entrypoint.sh /ros_ws/bt_test_entrypoint.sh
+ENTRYPOINT ["bash", "/ros_ws/bt_test_entrypoint.sh"]
