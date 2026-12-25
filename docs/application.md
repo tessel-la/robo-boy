@@ -26,6 +26,9 @@ Override the desktop direct-connect defaults with Vite environment variables whe
 VITE_ROSBRIDGE_PORT=19090 VITE_VIDEO_STREAM_PORT=18080 VITE_MESH_RESOURCES_PORT=18000 VITE_RECORDINGS_PORT=19091 npm run desktop:dev
 ```
 
+To ship an app that already knows your robots, build it with `ROBOBOY_ROBOT_LIST_FILE`. See
+[Offer a list of robots](development.md#offer-a-list-of-robots).
+
 When the backend runs on another laptop, use the advanced connection box, select **Host or IP**, and enter that laptop's hostname, VPN DNS name, or IP. Desktop connects directly to rosbridge, video, and mesh services on that host.
 
 The BT agent's Ollama provider also follows this selected backend host on port `11434` by default. In Agent

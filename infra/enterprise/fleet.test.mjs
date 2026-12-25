@@ -54,7 +54,10 @@ it('one company session reaches distinct configured robots and logout closes bot
     await once(server, 'listening');
     targets.push({ id, name: id.toUpperCase(), upstream: `http://127.0.0.1:${server.address().port}`, server, ws });
   }
-  const app = await fixture({ robots: targets.map(({ id, name, upstream }) => ({ id, name, upstream })) });
+  const app = await fixture({
+    robots: targets.map(({ id, name, upstream }) => ({ id, name, upstream })),
+    manualConnections: true,
+  });
   t.after(async () => {
     await app.close();
     for (const { server, ws } of targets) {
@@ -71,6 +74,7 @@ it('one company session reaches distinct configured robots and logout closes bot
     session.robots,
     targets.map(({ id, name }) => ({ id, name }))
   );
+  assert.equal(session.manualConnections, true);
   assert.equal(JSON.stringify(session).includes('upstream'), false);
   const sockets = [];
   for (const { id } of targets) {

@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import { loadBranding, enabled, secureOrigin } from '../infra/enterprise/config.mjs';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { ROBOT_LIST_FILE, parseRobotList } from '../src/runtime/robotList';
 import { thirdPartyNoticesPlugins } from '../scripts/third-party-notices.mjs';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -30,6 +32,37 @@ const roslibGlobalThisPlugin = (): Plugin => ({
     return code.replace('var ROSLIB = this.ROSLIB ||', 'var ROSLIB = globalThis.ROSLIB ||');
   },
 });
+
+/**
+ * Publishes the deployment's robots beside the app. The dev server reads the file on every request, so
+ * an edit shows on the next page load; a build checks it and writes it as a separate, replaceable file.
+ */
+const robotListPlugin = (file: string | undefined): Plugin => {
+  const read = () => {
+    const list: unknown = file ? JSON.parse(readFileSync(file, 'utf8')) : [];
+    parseRobotList(list);
+    return JSON.stringify(list);
+  };
+  return {
+    name: 'robot-list',
+    configureServer(server) {
+      server.middlewares.use(`/${ROBOT_LIST_FILE}`, (_request, response) => {
+        response.setHeader('Content-Type', 'application/json');
+        response.setHeader('Cache-Control', 'no-store');
+        try {
+          response.end(read());
+        } catch (error) {
+          server.config.logger.error(`[robot-list] ${file}: ${error instanceof Error ? error.message : error}`);
+          response.statusCode = 500;
+          response.end('{}');
+        }
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: ROBOT_LIST_FILE, source: read() });
+    },
+  };
+};
 
 const parsePort = (value: string | undefined, fallback: number): number => {
   if (!value) return fallback;
@@ -141,6 +174,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       notices.app,
+      robotListPlugin(env.ROBOBOY_ROBOT_LIST_FILE),
       roslibGlobalThisPlugin(),
       ...(mode === 'tauri' || mode === 'electron' ? [packagedHtmlCompatibilityPlugin()] : []),
       ...(mode === 'tauri' || mode === 'electron' || enterprise
@@ -159,6 +193,8 @@ export default defineConfig(({ mode }) => {
                 // Registry and manifest JSON must be available before any lazy
                 // panel bundle can be discovered while the PWA is offline.
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest,txt,woff2}'],
+                // A precached copy would keep showing the robots of the last build.
+                globIgnores: ['**/node_modules/**/*', `**/${ROBOT_LIST_FILE}`],
                 // A recording opened or downloaded from the ROS host is a navigation too; it must
                 // reach the recorder instead of being answered with the app shell.
                 navigateFallbackDenylist: [/^\/recordings\//],

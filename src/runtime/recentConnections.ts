@@ -54,7 +54,8 @@ export const loadRecentConnections = (): RecentConnection[] => {
 };
 
 export const saveRecentConnection = (params: ConnectionParams, connectedAt = Date.now()): RecentConnection[] => {
-  if (params.ros2Option !== 'ip') return loadRecentConnections();
+  // A registry robot is chosen by name; its address is only the company server's.
+  if (params.ros2Option !== 'ip' || params.enterpriseRobotId) return loadRecentConnections();
 
   const host = normalizeConnectionHost(String(params.ros2Value));
   if (!host) return loadRecentConnections();

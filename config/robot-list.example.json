@@ -1,0 +1,4 @@
+[
+  { "name": "Assembly robot", "host": "assembly.local" },
+  { "name": "Inspection robot", "host": "192.168.1.42", "rosbridgePort": 19090 }
+]

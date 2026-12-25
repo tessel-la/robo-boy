@@ -97,7 +97,7 @@ export function loadBranding(file) {
 
 export function enabled(value) {
   if (value !== undefined && value !== 'true' && value !== 'false')
-    throw new Error('Enterprise login flag must be true or false.');
+    throw new Error('Enterprise flags must be true or false.');
   return value === 'true';
 }
 

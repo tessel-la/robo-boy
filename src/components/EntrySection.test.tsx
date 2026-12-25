@@ -30,9 +30,16 @@ const runPackaged = () => {
   packagedApp.__TAURI_INTERNALS__ = {};
 };
 
+const serveRobotList = (list: unknown, status = 200) => {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify(list), { status }));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+};
+
 describe('EntrySection connection target', () => {
   beforeEach(() => {
     localStorage.clear();
+    serveRobotList([]);
   });
 
   afterEach(() => {
@@ -94,6 +101,103 @@ describe('EntrySection connection target', () => {
     expect(onConnect).toHaveBeenCalledWith(
       expect.objectContaining({ ros2Value: '192.168.1.42', rosbridgePort: '19090' })
     );
+  });
+
+  it('offers the deployment robots next to the address field', async () => {
+    serveRobotList([
+      { name: 'Assembly robot', host: 'assembly.local' },
+      { name: 'Inspection robot', host: '192.168.1.42', rosbridgePort: 19090 },
+    ]);
+    localStorage.setItem(
+      RECENT_CONNECTIONS_STORAGE_KEY,
+      JSON.stringify([
+        { host: 'assembly.local', lastConnectedAt: 3 },
+        { host: '192.168.1.42', lastConnectedAt: 2 },
+        { host: 'other.local', lastConnectedAt: 1 },
+      ])
+    );
+    const onConnect = vi.fn();
+    render(<EntrySection onConnect={onConnect} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Inspection robot/ }));
+    expect(onConnect).toHaveBeenCalledWith({
+      ros2Option: 'ip',
+      ros2Value: '192.168.1.42',
+      rosbridgePort: '19090',
+      videoStreamPort: '8080',
+      meshResourcesPort: '8000',
+      robotName: 'Inspection robot',
+    });
+    expect(screen.getByRole('region', { name: 'Robots' })).toHaveTextContent('2 available');
+    expect(screen.getByRole('button', { name: /Quick Connect/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Choose another robot/ })).toBeInTheDocument();
+    // The listed target is not repeated; the same host on other ports and other hosts stay.
+    expect(screen.getByText('2 saved')).toBeInTheDocument();
+    expect(screen.queryByTitle('Connect to assembly.local')).not.toBeInTheDocument();
+    expect(screen.getByTitle('Connect to 192.168.1.42')).toBeInTheDocument();
+  });
+
+  it('shows nothing extra without a list, and says when a list cannot be loaded', async () => {
+    const { unmount } = render(<EntrySection onConnect={vi.fn()} />);
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(screen.queryByRole('region', { name: 'Robots' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    unmount();
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    serveRobotList({}, 500);
+    render(<EntrySection onConnect={vi.fn()} />);
+    expect(await screen.findByRole('status')).toHaveTextContent('You can still enter an address');
+    expect(screen.getByRole('button', { name: /Choose another robot/ })).toBeInTheDocument();
+  });
+
+  it('offers listed robots on the first launch of the packaged app', async () => {
+    runPackaged();
+    serveRobotList([{ name: 'Assembly robot', host: 'assembly.local' }]);
+    render(<EntrySection onConnect={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: /Assembly robot/ })).toBeInTheDocument();
+    expect(screen.getByText(/Choose a robot, or enter the address/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Host or IP')).toBeVisible();
+  });
+
+  it('keeps a company registry exclusive unless the deployment also allows typed addresses', async () => {
+    vi.stubEnv('VITE_ENTERPRISE_LOGIN', 'true');
+    vi.stubEnv('VITE_ENTERPRISE_SERVER_URL', 'https://fleet.example');
+    const fetchMock = serveRobotList([{ name: 'Lab robot', host: 'lab.local' }]);
+    localStorage.setItem(
+      RECENT_CONNECTIONS_STORAGE_KEY,
+      JSON.stringify([
+        { host: 'fleet.example', lastConnectedAt: 2 },
+        { host: 'other.local', lastConnectedAt: 1 },
+      ])
+    );
+    const session = {
+      user: { id: 'alice', name: 'Alice' },
+      expires: Date.now() + 60000,
+      robots: [{ id: 'assembly', name: 'Assembly robot' }],
+    };
+    setEnterpriseSession(session);
+    const { unmount } = render(<EntrySection onConnect={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /Choose another robot/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Recent')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    unmount();
+
+    setEnterpriseSession({ ...session, manualConnections: true });
+    const onConnect = vi.fn();
+    render(<EntrySection onConnect={onConnect} />);
+    expect(screen.getByRole('combobox', { name: 'Robot' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Lab robot/ })).toBeInTheDocument();
+    expect(screen.getByText('1 saved')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Host or IP'), { target: { value: '192.168.1.42' } });
+    fireEvent.submit(screen.getByLabelText('Host or IP').closest('form')!);
+    expect(onConnect).toHaveBeenLastCalledWith({
+      ros2Option: 'ip',
+      ros2Value: '192.168.1.42',
+      rosbridgePort: '9090',
+      videoStreamPort: '8080',
+      meshResourcesPort: '8000',
+    });
   });
 
   it('asks the packaged app for a host rather than offering localhost', () => {

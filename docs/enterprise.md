@@ -337,6 +337,14 @@ need HTTPS/WSS and suitable CORS on any directly selected remote backend.
 For a managed fleet, configure a nonempty registry. Its selector replaces manual host selection;
 saved raw addresses cannot bypass registry routing.
 
+To offer both, set `ROBOBOY_MANUAL_CONNECTIONS=true` and restart the gateway. The **Robot**
+selector stays, and signed-in users can also type an address, reopen a recent one, or pick from the
+deployment's public [list of robots](development.md#offer-a-list-of-robots). Those connections go
+straight to the robot, outside the registry and the company gateway, and carry no company
+credential. The setting changes what robo-boy offers; it does not control who can reach a robot on
+the network. It is off by default and has no effect without a registry, where typed addresses are
+already available.
+
 The connection screen keeps a **Robot** selector after sign-in. Open additional robots through
 **Open another connection**; workspaces, sockets and control ownership remain independent.
 HTTP and WebSocket requests use `/robots/<id>/...` through the same authentication gateway.

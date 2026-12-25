@@ -2,14 +2,17 @@ import { normalizeConnectionHost } from './connectionHost';
 import {
   getDefaultConnectionHost,
   getDefaultServicePorts,
+  getEnterpriseServicePorts,
   normalizeRuntimeServicePorts,
   resolveRuntimeEndpoints,
 } from './runtimeConfig';
-import { enterpriseRobot, hasEnterpriseRobots } from '../features/enterprise/session';
+import { enterpriseRobot, usesEnterpriseRobot } from '../features/enterprise/session';
 
 export interface ConnectionParams {
   offline?: boolean;
   enterpriseRobotId?: string;
+  /** Display name from the deployment's robot list; it is not part of the target's identity. */
+  robotName?: string;
   ros2Option: 'domain' | 'ip';
   ros2Value: string | number;
   rosbridgePort?: string;
@@ -36,12 +39,13 @@ export const describeConnectionTarget = (params: ConnectionParams): ConnectionTa
       description: 'Local MCAP recordings',
       params,
     };
-  const robot = hasEnterpriseRobots() ? enterpriseRobot(params.enterpriseRobotId) : undefined;
-  if (hasEnterpriseRobots())
+  const registered = usesEnterpriseRobot(params.enterpriseRobotId);
+  const robot = registered ? enterpriseRobot(params.enterpriseRobotId) : undefined;
+  if (registered)
     params = {
       ros2Option: 'ip',
       ros2Value: getDefaultConnectionHost(),
-      ...getDefaultServicePorts(),
+      ...getEnterpriseServicePorts(),
       ...(robot ? { enterpriseRobotId: robot.id } : {}),
     };
   const ports = normalizeRuntimeServicePorts(params, getDefaultServicePorts());
@@ -54,10 +58,11 @@ export const describeConnectionTarget = (params: ConnectionParams): ConnectionTa
     ros2Value: isHost ? value : Number(value),
     ...ports,
     ...(robot ? { enterpriseRobotId: robot.id } : {}),
+    ...(params.robotName ? { robotName: params.robotName } : {}),
   };
   const endpoints = resolveRuntimeEndpoints(normalizedParams);
   const key = [endpoints.rosbridgeUrl, endpoints.videoStreamBaseUrl, endpoints.meshResourcesBaseUrl].join('|');
-  const label = robot?.name ?? (isHost ? value : `Domain ${value}`);
+  const label = robot?.name ?? params.robotName ?? (isHost ? value : `Domain ${value}`);
 
   return {
     key,

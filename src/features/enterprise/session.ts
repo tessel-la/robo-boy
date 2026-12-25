@@ -7,6 +7,8 @@ export interface EnterpriseRobot {
 }
 export interface EnterpriseSession {
   robots?: EnterpriseRobot[];
+  /** The deployment also lets its users connect to an address they type, outside the registry. */
+  manualConnections?: boolean;
   user: { id: string; name: string };
   expires: number;
   token?: string;
@@ -26,6 +28,11 @@ export const getEnterpriseSession = () => session;
 export const RENEWAL_NOTICE_MS = 5 * 60000;
 /** A login without a robot registry keeps the ordinary host/IP connection workflow. */
 export const hasEnterpriseRobots = () => managedGateway() && Boolean(session?.robots?.length);
+/** A registry replaces typed addresses unless the deployment allows both. */
+export const enterpriseRobotsOnly = () => hasEnterpriseRobots() && !session?.manualConnections;
+/** Whether a target goes through the registry; without an ID it is a typed address where those are allowed. */
+export const usesEnterpriseRobot = (robotId?: string) =>
+  enterpriseRobotsOnly() || (hasEnterpriseRobots() && Boolean(robotId));
 export function isEnterpriseEndpoint(value: string): boolean {
   if (!managedGateway()) return false;
   const url = new URL(value, enterpriseOrigin());
@@ -90,6 +97,7 @@ export function parseSession(value: unknown, native = false): EnterpriseSession 
             robot.name.length > 100
         ) ||
         new Set(result.robots.map(robot => robot.id)).size !== result.robots.length)) ||
+    (result.manualConnections !== undefined && typeof result.manualConnections !== 'boolean') ||
     typeof result.user.id !== 'string' ||
     !result.user.id ||
     typeof result.user.name !== 'string' ||

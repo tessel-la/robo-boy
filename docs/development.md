@@ -100,6 +100,7 @@ The default ports are defined in the copied `.env` file. The main knobs are:
 | `VITE_MESH_RESOURCES_PORT`      | `8000`                   | Desktop direct-connect mesh URL                            |
 | `VITE_RECORDINGS_PORT`          | `9091`                   | Direct-connect recordings URL (needs the TCP port)         |
 | `VITE_OLLAMA_PORT`              | `11434`                  | Desktop direct-connect Ollama URL                          |
+| `ROBOBOY_ROBOT_LIST_FILE`       | unset                    | JSON list of robots offered on the connection screen       |
 | `VITE_WEB_BACKEND_MODE`         | `auto`                   | `auto`, `proxy`, or `direct` for web IP connections        |
 
 Configure ownership on the ROS host, rather than in individual clients. See
@@ -141,6 +142,38 @@ VPN interface, so remote desktop clients can reach it. If a desktop webview rece
 a CORS rejection, include `tauri://*,http://tauri.localhost,https://tauri.localhost` in `OLLAMA_ORIGINS`.
 
 In the browser app, Quick Connect uses the Caddy proxy. The Host or IP field accepts any hostname, DNS name, VPN name, IPv4 address, IPv6 address, or URL that resolves from the client machine. Expand **Connection ports** to change rosbridge, video, and mesh ports for direct host connections; these default to the matching `VITE_*_PORT` values. It connects directly to that host in `auto` mode when it differs from the frontend host. Use `VITE_WEB_BACKEND_MODE=proxy` to force all browser connections through Caddy.
+
+### Offer a list of robots
+
+Put the robots people should find on the connection screen in a JSON file shaped like
+`config/robot-list.example.json`:
+
+```json
+[
+  { "name": "Assembly robot", "host": "assembly.local" },
+  { "name": "Inspection robot", "host": "192.168.1.42", "rosbridgePort": 19090 }
+]
+```
+
+`name` and `host` are required. `rosbridgePort`, `videoStreamPort` and `meshResourcesPort` are
+optional and default to the matching `VITE_*_PORT` values. A list holds at most 64 robots. An
+invalid file stops a build and names the wrong entry; on a running deployment the connection
+screen says that the list could not be loaded, and typing an address keeps working.
+
+Without `ROBOBOY_ROBOT_LIST_FILE` the connection screen shows no list. Set it to the file:
+
+| Deployment                  | Where the file is read                                                                                                  | After editing the list                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Default Compose stack       | A path inside the checkout, for example `config/robot-list.json` (ignored by Git). Recreate `app` once to set it        | Reload the page                             |
+| Enterprise overlay          | A path on the host, mounted into `app`. Start it with `./`                                                               | Restart `app`                               |
+| Other static web hosting    | Read at build time and written to `robot-list.json` beside `index.html`                                                 | Replace that `robot-list.json`; no rebuild  |
+| Packaged desktop and mobile | Read at build time and packed into the app                                                                              | Build and distribute the app again          |
+
+The list is a public static file, even when company login is on: anyone who can open the page can
+read its names and addresses. Put no credentials in it. A listed robot is reached like a typed
+address, so an HTTPS page needs robots that serve `wss://` and `https://`, and each robot needs its
+own network access policy. To keep addresses private and route traffic through company login, use
+the [enterprise robot registry](enterprise.md#select-robots-after-sign-in) instead.
 
 The camera gateway is external. robo-boy starts no media server and does not care which one you run: a
 simulator provides one, or you run your own. **The packaged desktop and mobile apps never go through robo-boy

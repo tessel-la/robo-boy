@@ -209,6 +209,27 @@ describe('Enterprise transport', () => {
       expect(() => parseSession({ ...identity, robots: invalid })).toThrow();
   });
 
+  it('reaches typed addresses directly, without credentials, only where the registry allows them', () => {
+    enable();
+    const robots = [{ id: 'assembly', name: 'Assembly' }];
+    const typed = { ros2Option: 'ip', ros2Value: 'lab.local', rosbridgePort: '19090' } as const;
+    setEnterpriseSession({ ...identity, robots });
+    expect(resolveRuntimeEndpoints(typed).rosbridgeUrl).toBe('wss://robot.example/robots/assembly/websocket');
+
+    setEnterpriseSession({ ...identity, robots, manualConnections: true });
+    const target = describeConnectionTarget({ ...typed, robotName: 'Lab robot' });
+    expect(target.label).toBe('Lab robot');
+    expect(target.key).toBe(describeConnectionTarget(typed).key);
+    const { rosbridgeUrl } = resolveRuntimeEndpoints(target.params);
+    expect(rosbridgeUrl).toMatch(/^wss?:\/\/lab\.local:19090$/);
+    expect(enterpriseSocketToken(rosbridgeUrl)).toBeUndefined();
+    const registered = describeConnectionTarget({ ...typed, enterpriseRobotId: 'assembly' });
+    expect(resolveRuntimeEndpoints(registered.params).rosbridgeUrl).toBe(
+      'wss://robot.example/robots/assembly/websocket'
+    );
+    expect(() => parseSession({ ...identity, robots, manualConnections: 'yes' })).toThrow();
+  });
+
   it('fails closed on invalid server URLs and malformed sessions', () => {
     enable();
     for (const url of ['http://public.example', 'https://user:secret@robot.example', 'https://robot.example/private']) {
