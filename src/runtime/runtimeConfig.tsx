@@ -3,7 +3,12 @@ import React, { createContext, useContext, useMemo } from 'react';
 import { parseEmbedPorts } from './embedTarget';
 import type { ConnectionParams } from './connections';
 import { normalizeConnectionHost } from './connectionHost';
-import { enterpriseRobot, hasEnterpriseRobots } from '../features/enterprise/session';
+import {
+  enterpriseRobot,
+  enterpriseRobotsOnly,
+  hasEnterpriseRobots,
+  usesEnterpriseRobot,
+} from '../features/enterprise/session';
 import { enterpriseOrigin } from '../features/enterprise/config';
 
 export interface RuntimeEndpoints {
@@ -193,7 +198,7 @@ export function resolveRuntimeEndpoints(
   location = getBrowserLocation(),
   ports = getRuntimePortConfig()
 ): RuntimeEndpoints {
-  if (hasEnterpriseRobots()) {
+  if (usesEnterpriseRobot(params?.enterpriseRobotId)) {
     const robot = enterpriseRobot(params?.enterpriseRobotId);
     const origin = enterpriseOrigin() + (robot ? `/robots/${robot.id}` : '');
     return {
@@ -281,12 +286,15 @@ export const getDefaultConnectionHost = (): string => {
   return isDesktopRuntime() ? '' : getBrowserLocation().hostname;
 };
 
+/** Registry robots are all reached through the company origin's one port. */
+export const getEnterpriseServicePorts = (): RuntimeServicePorts => {
+  const origin = new URL(enterpriseOrigin());
+  const port = origin.port || (origin.protocol === 'https:' ? '443' : '80');
+  return { rosbridgePort: port, videoStreamPort: port, meshResourcesPort: port };
+};
+
 export const getDefaultServicePorts = (): RuntimeServicePorts => {
-  if (hasEnterpriseRobots()) {
-    const origin = new URL(enterpriseOrigin());
-    const port = origin.port || (origin.protocol === 'https:' ? '443' : '80');
-    return { rosbridgePort: port, videoStreamPort: port, meshResourcesPort: port };
-  }
+  if (enterpriseRobotsOnly()) return getEnterpriseServicePorts();
   const ports = getRuntimePortConfig();
   return {
     rosbridgePort: ports.rosbridgePort,

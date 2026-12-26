@@ -8,7 +8,11 @@ services:
         VITE_ENTERPRISE_LOGIN: ${ROBOBOY_ENTERPRISE_LOGIN:-true}
         VITE_ENTERPRISE_SERVER_URL: ${ROBOBOY_ENTERPRISE_ORIGIN:?Set an HTTPS enterprise origin}
         ROBOBOY_BRANDING_FILE: ${ROBOBOY_BRANDING_FILE:-config/branding.default.json}
-    volumes: !reset []
+    volumes: !override
+      - type: bind
+        source: ${ROBOBOY_ROBOT_LIST_FILE:-./config/robot-list.default.json}
+        target: /usr/share/nginx/html/robot-list.json
+        read_only: true
     network_mode: host
     networks: !reset []
     command: [nginx, '-c', /etc/nginx/enterprise.conf, '-g', 'daemon off;']
@@ -81,6 +85,7 @@ services:
       ROBOBOY_AUTH_NATIVE_ORIGINS: ${ROBOBOY_AUTH_NATIVE_ORIGINS:-}
       ROBOBOY_BRANDING_FILE: /config/branding.json
       ROBOBOY_ROBOTS_FILE: /config/robots.json
+      ROBOBOY_MANUAL_CONNECTIONS: ${ROBOBOY_MANUAL_CONNECTIONS:-false}
     volumes:
       - enterprise-sessions:/var/lib/roboboy-auth
       - type: bind

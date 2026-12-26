@@ -3,7 +3,7 @@ import { FiChevronDown, FiSliders } from 'react-icons/fi';
 import type { ConnectionParams } from '../runtime/connections';
 import './EntrySection.css';
 import { companyBranded } from '../features/enterprise/config';
-import { getEnterpriseSession, hasEnterpriseRobots } from '../features/enterprise/session';
+import { enterpriseRobotsOnly, getEnterpriseSession, hasEnterpriseRobots } from '../features/enterprise/session';
 import BrandMark from '../features/enterprise/BrandMark';
 import RoboBoyAttribution from './RoboBoyAttribution';
 import anime from 'animejs';
@@ -14,6 +14,7 @@ import {
   normalizeRuntimeServicePorts,
   type RuntimeServicePorts,
 } from '../runtime/runtimeConfig';
+import { fetchRobotList, type ListedRobot } from '../runtime/robotList';
 import { loadRecentConnections, RecentConnection, removeRecentConnection } from '../runtime/recentConnections';
 
 interface EntrySectionProps {
@@ -65,6 +66,9 @@ const EntrySection: React.FC<EntrySectionProps> = ({ onConnect, embedded = false
   const [servicePorts, setServicePorts] = useState<RuntimeServicePorts>(() => getDefaultServicePorts());
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [recentConnections, setRecentConnections] = useState<RecentConnection[]>(() => loadRecentConnections());
+  const allowsAddresses = !enterpriseRobotsOnly();
+  const [listedRobots, setListedRobots] = useState<ListedRobot[]>([]);
+  const [robotListFailed, setRobotListFailed] = useState(false);
 
   // Where Quick Connect goes: the host the page was served from in a browser, and in the packaged
   // app the last one that worked, including its saved ports. A packaged app on its first launch
@@ -135,6 +139,23 @@ const EntrySection: React.FC<EntrySectionProps> = ({ onConnect, embedded = false
     // Animate the entry elements when component mounts
     animateLandingPage(containerRef.current, logoRef.current);
   }, []);
+
+  useEffect(() => {
+    if (!allowsAddresses) return;
+    const controller = new AbortController();
+    fetchRobotList(controller.signal)
+      .then(robots => {
+        if (controller.signal.aborted) return;
+        setListedRobots(robots);
+        setRobotListFailed(false);
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return;
+        console.warn('Unable to load the robot list.', error);
+        setRobotListFailed(true);
+      });
+    return () => controller.abort();
+  }, [allowsAddresses]);
 
   // Handle advanced form animation when its visibility changes
   useEffect(() => {
@@ -289,6 +310,27 @@ const EntrySection: React.FC<EntrySectionProps> = ({ onConnect, embedded = false
     });
   };
 
+  const handleListedConnect = (robot: ListedRobot) => {
+    if (isTransitioning) return;
+    onConnect({
+      ros2Option: 'ip',
+      ros2Value: robot.host,
+      ...normalizeRuntimeServicePorts(robot, defaultServicePorts),
+      robotName: robot.name,
+    });
+  };
+
+  // A listed robot is not repeated under Recent, unless it was last reached on other ports.
+  const targetKey = (target: RecentConnection | ListedRobot) =>
+    [target.host.toLowerCase(), ...Object.values(normalizeRuntimeServicePorts(target, defaultServicePorts))].join('|');
+  const listedTargets = new Set(listedRobots.map(targetKey));
+  const otherRecentConnections = recentConnections.filter(
+    connection =>
+      !listedTargets.has(targetKey(connection)) &&
+      // Older versions saved the company server itself when a registry robot was opened.
+      !(hasEnterpriseRobots() && connection.host.toLowerCase() === defaultHostname.toLowerCase())
+  );
+
   const handleRemoveRecentConnection = (event: React.MouseEvent, connection: RecentConnection) => {
     event.stopPropagation();
     setRecentConnections(removeRecentConnection(connection.host));
@@ -333,47 +375,77 @@ const EntrySection: React.FC<EntrySectionProps> = ({ onConnect, embedded = false
               <span>Choose a robot. Each connection has its own workspace and control.</span>
             </label>
           )}
+          {!needsConnectionTarget && (
+            <button
+              className="quick-connect-btn"
+              onClick={handleQuickConnect}
+              title={`Connect to ${currentHostname}`}
+              ref={quickConnectRef}
+              style={{
+                position: 'relative',
+                transition: 'opacity 0.1s ease',
+              }}
+              disabled={isTransitioning}
+            >
+              Quick Connect
+              <span className="quick-connect-ip">{currentHostname}</span>
+            </button>
+          )}
+
+          {listedRobots.length > 0 && (
+            <section className="recent-connections" aria-label="Robots">
+              <div className="recent-connections-title">
+                <span>Robots</span>
+                <span>{listedRobots.length} available</span>
+              </div>
+              <div className="recent-connections-list">
+                {listedRobots.map((robot, index) => (
+                  <div key={index} className="recent-connection-row is-listed">
+                    <button
+                      type="button"
+                      className="recent-connection-btn"
+                      onClick={() => handleListedConnect(robot)}
+                      title={`Connect to ${robot.name}`}
+                    >
+                      <span className="recent-connection-host">{robot.name}</span>
+                      <span className="recent-connection-port">{robot.host}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {robotListFailed && (
+            <p className="connection-prompt" role="status">
+              The list of robots could not be loaded. You can still enter an address.
+            </p>
+          )}
+
           {needsConnectionTarget ? (
             <p className="connection-prompt">
-              Enter the address of the computer running the ROS stack. It is remembered for next time.
+              {listedRobots.length > 0 ? 'Choose a robot, or enter' : 'Enter'} the address of the computer running the
+              ROS stack. It is remembered for next time.
             </p>
           ) : (
-            <>
+            /* Nothing to collapse back to while the form is the only way to connect. */
+            allowsAddresses && (
               <button
-                className="quick-connect-btn"
-                onClick={handleQuickConnect}
-                title={`Connect to ${currentHostname}`}
-                ref={quickConnectRef}
-                style={{
-                  position: 'relative',
-                  transition: 'opacity 0.1s ease',
-                }}
-                disabled={isTransitioning}
+                type="button"
+                className="advanced-toggle connection-disclosure"
+                onClick={toggleAdvanced}
+                title="Advanced options"
+                aria-expanded={showAdvanced}
+                aria-controls={formId}
               >
-                Quick Connect
-                <span className="quick-connect-ip">{currentHostname}</span>
+                <span className={`connection-disclosure-icon ${showAdvanced ? 'is-open' : ''}`}>
+                  <ConnectionPlusIcon />
+                </span>
+                <span className="connection-disclosure-copy">
+                  <strong>{showAdvanced ? 'Hide connection details' : 'Choose another robot'}</strong>
+                  <span>Enter a host or IP address</span>
+                </span>
               </button>
-
-              {/* Nothing to collapse back to while the form is the only way to connect. */}
-              {!hasEnterpriseRobots() && (
-                <button
-                  type="button"
-                  className="advanced-toggle connection-disclosure"
-                  onClick={toggleAdvanced}
-                  title="Advanced options"
-                  aria-expanded={showAdvanced}
-                  aria-controls={formId}
-                >
-                  <span className={`connection-disclosure-icon ${showAdvanced ? 'is-open' : ''}`}>
-                    <ConnectionPlusIcon />
-                  </span>
-                  <span className="connection-disclosure-copy">
-                    <strong>{showAdvanced ? 'Hide connection details' : 'Choose another robot'}</strong>
-                    <span>Enter a host or IP address</span>
-                  </span>
-                </button>
-              )}
-            </>
+            )
           )}
 
           <form
@@ -460,14 +532,14 @@ const EntrySection: React.FC<EntrySectionProps> = ({ onConnect, embedded = false
             Open local recordings
           </button>
 
-          {!hasEnterpriseRobots() && recentConnections.length > 0 && (
+          {allowsAddresses && otherRecentConnections.length > 0 && (
             <div className="recent-connections" aria-label="Recent connections">
               <div className="recent-connections-title">
                 <span>Recent</span>
-                <span>{recentConnections.length} saved</span>
+                <span>{otherRecentConnections.length} saved</span>
               </div>
               <div className="recent-connections-list">
-                {recentConnections.map(connection => (
+                {otherRecentConnections.map(connection => (
                   <div key={connection.host} className="recent-connection-row">
                     <button
                       type="button"

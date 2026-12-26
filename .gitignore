@@ -180,6 +180,7 @@ compose/
 !/infra/compose/panels.yml
 !/infra/compose/panels.remote.yml
 config/panel-sources.json
+config/robot-list.json
 config/panel-secrets.env
 .windsurf/
 skills-lock.json

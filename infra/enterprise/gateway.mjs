@@ -67,6 +67,7 @@ export async function createEnterpriseGateway(options) {
   const brand = options.branding ?? loadBranding();
   const registry = robots(options.robots, upstream.origin);
   const publicRobots = registry.map(({ id, name }) => ({ id, name }));
+  const manualConnections = options.manualConnections === true;
   const robotRoute = path => {
     const match = /^\/robots\/([a-z][a-z0-9-]{0,63})(\/.*)$/.exec(path);
     if (!match) return path.startsWith('/robots/') ? null : { target: upstream.origin, path };
@@ -420,6 +421,7 @@ export async function createEnterpriseGateway(options) {
           token: attempt.token,
           media: attempt.media,
           robots: publicRobots,
+          manualConnections,
         });
       }
       if (url.pathname === '/auth/providers' && request.method === 'GET')
@@ -590,7 +592,7 @@ export async function createEnterpriseGateway(options) {
           response,
           valid(session) ? 200 : 401,
           valid(session)
-            ? { user: session.user, expires: session.expires, robots: publicRobots }
+            ? { user: session.user, expires: session.expires, robots: publicRobots, manualConnections }
             : { error: 'Sign in to continue.' }
         );
       if (url.pathname === '/auth/logout' && request.method === 'POST') {
@@ -760,6 +762,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       robots: process.env.ROBOBOY_ROBOTS_FILE
         ? JSON.parse(readFileSync(process.env.ROBOBOY_ROBOTS_FILE, 'utf8'))
         : undefined,
+      manualConnections: enabled(process.env.ROBOBOY_MANUAL_CONNECTIONS),
       ...(authentication
         ? { providers: providersFromEnvironment(process.env, file => readFileSync(file, 'utf8')) }
         : {}),

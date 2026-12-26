@@ -318,6 +318,14 @@
     padding: 4px;
 }
 
+.recent-connection-row.is-listed {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.recent-connection-row.is-listed .recent-connection-btn {
+    min-height: 44px;
+}
+
 .entry-attribution {
     margin-top: 20px;
     text-align: center;

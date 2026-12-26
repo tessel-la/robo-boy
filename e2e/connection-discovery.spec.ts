@@ -101,6 +101,33 @@ for (const width of [1280, 540, 390, 320]) {
   });
 }
 
+for (const width of [1280, 320]) {
+  test(`connects to a listed robot by name at ${width}px`, async ({ page, browserName }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await installRosMock(page);
+    await page.route('**/robot-list.json', route =>
+      route.fulfill({
+        json: [
+          { name: 'Assembly robot', host: 'assembly.local' },
+          { name: 'Inspection robot with a long name for a narrow screen', host: '192.168.1.42', rosbridgePort: 19090 },
+        ],
+      })
+    );
+    await page.goto('/');
+    const robots = page.getByRole('region', { name: 'Robots' });
+    await expect(robots.getByRole('button')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: /Choose another robot/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const row = robots.getByRole('button', { name: /Inspection robot/ });
+    expect(await row.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: `/tmp/roboboy-robot-list-${browserName}-${width}.png` });
+    await row.click();
+    await expect(page.getByLabel('Status: Connected')).toBeVisible();
+    await expect(page.getByRole('button', { name: /current: Inspection robot/ })).toHaveAccessibleName(/19090/);
+  });
+}
+
 test('reduced motion keeps quick connect and the labelled disclosure usable', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await installRosMock(page);

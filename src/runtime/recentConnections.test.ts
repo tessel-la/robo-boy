@@ -70,6 +70,12 @@ describe('recentConnections', () => {
     expect(loadRecentConnections()).toEqual([]);
   });
 
+  it('does not store the company server when a registry robot is opened', () => {
+    saveRecentConnection({ ros2Option: 'ip', ros2Value: 'fleet.example', enterpriseRobotId: 'assembly' }, 10);
+
+    expect(loadRecentConnections()).toEqual([]);
+  });
+
   it('deduplicates hosts case-insensitively and keeps the latest first', () => {
     saveRecentConnection({ ros2Option: 'ip', ros2Value: 'Robot.Local' }, 10);
     saveRecentConnection({ ros2Option: 'ip', ros2Value: 'robot.local' }, 20);

@@ -3,7 +3,8 @@
 This document defines how robo-boy owns multiple live ROS connections. The connection layer is the
 foundation; the tab bar is only a view over it.
 
-The landing screen offers **Quick Connect** for its suggested target and **Choose another robot**
+The landing screen offers **Quick Connect** for its suggested target, the deployment's
+[list of robots](development.md#offer-a-list-of-robots) if there is one, and **Choose another robot**
 for a host or IP address. The form shows one address field; expand **Connection ports** to
 change the ROS, video or mesh service ports. ROS domain IDs are configured on the robot,
 not in the connection form. Once connected, use **Open another connection** in the
